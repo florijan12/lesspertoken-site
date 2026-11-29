@@ -546,6 +546,21 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=gpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: SayGM with Hermes Agent (screenshots live in data/guide_images.json as base64) ----
+    hurl = domain + "/guides/saygm-hermes-agent/"
+    hpage = {"title": "How to Use SayGM with Hermes Agent (Setup + Screenshots)",
+             "description": "Add SayGM as a custom endpoint in Hermes Agent: the exact settings, a working test and real screenshots. Claude at about half OpenRouter's price.",
+             "og_title": "How to use SayGM with Hermes Agent", "url": hurl,
+             "jsonld": jsonld([{"@type": "HowTo", "name": "How to use SayGM with Hermes Agent", "url": hurl,
+                                "datePublished": "2026-11-29", "dateModified": "2026-11-29",
+                                "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    hdir = out / "guides" / "saygm-hermes-agent"
+    (hdir / "img").mkdir(parents=True)
+    for name, b64 in json.loads((ROOT / "data" / "guide_images.json").read_text()).items():
+        (hdir / "img" / name).write_bytes(base64.b64decode(b64))
+    (hdir / "index.html").write_text(env.get_template("guide-hermes.html").render(
+        **{**common, "site": tagged("guide"), "calc": False}, page=hpage, bs={m["slug"]: m for m in models}))
+
     # ---- free audit request page ----
     qurl = domain + "/audit/"
     qpage = {"title": "Free LLM Cost Audit of Your GitHub Repo | " + site["brand"],
@@ -625,7 +640,7 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []))
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
