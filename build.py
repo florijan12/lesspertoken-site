@@ -6,6 +6,7 @@ Usage:  python build.py            # writes dist/
 """
 import argparse, base64, datetime as dt, html, json, pathlib, shutil, statistics
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+import md
 
 ROOT = pathlib.Path(__file__).parent
 GROUP_ORDER = ["Anthropic", "OpenAI", "Google", "Open models"]
@@ -577,10 +578,11 @@ def main():
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
-    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
+    (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
+    md_pages = md.build_all(out, domain)  # Markdown copies for AI agents, served by worker.js
     for f in (ROOT / "static").iterdir():
         shutil.copy(f, out / f.name)
-    print(f"Built {len(urls)} pages into {out}")
+    print(f"Built {len(urls)} pages into {out}, {md_pages} Markdown copies")
 
 
 if __name__ == "__main__":
