@@ -6,7 +6,7 @@
 <meta name="google-site-verification" content="uPF1wPZW0MDH7N9nL1-f-k8azuCasZ0ergjkgrFC4oA">
 <title>{{ page.title }}</title>
 <meta name="description" content="{{ page.description }}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="{{ page.robots or 'index,follow,max-image-preview:large' }}">
 <link rel="canonical" href="{{ page.url }}">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090d11">
