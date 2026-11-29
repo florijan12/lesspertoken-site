@@ -317,7 +317,7 @@ def main():
         models=models, bench=bench, calc=True,
     )
     refs = site.get("referral_urls", {})
-    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "blog": "blog", "skill": "skill"}
+    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
     tagged = lambda gop: dict(site, gop=gop, referral_url=refs.get(go_ref[gop], site["referral_url"]))
     common["site"] = tagged("home")
 
@@ -485,6 +485,58 @@ def main():
     (out / "about" / "index.html").write_text(env.get_template("about.html").render(
         **{**common, "site": tagged("about"), "calc": False}, page=apage, posts=POSTS, n_models=len(models)))
 
+    # ---- cheapest Claude API: every route for every Claude model, from the daily price data ----
+    def claude_routes(m):
+        rows = []
+        def add(name, note, p):
+            if not p or p.get("in") is None or p.get("out") is None:
+                return
+            rows.append({"name": name, "note": note, "cost_raw": MIX_IN * p["in"] + MIX_OUT * p["out"],
+                         "in": money(p["in"]), "out": money(p["out"]), "cache": money(p.get("cache"))})
+        add("SayGM", "Gateway, prepaid", m["saygm"])
+        add("Anthropic API", "List price, direct", m["list"])
+        cl_names = {"aws": "AWS Bedrock", "google": "Google Vertex AI", "azure": "Azure"}
+        for c in ("aws", "google", "azure"):
+            r = (m.get("clouds") or {}).get(c)
+            if r:
+                add(cl_names[c], "Cloud, " + ("global endpoint" if r["region"] == "global" else r["region"]), r)
+        o = m["openrouter"]
+        add("OpenRouter", "Gateway, incl. 5.5% card fee",
+            {k: (None if o.get(k) is None else o[k] * (1 + fee)) for k in ("in", "out", "cache")})
+        rows.sort(key=lambda r: r["cost_raw"])
+        top = rows[-1]["cost_raw"]
+        for r in rows:
+            r["cost"] = money(r["cost_raw"])
+            r["vs_top"] = round((1 - r["cost_raw"] / top) * 100) if top else 0
+        rows[0]["best"] = True
+        return rows
+    claude = [m for m in models if m["maker"] == "Anthropic"]
+    for m in claude:
+        m["routes"] = claude_routes(m)
+    curl = domain + "/cheapest-claude-api/"
+    cpage = {"title": "Cheapest Claude API Provider: Every Route Compared",
+             "description": "Claude Fable, Opus, Sonnet and Haiku prices on SayGM, Anthropic, AWS Bedrock, Google Vertex AI, Azure and OpenRouter, checked daily.",
+             "og_title": "Cheapest Claude API provider, checked daily", "url": curl,
+             "jsonld": jsonld([{"@type": "WebPage", "name": "Cheapest Claude API provider", "url": curl,
+                                "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
+    (out / "cheapest-claude-api").mkdir()
+    (out / "cheapest-claude-api" / "index.html").write_text(env.get_template("cheapest-claude.html").render(
+        **{**common, "site": tagged("cheapest"), "calc": False}, page=cpage, claude=claude))
+
+    # ---- guide: Claude prompt caching not working ----
+    gurl = domain + "/guides/claude-prompt-caching-not-working/"
+    gpage = {"title": "Claude Prompt Caching Not Working? How to Fix It",
+             "description": "Why cache_read_input_tokens stays at 0 for Claude on OpenRouter, Bedrock or the Anthropic API, and the exact fix for each, with code.",
+             "og_title": "Claude prompt caching not working? How to fix it", "url": gurl,
+             "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API",
+                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-11-29",
+                                "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "claude-prompt-caching-not-working").mkdir(parents=True)
+    (out / "guides" / "claude-prompt-caching-not-working" / "index.html").write_text(
+        env.get_template("guide-claude-caching.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=gpage, posts=POSTS,
+            bs={m["slug"]: m for m in models}))
+
     # ---- free audit request page ----
     qurl = domain + "/audit/"
     qpage = {"title": "Free LLM Cost Audit of Your GitHub Repo | " + site["brand"],
@@ -514,7 +566,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl])
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
