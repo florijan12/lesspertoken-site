@@ -1,0 +1,15 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<h1>Cheaper alternatives to AI APIs and tools</h1>
+<p class="lede">Side-by-side comparisons of the services developers pay for: what each alternative does better, what the same workload costs there, and when to stay where you are. Prices come from each provider's own pages and price APIs.</p>
+<ul class="audits">
+<li><a href="{{ base }}/alternatives/openrouter/">OpenRouter alternatives</a><span>{{ n_or }} gateways compared on price, privacy and models. Checked {{ alt.source_date }}.</span></li>
+<li><a href="{{ base }}/cheapest-claude-api/">Cheapest way to buy the Claude API</a><span>SayGM, Anthropic, AWS Bedrock, Google Vertex AI, Azure and OpenRouter, checked twice a day.</span></li>
+</ul>
+<p class="small" style="margin-top:24px">Coming next: Claude Code, the Anthropic API, Cursor and the OpenAI API. We earn a reward from SayGM signups; it never changes the order or the numbers on these pages.</p>
+</div></section>
+</article>
+{% endblock %}
