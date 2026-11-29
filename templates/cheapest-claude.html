@@ -1,0 +1,36 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">All models</a>{% for m in claude %}<a href="#{{ m.slug }}">{{ m.name|replace('Claude ', '') }}</a>{% endfor %}<a href="#notes">Before you switch</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Cheapest Claude API"><div class="wrap">
+<h1>Cheapest Claude API provider today</h1>
+<p class="byline">Prices checked {{ checked_human }}. Updated twice a day.</p>
+<p class="lede">The same Claude models are sold by Anthropic, three big clouds and several gateways, at different prices. Here is every route we track for each Claude model, cheapest first, priced per million tokens.</p>
+<p class="small">"Cost" is a sample month of 10M input and 2M output tokens with no caching. Caching cuts every route's input cost a lot, so check the cached-input column if you resend long prompts.</p>
+</div></section>
+
+{% for m in claude %}
+<section class="band tight" id="{{ m.slug }}" data-toc="{{ m.name }}"><div class="wrap">
+<h2>{{ m.name }}</h2>
+<div class="scroll"><table>
+<thead><tr><th>Where you buy it</th><th class="n">Input</th><th class="n">Cached input</th><th class="n">Output</th><th class="n">Cost</th></tr></thead>
+<tbody>
+{% for r in m.routes %}<tr{% if r.best %} class="you"{% endif %}><td><b>{{ r.name }}</b><span class="where">{{ r.note }}</span></td><td class="n">{{ r.in }}</td><td class="n">{{ r.cache }}</td><td class="n">{{ r.out }}</td><td class="n">{{ r.cost }}{% if r.best and m.routes|length > 1 %} <span class="save-tag">−{{ r.vs_top }}%</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="small">Cheapest here: <b>{{ m.routes[0].name }}</b>, {{ m.routes[0].vs_top }}% below the most expensive route. <a href="{{ base }}/models/{{ m.slug }}/">Full {{ m.name }} price page</a>.</p>
+</div></section>
+{% endfor %}
+
+<section class="band tight" id="notes" data-toc="Before you switch"><div class="wrap">
+<h2>Before you switch</h2>
+<ul>
+<li><b>The model is the same everywhere.</b> Every route here runs Anthropic's model, so answers don't get worse on a cheaper route. On Claude, Anthropic processes the prompt whichever route you use.</li>
+<li><b>Big clouds bill through your cloud account.</b> If your company has committed spend or credits with AWS, Google or Microsoft, that can matter more than the list price. Their regional endpoints usually cost 10% more than the global ones shown here.</li>
+<li><b>Caching saves more than switching.</b> If you resend a long system prompt or document, turn on prompt caching first. On Claude it is off unless you ask for it: see <a href="{{ base }}/guides/claude-prompt-caching-not-working/">why Claude prompt caching isn't working and how to fix it</a>.</li>
+<li><b>Jobs that can wait cost half.</b> Anthropic's batch API halves the price for requests that can take up to a day. Gateways usually don't offer it.</li>
+</ul>
+<p>Not sure where your bill goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
+<p class="small">How we check: SayGM and OpenRouter prices come from their price APIs, cloud prices from OpenRouter's per-provider list, spot-checked against the AWS and Google pricing pages. Standard tier only. We earn a reward if you sign up to SayGM through our links; your price is the same.</p>
+</div></section>
+</article>
+{% endblock %}
