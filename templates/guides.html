@@ -1,0 +1,13 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/alternatives/">Alternatives</a><a href="{{ base }}/blog/">Blog</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<h1>Guides</h1>
+<p class="lede">Step-by-step setups and fixes for paying less for the same AI models. Each one was tested on a real install.</p>
+<ul class="audits">
+{% for g in guides %}<li><a href="{{ g.url }}">{{ g.title }}</a><span>{{ g.blurb }}</span></li>
+{% endfor %}</ul>
+</div></section>
+</article>
+{% endblock %}
