@@ -1,9 +1,9 @@
 {
   "source": {
-    "title": "Top 5 OpenRouter Alternatives (With Real Pricing)",
-    "publisher": "SayGM",
-    "url": "https://saygm.com/blog/top-5-openrouter-alternatives-with-real-pricing",
-    "checked": "2026-11-13"
+    "title": "Each provider's own pricing and privacy pages",
+    "publisher": "",
+    "url": "",
+    "checked": "2026-11-29"
   },
   "workload": {
     "tokens_m": 100,
@@ -27,9 +27,10 @@
       "name": "OpenRouter",
       "source": "openrouter",
       "pricing": "Provider price + 5.5% fee on credit (8% on Business)",
-      "catalog": "About 475 models from 122 providers",
+      "catalog": "600+ models from 80+ providers, incl. 25+ free",
       "privacy": "Policies and account settings",
-      "best": "Widest catalogue and free models for testing"
+      "best": "Widest catalogue and free models for testing",
+      "url": "https://openrouter.ai/pricing"
     },
     {
       "name": "DeepInfra",
@@ -51,10 +52,10 @@
         "deepseek-v4-1-flash": "30% promotion; standard $0.20 / $0.60"
       },
       "pricing": "Pay per token; Priority tier 1.5x, Flex tier 0.8x",
-      "catalog": "About 180 models, incl. Claude and Gemini",
-      "privacy": "No storage or training without consent",
+      "catalog": "About 110 models, incl. Claude",
+      "privacy": "Zero data retention on models it hosts",
       "best": "Open models at high volume",
-      "via_source": true
+      "url": "https://deepinfra.com/pricing"
     },
     {
       "name": "Requesty",
@@ -64,8 +65,8 @@
           10.5
         ],
         "deepseek-v4-1-flash": [
-          0.16,
-          0.63
+          0.0735,
+          0.504
         ],
         "kimi-k3": [
           3.15,
@@ -76,7 +77,10 @@
       "catalog": "600+ models",
       "privacy": "EU data residency on every plan",
       "best": "Simplest managed swap for OpenRouter",
-      "via_source": true
+      "url": "https://www.requesty.ai/pricing",
+      "notes": {
+        "deepseek-v4-1-flash": "lowest provider rate listed, plus 5%"
+      }
     },
     {
       "name": "Together AI",
@@ -91,11 +95,11 @@
           15.0
         ]
       },
-      "pricing": "Pay per token; cheaper batch rates",
-      "catalog": "200+ models, incl. image, video and audio",
-      "privacy": "No training without opt-in; zero retention available",
+      "pricing": "Pay per token; batch API available",
+      "catalog": "About 90 models, incl. image, video and audio",
+      "privacy": "No training without opt-in; zero data retention available",
       "best": "Fine-tuning and dedicated capacity",
-      "via_source": true
+      "url": "https://www.together.ai/pricing"
     },
     {
       "name": "Cheaper Inference",
@@ -107,11 +111,11 @@
         ],
         "kimi-k3": "Not published"
       },
-      "pricing": "Discounts off list; $5 minimum deposit",
-      "catalog": "571 models, incl. image, video and audio",
+      "pricing": "Discounts off list, never above it; $25 minimum deposit",
+      "catalog": "564 models, incl. image, video and audio",
       "privacy": "Zero retention on supported routes",
       "best": "Discounted catalogue including media models",
-      "via_source": true
+      "url": "https://cheaperinference.com"
     },
     {
       "name": "Venice",
@@ -131,13 +135,14 @@
       },
       "own_source": {
         "label": "Venice's pricing docs",
-        "url": "https://docs.venice.ai/welcome/pricing",
-        "checked": "2026-11-22"
+        "url": "https://docs.venice.ai/overview/pricing",
+        "checked": "2026-11-29"
       },
-      "pricing": "Pay per token; also daily credit from staked VVV/DIEM tokens, or USDC per request",
-      "catalog": "148 text models, plus image, video and audio",
-      "privacy": "Anonymized proxy for Claude, GPT and Gemini (provider may still see prompts); zero-retention and end-to-end encrypted options for open models",
-      "best": "Privacy-first use, incl. end-to-end encrypted open models"
+      "pricing": "Pay per token; also daily credit from staked DIEM, or USDC per request",
+      "catalog": "Text, image, video and audio models",
+      "privacy": "Per-model tiers: anonymized for Claude, GPT and Gemini (the provider still processes prompts); private and end-to-end encrypted options for open models",
+      "best": "Privacy-first use, incl. end-to-end encrypted open models",
+      "url": "https://docs.venice.ai/overview/pricing"
     }
   ]
 }
