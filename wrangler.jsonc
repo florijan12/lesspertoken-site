@@ -1,10 +1,14 @@
 {
   // Cloudflare Worker that serves the built site from dist/
+  // worker.js adds Markdown copies of pages for AI agents (Accept: text/markdown)
   "name": "rapid-dust-d52a",
+  "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
-    "html_handling": "auto-trailing-slash"
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": true
   },
   "routes": [
     { "pattern": "lesspertoken.com", "custom_domain": true }
