@@ -1,0 +1,66 @@
+{% extends "_base.html" %}
+{% set son = bs['claude-sonnet-5-5'] %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#settings">Settings</a><a href="#steps">Steps</a><a href="#notes">Good to know</a>{% endblock %}
+{% block main %}
+<style>
+.shots{list-style:none;padding:0;margin:0;counter-reset:s;max-width:820px}
+.shots>li{counter-increment:s;position:relative;padding:0 0 36px 52px}
+.shots>li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;display:grid;place-items:center}
+.shot{margin:14px 0 0}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow-card)}
+.shot.narrow img{max-width:430px}
+.shot figcaption{font-size:13.5px;color:var(--mute);margin-top:8px}
+.note{border-left:3px solid var(--good);background:var(--soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0 0;font-size:15px}
+table.kv th{width:34%}
+@media(max-width:600px){.shots>li{padding-left:0;padding-top:46px}}
+</style>
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>How to use SayGM with Hermes Agent</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Tested on Hermes Desktop for Windows; screenshots from that install.</p>
+<p class="lede">Hermes Agent from Nous Research accepts any OpenAI- or Anthropic-compatible endpoint. Pointed at SayGM, Claude Sonnet 5.5 costs {{ son.f.sg_in }} input and {{ son.f.sg_out }} output per million tokens, against {{ son.f.or_in }} and {{ son.f.or_out }} on OpenRouter with its card fee. Setup takes five fields and a test.</p>
+</div></section>
+
+<section class="band tight" id="settings" data-toc="Settings"><div class="wrap">
+<h2>The settings</h2>
+<table class="kv">
+<tr><th>Name</th><td><code>saygm-claude</code> (any name works)</td></tr>
+<tr><th>Endpoint URL</th><td><code>https://api.saygm.com</code> (no <code>/v1</code>)</td></tr>
+<tr><th>API Mode</th><td>Anthropic Messages</td></tr>
+<tr><th>Default Model</th><td><code>claude-sonnet-5-5</code>, or <code>claude-opus-5-5</code>, <code>claude-haiku-5-5</code>, <code>claude-fable-5-2</code></td></tr>
+<tr><th>API Key</th><td>Your SayGM key, starting <code>gm_live_</code></td></tr>
+</table>
+</div></section>
+
+<section class="band tight" id="steps" data-toc="Steps"><div class="wrap">
+<h2>Step by step</h2>
+<ol class="shots">
+<li><p><b>Get a SayGM API key.</b> <a href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Sign up at SayGM</a>, open the dashboard and create a key. New accounts start with a small credit, so the test below costs you nothing.</p></li>
+<li><p><b>Open Settings → Providers → Custom Endpoints.</b> The gear icon is at the top right of the Hermes window. SayGM isn't one of the built-in accounts, so it goes under Custom Endpoints.</p>
+<figure class="shot"><img src="img/01-providers.webp" width="1000" height="274" alt="Hermes settings with Providers expanded: Accounts, API keys, Custom Endpoints and Local Models" loading="lazy"><figcaption>Settings → Providers.</figcaption></figure></li>
+<li><p><b>Add the endpoint.</b> Click <b>New endpoint</b> and fill in the settings above. Choose <b>Anthropic Messages</b> as the API mode, paste your key into <b>API Key</b>, and leave <b>Use for new chats</b> and <b>Discover models</b> ticked.</p>
+<figure class="shot"><img src="img/05-saved.webp" width="1000" height="452" alt="Hermes Edit Endpoint form: name saygm-claude, endpoint https://api.saygm.com, API mode Anthropic Messages, default model claude-sonnet-5-5" loading="lazy"><figcaption>The finished endpoint. Once a key is stored, the field reads "Leave blank to keep current key".</figcaption></figure></li>
+<li><p><b>Click Test.</b> Hermes checks the endpoint and fetches SayGM's model list. A pass reads "Endpoint is reachable (Anthropic Messages route served)" with the number of models found. A 401 means the key was pasted wrong.</p>
+<figure class="shot"><img src="img/04-test.webp" width="1000" height="158" alt="Hermes notice: Endpoint is reachable (Anthropic Messages route served). Found 67 models." loading="lazy"><figcaption>A passing test.</figcaption></figure>
+<p class="note"><b>Check the URL after testing.</b> On our install, Test rewrote the Endpoint URL to <code>https://api.saygm.com/v1</code>. Set it back to <code>https://api.saygm.com</code> before you save.</p></li>
+<li><p><b>Pick the default model and save.</b> With Discover models on, the list comes straight from SayGM. Pick <code>claude-sonnet-5-5</code> for everyday work, then click <b>Save</b>. Older IDs such as <code>claude-fable-5</code> still appear; choose the 5.5 or 5.2 versions.</p>
+<figure class="shot"><img src="img/03-models.webp" width="1000" height="327" alt="Default Model dropdown listing SayGM's Claude models" loading="lazy"><figcaption>SayGM's Claude models in the Default Model list.</figcaption></figure></li>
+<li><p><b>Start a chat.</b> Close Settings. The model picker under the message box now lists SayGM's models with Sonnet 5.5 selected. Send any message to confirm it works.</p>
+<figure class="shot narrow"><img src="img/06-picker.webp" width="430" height="400" alt="Hermes model picker listing Fable 5.2, Haiku 5.5, Opus 5.5 and Sonnet 5.5, with Sonnet 5.5 selected" loading="lazy"><figcaption>Switch models per chat from here.</figcaption></figure>
+<figure class="shot"><img src="img/07-answer.webp" width="1000" height="116" alt="A question about prompt caching answered by Claude Sonnet 5.5 through SayGM" loading="lazy"><figcaption>A real answer from Claude Sonnet 5.5, served through SayGM.</figcaption></figure></li>
+</ol>
+</div></section>
+
+<section class="band tight" id="notes" data-toc="Good to know"><div class="wrap">
+<h2>Good to know</h2>
+<ul>
+<li><b>GPT and open models</b> use SayGM's OpenAI-compatible endpoint: add a second endpoint with <code>https://api.saygm.com/v1</code> and API mode <b>Chat Completions</b>.</li>
+<li><b>Caching still matters.</b> Agents resend long context every step, and on Claude caching only happens when the request asks for it. If your bill looks high, see <a href="{{ base }}/guides/claude-prompt-caching-not-working/">why Claude prompt caching isn't working</a>.</li>
+<li><b>Hermes needs at least 64,000 tokens of context.</b> Every Claude model above qualifies.</li>
+<li><b>Keep the key in Hermes.</b> Don't paste it into chats or shared config files.</li>
+</ul>
+<figure class="shot"><img src="img/02-custom-endpoints.webp" width="1000" height="499" alt="Hermes Custom Endpoints list with three SayGM endpoints: saygm-claude using Anthropic Messages, plus two OpenAI-compatible ones" loading="lazy"><figcaption>Our install: Claude through Anthropic Messages (active), plus two OpenAI-compatible SayGM endpoints for other models.</figcaption></figure>
+<p>Using Claude Code instead? The same endpoint works there too; current prices for every Claude route are on the <a href="{{ base }}/cheapest-claude-api/">cheapest Claude API</a> page.</p>
+</div></section>
+</article>
+{% endblock %}
