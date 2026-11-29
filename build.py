@@ -180,7 +180,7 @@ def alternatives(alt, by_slug, fee):
                 mark = "*" * (len(notes) + 1)
                 notes.append(f"{mark}{g['name']}, {m['name']}: {note}.")
             cells.append({"cost": cost, "cost_f": f"${round(cost):,}", "price_f": f"{money(p[0])} / {money(p[1])}", "mark": mark})
-        rows.append({"name": g["name"], "cells": cells, "pricing": g["pricing"], "catalog": g["catalog"], "privacy": g["privacy"], "best": g["best"]})
+        rows.append({"name": g["name"], "url": g.get("url"), "cells": cells, "pricing": g["pricing"], "catalog": g["catalog"], "privacy": g["privacy"], "best": g["best"]})
     for j in range(len(cols)):
         vals = [r["cells"][j]["cost"] for r in rows if r["cells"][j]["cost"] is not None]
         for r in rows:
@@ -337,6 +337,8 @@ def main():
     son = by_slug.get("claude-sonnet-5-5")
     newest = [by_slug[s]["save"] for s in ("gpt-6-2-sol", "gemini-4-neon") if s in by_slug]
     pricier = [m["name"] for m in models if not m["cheaper"]]
+    or_wins = [{"name": m["name"], "slug": m["slug"], "pct": round((1 - m["or_blend"] / m["sg_blend"]) * 100)}
+               for m in models if not m["cheaper"] and m["sg_blend"]]
     cheaper = ("Yes, for every model we track. " if not pricier else "For most models we track. ") + (
         f"Claude is about {son['save']}% cheaper" if son else "Claude, GPT and Gemini are cheaper")
     if newest:
@@ -347,9 +349,15 @@ def main():
                     "so check the table before switching those.")
     faq = [
         faq_item("Is SayGM cheaper than OpenRouter?", cheaper),
-        faq_item("Is SayGM private?",
-                 "Prompts are sealed inside an Intel TDX enclave where SayGM can't read them, and prompts and completions stay out of every record SayGM keeps. On Claude, GPT and Gemini, the model provider processes them under its API terms, as with any gateway. Confidential -tee models stay sealed through inference too.",
-                 "Prompts are sealed inside an Intel TDX enclave where SayGM can't read them, and prompts and completions stay out of every record SayGM keeps. On Claude, GPT and Gemini, the model provider processes them under its API terms, as with any gateway. Confidential <code>-tee</code> models stay sealed through inference too."),
+        faq_item("What's the cheapest way to use the Claude API?",
+                 f"Turn on prompt caching first, since Claude only caches when asked. Then compare routes: right now SayGM is about {son['save'] if son else 50}% below OpenRouter on Claude, while Anthropic, AWS Bedrock, Google Vertex AI and Azure all charge the list price. Our cheapest Claude API page compares every route daily.",
+                 f"Turn on prompt caching first, since Claude only caches when asked (<a href=\"{base}/guides/claude-prompt-caching-not-working/\">how to fix it</a>). Then compare routes: right now SayGM is about {son['save'] if son else 50}% below OpenRouter on Claude, while Anthropic, AWS Bedrock, Google Vertex AI and Azure all charge the list price. <a href=\"{base}/cheapest-claude-api/\">Every route, compared daily</a>."),
+        faq_item("When is OpenRouter the better choice?",
+                 ("For the widest catalogue (600+ models), free models for testing, and " + (f"on price for {', '.join(pricier)}, where its cheapest provider currently beats SayGM." if pricier else "routing across many providers.")),
+                 ),
+        faq_item("Which LLM gateway is the most private?",
+                 "It depends on the model. On Claude, GPT and Gemini, the model maker processes your prompt whichever gateway you use, so gateways differ mainly in what they log and who can read prompts in transit. SayGM seals prompts in an Intel TDX enclave and keeps them out of its records. Venice anonymizes requests to closed models and offers end-to-end encrypted open models. For open models that must stay sealed through inference, look for confidential routes such as SayGM's -tee models or Venice's encrypted ones.",
+                 "It depends on the model. On Claude, GPT and Gemini, the model maker processes your prompt whichever gateway you use, so gateways differ mainly in what they log and who can read prompts in transit. SayGM seals prompts in an Intel TDX enclave and keeps them out of its records. Venice anonymizes requests to closed models and offers end-to-end encrypted open models. For open models that must stay sealed through inference, look for confidential routes such as SayGM's <code>-tee</code> models or Venice's encrypted ones."),
         faq_item("What are the best OpenRouter alternatives?",
                  "It depends on what you need. SayGM for the lowest prices on Claude and GPT, OpenRouter itself for the widest catalogue, Requesty for EU data residency, Venice for privacy-first use with end-to-end encrypted open models, and DeepInfra or Together AI for open models at volume or fine-tuning."),
         faq_item("Can SayGM prices go above the list price?", "No. Providers compete for every request, so prices follow the market but never go above the model maker's list price. The date at the top shows our latest check."),
@@ -375,7 +383,7 @@ def main():
     }
     noted = [m for m in models if m.get("note")]
     (out / "index.html").write_text(env.get_template("compare.html").render(
-        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted,
+        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins,
         bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
