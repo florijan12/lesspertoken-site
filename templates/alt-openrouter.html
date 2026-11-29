@@ -1,0 +1,75 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#cost">Cost compared</a><a href="#gateways">Gateways</a><a href="#stay">Stay on OpenRouter</a>{% endblock %}
+{% block main %}
+<style>
+.gw{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px;max-width:860px}
+.gw li{border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:18px 20px}
+.gw h3{margin:0 0 2px;font-size:18px}
+.gw h3 a{color:var(--ink)}
+.gw .for{margin:0 0 12px;color:var(--mute);font-size:14px}
+.gw dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+.gw dt{font-weight:600;color:var(--mute)}
+.gw dd{margin:0}
+.gw .aff{font-size:12px;color:var(--mute);font-weight:500;margin-left:8px}
+.gw li.ad{border-style:dashed;background:var(--soft)}
+.gw li.ad .lbl{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 0;max-width:860px;padding:0;list-style:none}
+.picks li{margin:0;padding:12px 14px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.picks b{display:block;color:var(--ink)}
+.soon{color:var(--mute)}
+@media(max-width:600px){.gw dl{grid-template-columns:1fr;gap:2px}.gw dd{margin-bottom:8px}}
+</style>
+<article class="post">
+<section class="band" id="top" data-toc="OpenRouter alternatives"><div class="wrap">
+<p class="small"><a href="{{ base }}/alternatives/">Alternatives</a> › OpenRouter</p>
+<h1>OpenRouter alternatives: {{ gws|length }} gateways compared on price and privacy</h1>
+<p class="byline">Checked against each provider's own pricing and privacy pages on {{ alt.source_date }}.</p>
+<p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the 5.5% fee on credit, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
+<ul class="picks">
+{% for p in picks %}<li><b>{{ p.need }}</b>{{ p.pick }}</li>
+{% endfor %}</ul>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="Cost compared"><div class="wrap">
+<h2>What the same workload costs</h2>
+<p>{{ alt.workload }} a month, at each gateway's published price. Lowest per model is highlighted.</p>
+<div class="scroll"><table class="alt">
+<thead><tr><th>Gateway</th>{% for m in alt.cols %}<th class="n">{{ m.name }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for r in alt.rows %}<tr{% if r.name == "OpenRouter" %} style="background:var(--soft)"{% endif %}><td><b>{{ r.name }}</b>{% if r.name == "OpenRouter" %}<span class="where">baseline, incl. 5.5% fee</span>{% endif %}</td>
+{% for c in r.cells %}<td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{% if c.cost is none %}<span class="pp">{{ c.text }}</span>{% else %}<span class="cost">{{ c.cost_f }}{{ c.mark }}</span><span class="pp">{{ c.price_f }}</span>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}</tbody></table></div>
+{% for n in alt.notes %}<p class="small">{{ n }}</p>{% endfor %}
+<p class="small">Prices per million tokens, input / output. No caching assumed; caching changes these a lot on agent workloads.</p>
+</div></section>
+
+<section class="band tight" id="gateways" data-toc="Gateways"><div class="wrap">
+<h2>The alternatives, one by one</h2>
+<p>In alphabetical order. Names link to each provider's own pricing page.</p>
+<ul class="gw">
+{% for g in gws %}{% if loop.index0 == 3 %}<li class="ad"><p class="lbl">Sponsored</p><h3>Your gateway here</h3><p class="for">One clearly marked listing per page. It never changes the price table or the order above. <a href="{{ base }}/about/">Advertise</a></p></li>
+{% endif %}<li id="{{ g.id }}">
+<h3>{% if g.url %}<a href="{{ g.url }}" rel="noopener" target="_blank">{{ g.name }}</a>{% else %}{{ g.name }}{% endif %}{% if g.affiliate %}<span class="aff">We earn from signups</span>{% endif %}</h3>
+<p class="for">Best for: {{ g.best }}</p>
+<dl><dt>Pricing</dt><dd>{{ g.pricing }}</dd><dt>Models</dt><dd>{{ g.catalog }}</dd><dt>Privacy</dt><dd>{{ g.privacy }}</dd>{% if g.vs %}<dt>vs OpenRouter</dt><dd>{{ g.vs }}</dd>{% endif %}</dl>
+</li>
+{% endfor %}</ul>
+</div></section>
+
+<section class="band tight" id="stay" data-toc="Stay on OpenRouter"><div class="wrap">
+<h2>When to stay on OpenRouter</h2>
+<ul>
+<li><b>You switch models often</b> or want free models for testing. Nothing else here has a catalogue that wide.</li>
+{% if or_wins %}<li><b>You use these open models:</b> {% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. OpenRouter's cheapest provider currently beats the gateways we track on them.</li>{% endif %}
+<li><b>Your caching already works.</b> OpenRouter keeps a conversation on the provider that holds its cache, so a well-cached agent may save more by staying than by switching.</li>
+</ul>
+<p>Not sure where your bill goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
+</div></section>
+
+<section class="band tight" id="more" data-toc="More alternatives"><div class="wrap">
+<h2>More alternatives pages</h2>
+<p><span class="soon">Coming soon:</span> Claude Code, the Anthropic API, Cursor, OpenAI API.</p>
+<p class="small">How we check: every gateway's price, catalogue and privacy claim comes from its own pages, rechecked on the date above. SayGM and OpenRouter prices come from their price APIs and refresh twice a day. Sponsored listings are labelled and never affect the table or the order.</p>
+</div></section>
+</article>
+{% endblock %}
