@@ -504,7 +504,7 @@
       "id_verified": true,
       "tee": true,
       "saygm_checked": "2026-11-29",
-      "openrouter_checked": "2026-11-28",
+      "openrouter_checked": "2026-11-29",
       "tier": "open",
       "clouds": {},
       "clouds_checked": "2026-11-29"
@@ -522,9 +522,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 1.684977,
-        "out": 8.424885,
-        "cache": 0.168498
+        "in": 1.66551,
+        "out": 8.32755,
+        "cache": 0.166551
       },
       "openrouter": {
         "in": 0.25,
