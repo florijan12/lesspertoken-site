@@ -68,12 +68,26 @@
 <table class="stack">
 <thead><tr><th>Gateway</th><th>Pricing</th><th>Models</th><th>Privacy</th><th>Best for</th></tr></thead>
 <tbody>
-{% for r in alt.rows %}<tr><td data-l="Gateway"><b>{{ r.name }}</b></td><td data-l="Pricing">{{ r.pricing }}</td><td data-l="Models">{{ r.catalog }}</td><td data-l="Privacy">{{ r.privacy }}</td><td data-l="Best for">{{ r.best }}</td></tr>
+{% for r in alt.rows %}<tr><td data-l="Gateway"><b>{% if r.url %}<a href="{{ r.url }}" rel="noopener" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</b></td><td data-l="Pricing">{{ r.pricing }}</td><td data-l="Models">{{ r.catalog }}</td><td data-l="Privacy">{{ r.privacy }}</td><td data-l="Best for">{{ r.best }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
+<p class="small">Checked against each provider's own pricing and privacy pages on {{ alt.source_date }}. Names link to those pages; none of them are affiliate links.</p>
 </div></section>
 {% endif %}
+
+<section class="band tight" id="not-saygm" data-toc="When to pick another"><div class="wrap">
+<h2>When SayGM isn't the best pick</h2>
+<p>We earn from SayGM signups, so here is where we'd send you elsewhere.</p>
+<ul>
+{% if or_wins %}<li><b>Some open models are cheaper on OpenRouter right now:</b> {% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a> ({{ w.pct }}% cheaper){% if not loop.last %}, {% endif %}{% endfor %}. This list updates with our daily price check.</li>
+{% endif %}<li><b>You want the widest catalogue or free models to test with:</b> OpenRouter, with 600+ models and 25+ free ones.</li>
+<li><b>You need EU data residency:</b> Requesty includes it on every plan.</li>
+<li><b>You fine-tune or need dedicated capacity:</b> Together AI.</li>
+<li><b>Your jobs can wait a day:</b> Anthropic's own batch API halves the price, and most gateways don't offer one.</li>
+<li><b>Your company has cloud credits or committed spend:</b> buying Claude through AWS Bedrock, Google Vertex AI or Azure can beat any discount. See <a href="{{ base }}/cheapest-claude-api/">every Claude route compared</a>.</li>
+</ul>
+</div></section>
 
 <section class="band tight" id="privacy" data-toc="Privacy"><div class="wrap">
 <h2>How SayGM handles your prompts</h2>
