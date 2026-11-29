@@ -318,7 +318,7 @@ def main():
         models=models, bench=bench, calc=True,
     )
     refs = site.get("referral_urls", {})
-    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
+    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
     tagged = lambda gop: dict(site, gop=gop, referral_url=refs.get(go_ref[gop], site["referral_url"]))
     common["site"] = tagged("home")
 
@@ -557,6 +557,55 @@ def main():
     (out / "audit" / "index.html").write_text(env.get_template("audit.html").render(
         **{**common, "site": tagged("audit"), "calc": False}, page=qpage, posts=POSTS))
 
+    # ---- alternatives directory: OpenRouter alternatives (example) ----
+    if alt:
+        or_row = next(r for r in alt["rows"] if r["name"] == "OpenRouter")
+        def vs_or(r):
+            parts = []
+            for j, m in enumerate(alt["cols"]):
+                c, o = r["cells"][j], or_row["cells"][j]
+                if c["cost"] is None or o["cost"] is None:
+                    continue
+                d = round((1 - c["cost"] / o["cost"]) * 100)
+                parts.append(f"{m['name']}: " + ("same price" if d == 0 else f"{abs(d)}% {'cheaper' if d > 0 else 'pricier'}"))
+            return "; ".join(parts)
+        raw = {g["name"]: g for g in alt_raw["gateways"]}
+        gws = []
+        for r in alt["rows"]:
+            if r["name"] == "OpenRouter":
+                continue
+            aff = raw[r["name"]].get("source") == "saygm"
+            gws.append({**r, "id": r["name"].lower().replace(" ", "-"), "affiliate": aff,
+                        "url": "/go/alt-hero/" if aff else r["url"], "vs": vs_or(r)})
+        gws.sort(key=lambda g: g["name"].lower())
+        sg = next(r for r in alt["rows"] if r["name"] == "SayGM")
+        sg_claude = round((1 - sg["cells"][0]["cost"] / or_row["cells"][0]["cost"]) * 100)
+        picks = [
+            {"need": "Cheapest Claude and GPT", "pick": f"SayGM, {sg_claude}% below OpenRouter on {alt['cols'][0]['name']}"},
+            {"need": "EU data residency", "pick": "Requesty, on every plan"},
+            {"need": "Open models at high volume", "pick": "DeepInfra"},
+            {"need": "Fine-tuning or dedicated capacity", "pick": "Together AI"},
+            {"need": "Image, video and audio too", "pick": "Cheaper Inference or Venice"},
+            {"need": "Encrypted open models", "pick": "Venice or SayGM's -tee routes"},
+        ]
+        aourl = domain + "/alternatives/openrouter/"
+        aopage = {"title": "OpenRouter Alternatives: 6 Gateways Compared (2026)",
+                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Requesty, DeepInfra, Together AI, Venice and more, checked at each provider's own pages.",
+                  "og_title": "OpenRouter alternatives compared", "url": aourl,
+                  "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
+                                     "dateModified": alt_raw["source"]["checked"], "publisher": {"@id": domain + "/#org"}}])}
+        (out / "alternatives" / "openrouter").mkdir(parents=True)
+        (out / "alternatives" / "openrouter" / "index.html").write_text(env.get_template("alt-openrouter.html").render(
+            **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins))
+        aiurl = domain + "/alternatives/"
+        aipage = {"title": "Cheaper Alternatives to AI APIs and Tools, Compared",
+                  "description": "Side-by-side comparisons of AI APIs and developer tools: what each alternative does better and what the same workload costs, from each provider's own pages.",
+                  "og_title": "Cheaper alternatives to AI APIs and tools", "url": aiurl,
+                  "jsonld": jsonld([{"@type": "CollectionPage", "name": "Alternatives to AI APIs and tools", "url": aiurl,
+                                     "publisher": {"@id": domain + "/#org"}}])}
+        (out / "alternatives" / "index.html").write_text(env.get_template("alternatives.html").render(
+            **{**common, "site": tagged("alt"), "calc": False}, page=aipage, alt=alt, n_or=len(gws)))
+
     # ---- /go/ links: one tiny page per button, so analytics counts clicks per placement ----
     spots = ["hero", "switch", "calc", "footer", "toc"]
     go_tpl = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
@@ -575,7 +624,8 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl])
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
