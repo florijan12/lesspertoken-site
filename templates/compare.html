@@ -3,9 +3,9 @@
 {% block nav %}<a href="#prices">Prices</a><a href="{{ base }}/alternatives/">Alternatives</a><a href="{{ base }}/guides/">Guides</a><a href="{{ base }}/audit/">Free audit</a><a href="{{ base }}/blog/">Blog</a>{% endblock %}
 {% block main %}
 <section class="band" id="overview" data-toc="Savings overview"><div class="wrap">
-<h1>SayGM vs OpenRouter: Claude for {{ claude_save }}% less, same models</h1>
+<h1>SayGM vs OpenRouter: prices, privacy and models compared</h1>
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}. <a href="#method">How we test</a></p>
-<p class="lede">Claude Fable, Opus, Sonnet and Haiku cost {{ claude_save }}% less on SayGM than on OpenRouter, every day, with the same models from Anthropic. SayGM works like OpenRouter: one API key for Claude, GPT, Gemini and open models, through a gateway that can't read your prompts.</p>
+<p class="lede">Both are pay-as-you-go gateways: one API key for Claude, GPT, Gemini and open models. SayGM is cheaper on Claude, {{ claude_save }}% below OpenRouter on every Claude model today, with the same models from Anthropic. OpenRouter has the bigger catalogue, with 600+ models and free ones for testing{% if or_wins %}, and is cheaper on {{ or_wins|length }} open model{{ "s" if or_wins|length != 1 }} right now{% endif %}. <a href="#not-saygm">When to pick OpenRouter</a></p>
 <div class="hi-line">
 <a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try SayGM</a>
 <span class="small">No subscription, no top-up fee. Or <a href="{{ base }}/audit/">get a free cost audit of your code</a>.</span>
