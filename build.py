@@ -386,12 +386,6 @@ def main():
         bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
-    # Model pages without their own guide (templates/notes/<slug>.html) are almost
-    # identical to each other, so they stay out of Google until they get one:
-    # noindex,follow plus no sitemap entry. Adding the notes file indexes the page.
-    def has_guide(m):
-        return (ROOT / "templates" / "notes" / f"{m['slug']}.html").exists()
-
     for m in models:
         o, s = m["or_blend"], m["sg_blend"]
         tee_txt = (f"The standard route is sealed through SayGM's gateway, then the serving provider reads the prompt. A confidential -tee version of {m['name']} stays sealed through inference too, at a smaller discount."
@@ -426,7 +420,6 @@ def main():
             "description": (f"{m['name']} costs {m['f']['sg_in']} / {m['f']['sg_out']} per 1M tokens on SayGM vs {m['f']['or_in']} / {m['f']['or_out']} on OpenRouter with fees: "
                             + (f"{m['save']}% less." if m["cheaper"] else "OpenRouter is cheaper now.")),
             "og_title": mtitle, "url": murl,
-            "robots": None if has_guide(m) else "noindex,follow",
             "jsonld": jsonld([
                 {"@type": "Article", "headline": mtitle, "dateModified": data["checked"], "author": author_ld(site),
                  "publisher": {"@type": "Organization", "name": site["brand"]}, "image": domain + "/og.png", "mainEntityOfPage": murl},
@@ -664,7 +657,7 @@ def main():
             (d / "index.html").write_text(go_tpl.format(u=u))
 
     # ---- sitemap, robots, static files ----
-    urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models if has_guide(m)]
+    urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
