@@ -1,6 +1,6 @@
 {% extends "_base.html" %}
 {% import "_macros.html" as mx %}
-{% block nav %}<a href="{{ base }}/audit/">Free audit</a><a href="#prices">Prices</a><a href="#calculator">Calculator</a><a href="#alternatives">Alternatives</a><a href="#switch">Switch</a><a href="#privacy">Privacy</a><a href="#method">How we test</a><a href="#faq">FAQ</a><a href="{{ base }}/blog/">Blog</a><a href="{{ base }}/guides/">Guides</a><a href="{{ base }}/skill/">Free skill</a>{% endblock %}
+{% block nav %}<a href="#prices">Prices</a><a href="{{ base }}/alternatives/">Alternatives</a><a href="{{ base }}/guides/">Guides</a><a href="{{ base }}/audit/">Free audit</a><a href="{{ base }}/blog/">Blog</a>{% endblock %}
 {% block main %}
 <section class="band" id="overview" data-toc="Savings overview"><div class="wrap">
 <h1>SayGM vs OpenRouter: Claude for {{ claude_save }}% less, same models</h1>
@@ -19,21 +19,6 @@
 <p class="small" style="margin-top:8px">The green number is how much less SayGM costs. <span id="chart-note"></span></p>
 </div>
 </div></section>
-
-<section class="band tight" id="audits" data-toc="Audits"><div class="wrap">
-<h2>Cut the waste first: free cost audits</h2>
-<p>A lower price per token helps most once you stop paying for tokens you don't need. We read popular open-source AI projects line by line and publish what we find, with fixes. Send us your repo and we'll do the same for you, free.</p>
-<div class="hi-line" style="margin:4px 0 18px"><a class="btn" href="{{ base }}/audit/">Get a free audit of your repo</a></div>
-<ul class="audits">
-{% for p in posts %}<li><a href="{{ base }}/blog/{{ p.slug }}/"><b>{{ p.title }}</b></a><span>{{ p.og_stat }}, {{ p.date_human }}</span></li>
-{% endfor %}<li><a href="{{ base }}/skill/"><b>Free LLM cost audit skill</b></a><span>Run the same checks on your own code. MIT licensed, runs locally.</span></li>
-</ul>
-</div></section>
-
-{{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
-
-
-
 
 <section class="band tight" id="prices" data-toc="Prices"><div class="wrap">
 <h2>Prices per million tokens</h2>
@@ -59,21 +44,25 @@
 <p class="small" style="margin-top:10px">Saving on a typical 5:1 input-to-output mix, without caching.{% for m in noted %} *{{ m.note }}{% endfor %} †OpenRouter's price for open models depends on which provider you route to. Big clouds: standard tier, cheapest endpoint (global where offered; regional endpoints usually cost 10% more), before any committed-use discount; — means we found it on none of the three{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}. "You save" compares SayGM with OpenRouter.</p>
 </div></section>
 
+<section class="band tight" id="audits" data-toc="Audits"><div class="wrap">
+<h2>Cut the waste first: free cost audits</h2>
+<p>A lower price per token helps most once you stop paying for tokens you don't need. We read popular open-source AI projects line by line and publish what we find, with fixes. Send us your repo and we'll do the same for you, free.</p>
+<div class="hi-line" style="margin:4px 0 18px"><a class="btn" href="{{ base }}/audit/">Get a free audit of your repo</a></div>
+<ul class="audits">
+{% for p in posts %}<li><a href="{{ base }}/blog/{{ p.slug }}/"><b>{{ p.title }}</b></a><span>{{ p.og_stat }}, {{ p.date_human }}</span></li>
+{% endfor %}<li><a href="{{ base }}/skill/"><b>Free LLM cost audit skill</b></a><span>Run the same checks on your own code. MIT licensed, runs locally.</span></li>
+</ul>
+</div></section>
+
+{{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
+
 {{ mx.calculator(site, "What would you save?") }}
 
 {% if alt %}
 <section class="band tight" id="alternatives" data-toc="Alternatives"><div class="wrap">
-<h2>How OpenRouter alternatives differ</h2>
-
-<table class="stack">
-<thead><tr><th>Gateway</th><th>Pricing</th><th>Models</th><th>Privacy</th><th>Best for</th></tr></thead>
-<tbody>
-{% for r in alt.rows %}<tr><td data-l="Gateway"><b>{% if r.url %}<a href="{{ r.url }}" rel="noopener" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</b></td><td data-l="Pricing">{{ r.pricing }}</td><td data-l="Models">{{ r.catalog }}</td><td data-l="Privacy">{{ r.privacy }}</td><td data-l="Best for">{{ r.best }}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-<p class="small">Checked against each provider's own pricing and privacy pages on {{ alt.source_date }}. Names link to those pages; none of them are affiliate links.</p>
-<p><a href="{{ base }}/alternatives/openrouter/">Full comparison: OpenRouter alternatives, with the cost of the same workload on each</a></p>
+<h2>Other OpenRouter alternatives</h2>
+<p>SayGM isn't the only option. We compare {{ alt.rows|length - 1 }} gateways side by side ({% for r in alt.rows if r.name != "OpenRouter" %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}) on price, privacy and models, with the cost of the same workload on each, checked against each provider's own pages on {{ alt.source_date }}.</p>
+<div class="hi-line" style="margin:4px 0 0"><a class="btn" href="{{ base }}/alternatives/openrouter/">Compare OpenRouter alternatives</a></div>
 </div></section>
 {% endif %}
 
@@ -95,17 +84,11 @@
 <div class="cols">
 <div>
 <p>SayGM's gateway runs inside an Intel TDX enclave, where SayGM can't read your prompts. They stay sealed from SayGM and the host machine until they reach the model provider. An attestation quote shows the gateway is running on genuine Intel TDX hardware.</p>
-<p>How far the seal reaches depends on the model you pick. SayGM's models list tells your code which route each model takes, so you can choose before you send.</p>
+<p>How far the seal reaches depends on the model you pick. SayGM's models list tells your code which route each model takes, so you can choose before you send. Prompts and completions stay out of every record SayGM keeps.</p>
 </div>
 {{ mx.routes() }}
 </div>
-<dl class="notes">
-<dt>Logs</dt><dd>Prompts and completions stay out of every record SayGM keeps. Diagnostics such as latency, retries and error types are kept for 30 days.</dd>
-<dt>Guardrails, optional</dt><dd>Switch them on for a key and the personal data or secrets they recognise are replaced inside the enclave before the model sees them. They match the patterns they scan for, so treat them as an extra layer, not a guarantee.</dd>
-<dt>What attestation covers</dt><dd>It shows the gateway runs on genuine Intel TDX hardware with an approved SayGM image. It doesn't cover what a model provider does after the hand-off, and SayGM says its lower-level verification tools are still being prepared for general use.</dd>
-</dl>
 </div></section>
-
 
 <section class="band tight" id="method" data-toc="How we test"><div class="wrap">
 <h2>How we test</h2>
@@ -122,14 +105,6 @@
 {% for q in faq %}<div><h3>{{ q.q }}</h3><p>{{ q.a_html|safe }}</p></div>
 {% endfor %}
 </div>
-</div></section>
-
-<section class="band tight" id="models" data-toc="All models"><div class="wrap">
-<h2>Prices by model</h2>
-<ul class="links">
-{% for m in models %}<li><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a><span{% if not m.cheaper %} class="worse" title="Costs more on SayGM than on OpenRouter"{% endif %}>{{ m.save_badge }}</span></li>
-{% endfor %}
-</ul>
 </div></section>
 
 {{ mx.author_box(site) }}
