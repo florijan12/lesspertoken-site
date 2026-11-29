@@ -561,6 +561,25 @@ def main():
     (hdir / "index.html").write_text(env.get_template("guide-hermes.html").render(
         **{**common, "site": tagged("guide"), "calc": False}, page=hpage, bs={m["slug"]: m for m in models}))
 
+    # ---- guides index ----
+    giurl = domain + "/guides/"
+    gipage = {"title": "Guides: Cheaper Claude and LLM API Setups | " + site["brand"],
+              "description": "Step-by-step guides to paying less for the same AI models: SayGM in Hermes Agent, fixing Claude prompt caching, and more. Tested on real installs.",
+              "og_title": "LessPerToken guides", "url": giurl,
+              "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
+    guides = [
+        {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
+         "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
+        {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? How to fix it",
+         "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, and the fix for each."},
+        {"url": base + "/cheapest-claude-api/", "title": "Cheapest Claude API provider, checked daily",
+         "blurb": "Every way to buy Claude, from SayGM to AWS Bedrock, priced side by side."},
+        {"url": base + "/alternatives/openrouter/", "title": "OpenRouter alternatives compared",
+         "blurb": "Six gateways on price, privacy and models, and when to stay on OpenRouter."},
+    ]
+    (out / "guides" / "index.html").write_text(env.get_template("guides.html").render(
+        **{**common, "site": tagged("guide"), "calc": False}, page=gipage, guides=guides))
+
     # ---- free audit request page ----
     qurl = domain + "/audit/"
     qpage = {"title": "Free LLM Cost Audit of Your GitHub Repo | " + site["brand"],
@@ -640,7 +659,7 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl])
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
