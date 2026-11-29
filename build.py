@@ -369,8 +369,10 @@ def main():
     claude_save = min(m["save"] for m in models if m["maker"] == "Anthropic")
     title_h = f"SayGM vs OpenRouter: Claude for {claude_save}% less, same models"
     page = {
-        "title": "Cheaper Claude API: SayGM vs OpenRouter Prices (2026)",
-        "description": f"A cheaper OpenRouter alternative: Claude costs about {claude_save}% less on SayGM. Daily-checked prices for Claude, GPT-6.2, Gemini and open models.",
+        # Title/description avoid "cheapest Claude API" and "OpenRouter alternative":
+        # /cheapest-claude-api/ and /alternatives/openrouter/ own those searches.
+        "title": "SayGM vs OpenRouter: Claude, GPT and Gemini Prices (2026)",
+        "description": f"SayGM vs OpenRouter, checked daily: Claude costs about {claude_save}% less on SayGM. Prices for Claude, GPT-6.2, Gemini and open models.",
         "og_title": title_h, "url": url,
         "jsonld": jsonld([
             {"@type": "Article", "headline": title_h, "dateModified": data["checked"], "datePublished": "2026-11-22",
@@ -384,6 +386,12 @@ def main():
         bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
+    # Model pages without their own guide (templates/notes/<slug>.html) are almost
+    # identical to each other, so they stay out of Google until they get one:
+    # noindex,follow plus no sitemap entry. Adding the notes file indexes the page.
+    def has_guide(m):
+        return (ROOT / "templates" / "notes" / f"{m['slug']}.html").exists()
+
     for m in models:
         o, s = m["or_blend"], m["sg_blend"]
         tee_txt = (f"The standard route is sealed through SayGM's gateway, then the serving provider reads the prompt. A confidential -tee version of {m['name']} stays sealed through inference too, at a smaller discount."
@@ -418,6 +426,7 @@ def main():
             "description": (f"{m['name']} costs {m['f']['sg_in']} / {m['f']['sg_out']} per 1M tokens on SayGM vs {m['f']['or_in']} / {m['f']['or_out']} on OpenRouter with fees: "
                             + (f"{m['save']}% less." if m["cheaper"] else "OpenRouter is cheaper now.")),
             "og_title": mtitle, "url": murl,
+            "robots": None if has_guide(m) else "noindex,follow",
             "jsonld": jsonld([
                 {"@type": "Article", "headline": mtitle, "dateModified": data["checked"], "author": author_ld(site),
                  "publisher": {"@type": "Organization", "name": site["brand"]}, "image": domain + "/og.png", "mainEntityOfPage": murl},
@@ -631,6 +640,8 @@ def main():
         aipage = {"title": "Cheaper Alternatives to AI APIs and Tools, Compared",
                   "description": "Side-by-side comparisons of AI APIs and developer tools: what each alternative does better and what the same workload costs, from each provider's own pages.",
                   "og_title": "Cheaper alternatives to AI APIs and tools", "url": aiurl,
+                  # Thin hub with one comparison so far: index it once there are 3+.
+                  "robots": "noindex,follow",
                   "jsonld": jsonld([{"@type": "CollectionPage", "name": "Alternatives to AI APIs and tools", "url": aiurl,
                                      "publisher": {"@id": domain + "/#org"}}])}
         (out / "alternatives" / "index.html").write_text(env.get_template("alternatives.html").render(
@@ -653,9 +664,9 @@ def main():
             (d / "index.html").write_text(go_tpl.format(u=u))
 
     # ---- sitemap, robots, static files ----
-    urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
+    urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models if has_guide(m)]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
+            + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
