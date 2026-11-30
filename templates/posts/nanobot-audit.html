@@ -1,0 +1,143 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#bedrock">The leak</a><a href="{{ base }}/skill/">Free skill</a>{% endblock %}
+{% block cta_title %}Cache the prompt, then pay less for what's left{% endblock %}
+{% block main %}
+{% set sn = bs['claude-sonnet-5-5'] %}
+{% set op = bs['claude-opus-5-5'] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">nanobot caches Claude prompts carefully on the Anthropic API and OpenRouter, more carefully than most agents we've read. On AWS Bedrock it never asks for caching at all, so every step of every task pays full price for the system prompt, the tools and the whole conversation. Its default model is also a legacy Opus that costs more than the current one.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. <a href="{{ base }}/blog/mem0-cost-audit/">Part 4</a> audited mem0, <a href="{{ base }}/blog/browser-use-cost-audit/">part 3</a> browser-use, and <a href="{{ base }}/blog/token-saving-basics/">part 1</a> explains caching if you're new to it.</p>
+</div></section>
+
+<section class="band tight" id="project" data-toc="The project"><div class="wrap">
+<h2>The project and how we checked it</h2>
+<p><a href="https://github.com/HKUDS/nanobot">nanobot</a> is a lightweight, self-hosted personal AI agent from HKUDS, the lab behind LightRAG, with about 46,000 stars on GitHub. It answers you on Telegram, WeChat, the web and other channels, runs tools in a loop, keeps long-term memory, and can wake itself up on a schedule. An agent like that sends the same large prefix to the model many times a day, so caching decides most of the bill.</p>
+<p>We ran our free <a href="{{ base }}/skill/">LLM cost audit skill</a> on commit <code>02e04a6</code> (version 0.4.2, 1 December 2026 China time), then read every flagged file and every provider by hand. We didn't run nanobot; the numbers below are estimates, and we say what they rest on.</p>
+</div></section>
+
+<section class="band tight" id="good" data-toc="What it does well"><div class="wrap">
+<h2>What it already does well</h2>
+<ul>
+<li><b>Four cache breakpoints on every Claude request</b> through the Anthropic API or OpenRouter: the end of the system prompt, the boundary between built-in and MCP tools, the last tool, and the previous message. That's the most Anthropic allows, and it covers both the fixed prefix and the growing conversation.</li>
+<li><b>Changing data stays out of the cached part.</b> The time and other runtime details go into the newest user message, not the system prompt, so they don't break the cache.</li>
+<li><b>MCP tools are loaded on demand.</b> With MCP servers connected, the model sees a search tool instead of every MCP tool definition.</li>
+<li><b>Background jobs only run when there's work.</b> The heartbeat only fires when <code>HEARTBEAT.md</code> has tasks, and memory consolidation only runs when there's new history.</li>
+<li><b>Sensible limits:</b> 8,192 output tokens and tool results capped at 16,000 characters. Our scanner flagged some calls for having no output limit; that was wrong, because the limit comes from the shared config.</li>
+</ul>
+<p>So the structure is right. The leaks are a missing route, a stale default and a missing setting.</p>
+</div></section>
+
+<section class="band tight" id="bedrock" data-toc="1. Bedrock"><div class="wrap">
+<h2>1. Claude on Bedrock is never cached</h2>
+<p>Claude only caches when the request marks what to cache. On the Anthropic API that marker is <code>cache_control</code>; on Bedrock it's a <code>cachePoint</code> block. nanobot adds the first on its Anthropic and OpenRouter routes. Its Bedrock provider builds the system prompt, messages and tools without a single <code>cachePoint</code>. The only mention in the file keeps cache points that are already there; nothing ever adds one.</p>
+<div class="scroll"><table>
+<thead><tr><th>How you run Claude in nanobot</th><th>Prompt cached?</th></tr></thead>
+<tbody>
+<tr><td>Anthropic API (<code>provider: anthropic</code>)</td><td>Yes</td></tr>
+<tr><td>OpenRouter</td><td>Yes</td></tr>
+<tr><td>AWS Bedrock</td><td><b>No</b></td></tr>
+<tr><td>A LiteLLM proxy or other gateway via <code>custom</code></td><td>No</td></tr>
+</tbody></table></div>
+<p>In an agent that matters a lot. Each message you send can take several model calls as nanobot uses tools, up to 200 by default, and each call resends everything before it. Uncached, you pay the full input price for that prefix every time.</p>
+<div class="ex">
+<p class="ex-h">The fix (providers/bedrock_provider.py)</p>
+<pre><code>_CACHE_POINT = {"cachePoint": {"type": "default"}}
+
+def _apply_cache_points(model_id, system, messages, tool_config):
+    if "anthropic.claude" not in model_id:
+        return system, messages, tool_config
+    if system:
+        system = [*system, _CACHE_POINT]
+    if tool_config and tool_config.get("tools"):
+        tool_config = {**tool_config, "tools": [*tool_config["tools"], _CACHE_POINT]}
+    if len(messages) >= 3:
+        prev = messages[-2]
+        messages = [*messages[:-2],
+                    {**prev, "content": [*prev["content"], _CACHE_POINT]},
+                    messages[-1]]
+    return system, messages, tool_config</code></pre>
+</div>
+<p>It mirrors what nanobot already does for the Anthropic API, and nanobot already reads Bedrock's cache counters, so hits would show up in its usage log straight away. We opened <a href="https://github.com/HKUDS/nanobot/issues/6849">issue #6849</a> with this fix.</p>
+</div></section>
+
+<section class="band tight" id="model" data-toc="2. The default model"><div class="wrap">
+<h2>2. The default model is a legacy Opus</h2>
+<p>If you don't choose a model, nanobot uses Claude Opus 4.5, and its docs use Opus 4.5 in their examples. Anthropic now lists Opus 4.5 as a legacy model at $5 input and $25 output per million tokens, with cache reads at $0.50. Opus 5.5 is $4 and $20, with cache reads at $0.20. Sonnet 5.5 is $2 and $10.</p>
+<div class="ex">
+<p class="ex-h">Pick the model in your nanobot config</p>
+<pre><code>{ "agents": { "defaults": { "model": "claude-sonnet-5-5", "provider": "anthropic" } } }</code></pre>
+</div>
+<p>Use Opus 5.5 if you want to stay on the top model; it's cheaper than 4.5 at every rate. Sonnet 5.5 is enough for many personal-assistant tasks, but test it on your own work first.</p>
+</div></section>
+
+<section class="band tight" id="background" data-toc="3. Background jobs"><div class="wrap">
+<h2>3. Background jobs run on the main model</h2>
+<p>nanobot does useful work while you're away, and all of it uses your main model unless you say otherwise:</p>
+<ul>
+<li><b>Dream</b> consolidates memory every 2 hours when there's new history.</li>
+<li><b>Idle compaction</b> summarises any conversation that's been quiet for 15 minutes.</li>
+<li><b>Heartbeat</b> runs your <code>HEARTBEAT.md</code> tasks every 30 minutes, then makes a second call to decide whether to message you.</li>
+</ul>
+<p>Summarising and a yes-or-no "should I notify?" don't need Opus. Dream already has a setting for its own model; it's just off by default:</p>
+<div class="ex">
+<p class="ex-h">Run Dream on a cheaper model</p>
+<pre><code>{ "modelPresets": { "background": { "provider": "anthropic", "model": "claude-sonnet-5-5" } },
+  "agents": { "defaults": { "dream": { "modelOverride": "background" } } } }</code></pre>
+</div>
+<p>Idle compaction and the notify check would need a small code change to use the same preset. We can't put a dollar figure on this one without real usage, since it depends on how much you chat and how many heartbeat tasks you have.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it's worth"><div class="wrap">
+<h2>What it's worth</h2>
+<p>Our estimate for one active user, at list prices:</p>
+<div class="scroll"><table>
+<thead><tr><th>Setup</th><th class="n">Per month</th></tr></thead>
+<tbody>
+<tr><td>Bedrock, Sonnet 4.5 (the docs' example), no cache</td><td class="n">$121 to $365</td></tr>
+<tr><td>Bedrock, Sonnet 4.5, with the fix</td><td class="n">$41 to $122 <span class="save-tag">−67%</span></td></tr>
+<tr><td>Anthropic API, default Opus 4.5 (cached)</td><td class="n">$68 to $203</td></tr>
+<tr><td>Anthropic API, Opus 5.5 (cached)</td><td class="n">$48 to $144 <span class="save-tag">−29%</span></td></tr>
+<tr><td>Anthropic API, Sonnet 5.5 (cached)</td><td class="n">$24 to $72 <span class="save-tag">−64%</span></td></tr>
+</tbody></table></div>
+<p class="small">How we got these numbers: 10 to 30 messages a day, about 5 model calls per message, about 25,000 input tokens per call (system prompt, tools and history) and 400 output tokens, so 37.5M to 112.5M input and 0.6M to 1.8M output tokens a month. Cached rows assume 80% of input is read from cache and bill the rest at the normal input price; cache writes cost a little more, so real cached figures run slightly higher. List prices: Sonnet 4.5 $3 input, $0.30 cached, $15 output per million; Opus 4.5 $5, $0.50, $25; Opus 5.5 $4, $0.20, $20; Sonnet 5.5 $2, $0.10, $10. Bedrock regional endpoints can cost about 10% more. nanobot logs input and cache tokens per call, so you can swap in your own numbers.</p>
+</div></section>
+
+<section class="band tight" id="gateway" data-toc="Where to buy"><div class="wrap">
+<h2>Where the tokens are bought</h2>
+<p>Caching and the model choice are the big levers here; the price per token is the third. SayGM lists Claude Opus 5.5 at {{ op.f.sg_in }} input and {{ op.f.sg_out }} output per million tokens, and Sonnet 5.5 at {{ sn.f.sg_in }} and {{ sn.f.sg_out }}, against {{ op.f.list_in }} / {{ op.f.list_out }} and {{ sn.f.list_in }} / {{ sn.f.list_out }} from Anthropic. nanobot's Anthropic provider accepts an <code>apiBase</code>, so pointing it at SayGM's Anthropic-compatible endpoint keeps caching switched on. The usual caveat applies: on Claude, Anthropic still processes the prompt whichever gateway you use, so keep secrets and client data on direct routes.</p>
+<p class="small">Disclosure: we earn a reward if you sign up to SayGM through our links. Your price is the same.</p>
+</div></section>
+
+<section class="band tight" id="summary" data-toc="Summary"><div class="wrap">
+<h2>Summary</h2>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Finding</th><th>Fix</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Claude on Bedrock is never cached</td><td>Add <code>cachePoint</code> blocks for Claude models (<a href="https://github.com/HKUDS/nanobot/issues/6849">#6849</a>)</td><td>~25 lines</td></tr>
+<tr><td>2</td><td>Default model is legacy Opus 4.5</td><td>Set <code>model</code> to Opus 5.5 or Sonnet 5.5</td><td>One line</td></tr>
+<tr><td>3</td><td>Dream, idle compaction and the notify check run on the main model</td><td>Set <code>dream.modelOverride</code>; a shared background preset for the rest</td><td>Small</td></tr>
+<tr><td>4</td><td>Claude through a LiteLLM proxy or other <code>custom</code> gateway isn't cached</td><td>A per-provider caching switch</td><td>Small</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:28px">Check your own agent for the same thing</h3>
+<ul>
+<li>List every route your app can reach Claude by, not just the one in the README. Each needs its own cache marker.</li>
+<li>Check <code>cache_read_input_tokens</code> (or <code>cacheReadInputTokens</code> on Bedrock). Zero in an agent loop means every step pays full price.</li>
+<li>Check which model runs your background jobs.</li>
+</ul>
+<p>Or let an agent do it: <a href="{{ base }}/skill/">the LLM cost audit skill</a> is free and runs locally.</p>
+<p class="small">Sources: <a href="https://github.com/HKUDS/nanobot">nanobot on GitHub</a> (commit 02e04a6), <a href="https://github.com/HKUDS/nanobot/issues/6849">nanobot issue #6849</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic pricing</a>, <a href="https://saygm.com/models">SayGM prices</a>. We didn't run nanobot; token counts are estimates.</p>
+</div></section>
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working? How to fix it</a></li>
+<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}

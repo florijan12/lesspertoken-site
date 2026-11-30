@@ -265,6 +265,13 @@ POSTS = [
      "seo_title": "mem0 Cost Audit: Uncached 8,400-Token Prompt on Claude",
      "description": "mem0 sends the same 8,400-token prompt on every memory save. OpenAI and Gemini cache it; Claude never does. The one-line fix, and what it saves.",
      "og_head": "We audited mem0's LLM calls", "og_stat": "8,400 tokens per save, never cached on Claude"},
+    {"slug": "nanobot-cost-audit", "template": "posts/nanobot-audit.html", "part": 5,
+     "date": "2026-11-30",
+     "title": "We audited nanobot: Claude on Bedrock is never cached, and the default is a legacy Opus",
+     "short": "Auditing nanobot's token use",
+     "seo_title": "nanobot Cost Audit: No Claude Caching on Bedrock",
+     "description": "nanobot caches Claude well on Anthropic and OpenRouter, but never on AWS Bedrock, and defaults to legacy Opus 4.5. The fixes, and what they save.",
+     "og_head": "We audited nanobot's LLM calls", "og_stat": "Claude on Bedrock: every agent step at full price"},
 ]
 
 
