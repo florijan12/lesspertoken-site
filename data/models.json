@@ -377,9 +377,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.38625,
-        "out": 1.93125,
-        "cache": 0.038625
+        "in": 0.579375,
+        "out": 2.896875,
+        "cache": 0.057938
       },
       "openrouter": {
         "in": 0.825,
@@ -420,15 +420,15 @@
         "cache": 0.001545
       },
       "openrouter": {
-        "in": 0.045,
+        "in": 0.04,
         "out": 0.25,
-        "cache": 0.0025,
-        "provider": "Ambient"
+        "cache": 0.003,
+        "provider": "Sail Research"
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-11-29",
-      "openrouter_checked": "2026-11-27",
+      "saygm_checked": "2026-11-30",
+      "openrouter_checked": "2026-11-30",
       "tier": "open",
       "clouds": {
         "google": {
@@ -454,9 +454,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.08034,
-        "out": 0.32136,
-        "cache": 0.001607
+        "in": 0.07725,
+        "out": 0.309,
+        "cache": 0.001545
       },
       "openrouter": {
         "in": 0.0507,
@@ -522,9 +522,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 1.219623,
-        "out": 6.098115,
-        "cache": 0.121962
+        "in": 0.835536,
+        "out": 4.17768,
+        "cache": 0.083554
       },
       "openrouter": {
         "in": 0.25,
