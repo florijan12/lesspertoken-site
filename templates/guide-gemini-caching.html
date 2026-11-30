@@ -1,0 +1,106 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#causes">Causes</a><a href="#fix">Fixes</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Gemini 4 context caching not working? How to fix it on Neon, Argon and Hydrogen</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026.</p>
+<p class="lede">Gemini 4 changed how caching works. On Gemini 3.8 Flash and older you could upload a document once with <code>caches.create</code>, and every later call paid the cached rate. Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support that at all: they only have implicit caching, where Google decides what gets cached. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
+<p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a></p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
+<h2>1. Check whether anything is cached</h2>
+<p>Send the same long prompt twice, a few seconds apart, and read the usage block of the second response.</p>
+<div class="ex"><pre><code>from google import genai
+
+client = genai.Client()
+corpus = open("corpus.txt").read()   # the same bytes on every call
+
+for question in ["Summarise section 2.", "List the main risks."]:
+    r = client.models.generate_content(
+        model="gemini-4-neon",
+        contents=[corpus, question],   # shared part first, changing part last
+    )
+    u = r.usage_metadata
+    print(u.prompt_token_count, u.cached_content_token_count)</code></pre></div>
+<div class="scroll"><table>
+<thead><tr><th>API</th><th>Cached tokens</th></tr></thead>
+<tbody>
+<tr><td>generateContent, Python SDK</td><td><code>usage_metadata.cached_content_token_count</code> (<code>None</code> means 0)</td></tr>
+<tr><td>generateContent, REST / JavaScript</td><td><code>usageMetadata.cachedContentTokenCount</code></td></tr>
+<tr><td>Interactions API</td><td><code>usage.total_cached_tokens</code></td></tr>
+</tbody></table></div>
+<p>If the second call shows a cached count close to the size of the shared part, caching works. If it's 0 or <code>None</code>, read on.</p>
+</div></section>
+
+<section class="band tight" id="causes" data-toc="2. Causes"><div class="wrap">
+<h2>2. The five usual causes</h2>
+<h3>You're still calling the explicit cache API</h3>
+<p>Code written for Gemini 3 creates a cache with <code>client.caches.create(...)</code> and passes <code>cached_content=cache.name</code>. On Gemini 4 that fails with <code>400 INVALID_ARGUMENT: Explicit caching is not supported for models/gemini-4-…</code>. Google's caching docs say explicit caching isn't supported for Gemini 4 Argon and onward, and a Google reply on the developer forum (17 November) says the same for Hydrogen, Argon and Carbon. There's no setting that turns it back on: drop the cache calls and let implicit caching do the work.</p>
+<h3>The prompt is below the minimum</h3>
+<p>Implicit caching only starts at 4,096 tokens on Gemini 4. A 2,000-token system prompt is never cached, however often you send it, and there's no error to tell you.</p>
+<h3>Something changes before the shared part</h3>
+<p>Implicit caching matches the start of the request exactly. Anything that differs early makes every request look new:</p>
+<ul>
+<li>a timestamp, request ID or user name at the top of the system instruction</li>
+<li>documents sent in a different order each time</li>
+<li>a per-batch instruction placed before the corpus instead of after it</li>
+</ul>
+<p>Put everything that's the same on every call first, and the question, user and date last.</p>
+<h3>Requests are too far apart, or the turns are too small</h3>
+<p>Google's only guidance on timing is to send requests with the same prefix within a short time; implicit caches have no published lifetime. Chats and agent loops have a second rule: Gemini 4 caches the full previous request only if the new request adds at least 2,050 tokens (model output, thinking and function results count). For smaller additions, the last 2,050 tokens of the previous request are processed again at the normal input price. Most agent steps pass that; short chat replies often don't.</p>
+<h3>You're reading the wrong field</h3>
+<p><code>usage.total_cached_tokens</code> belongs to the Interactions API. If you call <code>generateContent</code>, read <code>cachedContentTokenCount</code>, or you'll see 0 even when the cache works.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="3. Fixes"><div class="wrap">
+<h2>3. What to do instead</h2>
+<h3>Make implicit caching hit</h3>
+<ul>
+<li>Put the large, identical content (documents, tool definitions, instructions) first, and keep it byte-identical between calls.</li>
+<li>Make sure that shared part is well over 4,096 tokens.</li>
+<li>Send related calls back to back rather than spread over hours.</li>
+<li>Log <code>cachedContentTokenCount</code> on every call, so you see a drop the day it happens.</li>
+</ul>
+<p>Even set up right, implicit caching is best effort. One team on Google's forum saw only about 4% of input tokens cached on a document pipeline (0.9M of 22.6M), and cost per call went from $0.23 on Gemini 3.8 Flash to $0.88 on Hydrogen.</p>
+<h3>Use the Batch API for work that can wait</h3>
+<p>Batch (<code>batchGenerateContent</code>) costs half the standard price, with a 24-hour target turnaround. On Gemini 4 Neon that's $1.50 input, $0.075 cached input and $7.50 output per million tokens. You get the discount whether or not the cache hits, so it's the safest fix for nightly and bulk jobs.</p>
+<h3>Stay on Gemini 3.8 Flash if you need guaranteed caching</h3>
+<p>Explicit caching still works on Gemini 3 and 2.5 models, and Google's reply on the forum recommends <code>gemini-3.8-flash</code> for predictable caching (a Stable model with no announced shutdown date). If you send the same big corpus to many calls, that can still be cheaper than any Gemini 4 model.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">
+<h2>What it saves</h2>
+<p>At Google's list price, Gemini 4 Neon charges $3 per million input tokens and $0.15 per million cached input tokens, a 95% discount. Take a pipeline that sends a 20,000-token document plus a 1,000-token question, 10,000 times a month:</p>
+<ul>
+<li>No cache hits: 210M input tokens × $3 = <b>$630</b>.</li>
+<li>Document read from cache every time: 200M × $0.15 + 10M × $3 = <b>$60</b>.</li>
+</ul>
+<p>Output is the same either way and left out. That's why a caching miss on Gemini 4 can multiply the input bill by ten. And from 1 December 2026, Gemini 4 Argon and Carbon move from $2 / $10 to $4 / $20 per million tokens as their introductory price ends, so a miss on those costs twice as much as before.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Does Gemini 4 support context caching?</h3>
+<p>Only implicit caching. Explicit caching (<code>cachedContents</code>, <code>caches.create</code>) isn't supported on Gemini 4 Argon and newer, including Neon, Carbon and Hydrogen. It still works on Gemini 3 and 2.5 models.</p>
+<h3>Why is cachedContentTokenCount 0 on Gemini 4 Neon?</h3>
+<p>Usually the prompt is under 4,096 tokens, something at the start changes between calls, or the calls are too far apart. Implicit caching also isn't guaranteed, so some misses happen even when everything is set up right.</p>
+<h3>How much is the Gemini 4 cache discount?</h3>
+<p>Cache hits cost 5% of the normal input price: $0.15 instead of $3 per million tokens on Gemini 4 Neon.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>No <code>caches.create</code> or <code>cached_content</code> left in code that calls a Gemini 4 model?</li>
+<li>Shared part of the prompt over 4,096 tokens?</li>
+<li>Shared part first and identical on every call?</li>
+<li>Reading <code>cachedContentTokenCount</code> (generateContent), not <code>total_cached_tokens</code>?</li>
+<li>Could this job run through the Batch API instead?</li>
+</ul>
+<p>Want someone to check your code for this and the other usual leaks? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And see <a href="{{ base }}/models/gemini-4-neon/">what Gemini 4 Neon costs on each route today</a>.</p>
+<p class="small">Sources: <a href="https://ai.google.dev/gemini-api/docs/caching">Gemini API context caching docs</a>, <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini API pricing</a>, <a href="https://discuss.ai.google.dev/t/title-gemini-4-removes-explicit-context-caching-my-per-call-cost-goes-up-4x-with-no-way-to-control-it/200723">Google AI developer forum thread on Gemini 4 caching</a>, all checked 30 November 2026.</p>
+</div></section>
+</article>
+{% endblock %}

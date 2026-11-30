@@ -544,6 +544,20 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=gpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: Gemini 4 context caching not working ----
+    g4url = domain + "/guides/gemini-4-context-caching-not-working/"
+    g4page = {"title": "Gemini 4 Context Caching Not Working? How to Fix It",
+              "description": "Why cachedContentTokenCount stays at 0 on Gemini 4 Neon, Argon and Hydrogen, why caches.create returns 400, and how to get the 95% discount back.",
+              "og_title": "Gemini 4 context caching not working? How to fix it", "url": g4url,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Gemini 4 context caching not working? How to fix it on Neon, Argon and Hydrogen",
+                                 "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-11-30",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "gemini-4-context-caching-not-working").mkdir(parents=True)
+    (out / "guides" / "gemini-4-context-caching-not-working" / "index.html").write_text(
+        env.get_template("guide-gemini-caching.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=g4page, posts=POSTS,
+            bs={m["slug"]: m for m in models}))
+
     # ---- guide: SayGM with Hermes Agent (screenshots live in data/guide_images.json as base64) ----
     hurl = domain + "/guides/saygm-hermes-agent/"
     hpage = {"title": "How to Use SayGM with Hermes Agent (Setup + Screenshots)",
@@ -562,7 +576,7 @@ def main():
     # ---- guides index ----
     giurl = domain + "/guides/"
     gipage = {"title": "Guides: Cheaper Claude and LLM API Setups | " + site["brand"],
-              "description": "Step-by-step guides to paying less for the same AI models: SayGM in Hermes Agent, fixing Claude prompt caching, and more. Tested on real installs.",
+              "description": "Step-by-step guides to paying less for the same AI models: SayGM in Hermes Agent, fixing Claude and Gemini 4 caching, and more.",
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
@@ -570,6 +584,8 @@ def main():
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
         {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? How to fix it",
          "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, and the fix for each."},
+        {"url": base + "/guides/gemini-4-context-caching-not-working/", "title": "Gemini 4 context caching not working? How to fix it",
+         "blurb": "Why Gemini 4 rejects explicit caches, why implicit cache hits stay at zero, and what to do instead."},
         {"url": base + "/cheapest-claude-api/", "title": "Cheapest Claude API provider, checked daily",
          "blurb": "Every way to buy Claude, from SayGM to AWS Bedrock, priced side by side."},
         {"url": base + "/alternatives/openrouter/", "title": "OpenRouter alternatives compared",
@@ -658,7 +674,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
