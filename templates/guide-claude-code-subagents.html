@@ -1,0 +1,112 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#causes">Causes</a><a href="#fix">Fixes</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code using too many tokens? Check your subagents</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026.</p>
+<p class="lede">Subagents are meant to save context: they do the heavy reading in their own window and send back a short summary. But a big collection of installed agents costs tokens on every request, even when none of them runs. And when one does run, it uses your main model, Opus included, unless you say otherwise. If your Claude Code bill or usage limit drains faster than your work explains, here's how to check, the five usual causes, and the fix for each.</p>
+<p class="series">Calling Claude from your own code instead? See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a></p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
+<h2>1. Check what loads before you type</h2>
+<p>Start a fresh session and run <code>/context</code>. It breaks the context down by category. Look at the <b>Custom agents</b> line: that's the name and description of every subagent you have installed, and it rides along on every request so Claude can decide when to delegate.</p>
+<p>Then count what's installed. Subagents come from three places, and all of them load at once:</p>
+<div class="ex"><pre><code>ls ~/.claude/agents | wc -l      # your agents, in every project
+ls .claude/agents | wc -l        # this project's agents
+ls ~/.claude/plugins             # plugins can add agents too</code></pre></div>
+<p>Claude Code also warns you at startup when the combined descriptions of your subagents (not counting the built-in ones) pass 15,000 tokens. If you've seen that warning, this guide is for you. All the agents still load; the warning is just telling you what they cost.</p>
+</div></section>
+
+<section class="band tight" id="causes" data-toc="2. Causes"><div class="wrap">
+<h2>2. The five usual causes</h2>
+<h3>You installed a whole agent library</h3>
+<p>Agent collections are easy to install all at once. When we audited <a href="https://github.com/msitarzewski/agency-agents">agency-agents</a> on 29 November, its default install put 283 agents into <code>~/.claude/agents</code>. Their descriptions add up to about 74,000 characters, roughly 19,000 tokens (our estimate from character counts). That's over Claude Code's 15,000-token warning, and it's sent with every message in every project, whether or not you ever use the marketing or sales agents.</p>
+<p>Most of it is read from cache, so it isn't billed at the full input price. But it still costs something on every request, it's written to the cache again at a higher rate whenever a session starts or the cache expires, and it takes up room in your context window.</p>
+<h3>Every subagent runs on your main model</h3>
+<p>A subagent with no <code>model:</code> line uses whatever the main conversation runs on. In an Opus session, that means your docs writer, test runner and file searcher all run on Opus too. Claude Code picks a subagent's model in this order:</p>
+<ol>
+<li>a model Claude passes when it starts that subagent</li>
+<li>the <code>model:</code> field in the agent's file (<code>inherit</code> means the main model)</li>
+<li>the <code>CLAUDE_CODE_SUBAGENT_MODEL</code> environment variable</li>
+<li>the main conversation's model</li>
+</ol>
+<p>Most agent libraries don't set <code>model:</code>, so you fall through to step 4. None of the 283 agency-agents files set it.</p>
+<h3>Each subagent loads its own copy of CLAUDE.md</h3>
+<p>Custom subagents and the general-purpose agent start with your CLAUDE.md files and a git status snapshot, the same as the main session. Only the built-in Explore and Plan agents skip them. A 5,000-token CLAUDE.md is fine once, but it's paid again for every subagent Claude starts, and some tasks start several at a time.</p>
+<h3>Agents get every tool, and sometimes whole skills</h3>
+<p>Without a <code>tools:</code> line, a subagent inherits every tool from the main conversation, MCP tools included. Claude Code now defers full MCP schemas until a tool is needed, so this matters less than it used to, but a writing agent still doesn't need Bash and your database server. The <code>skills:</code> field is heavier: it puts the <i>full</i> text of each listed skill into the subagent's context at startup, not just the description.</p>
+<h3>Subagents send back long reports</h3>
+<p>Only a subagent's final answer comes back to your main conversation. That's the point of using one, but if the answer is a 3,000-word report, those tokens stay in your context for the rest of the session and are re-read on every later request.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="3. Fixes"><div class="wrap">
+<h2>3. The fixes</h2>
+<h3>Install only the agents you use</h3>
+<p>Keep a handful in <code>~/.claude/agents</code>, and move project-specific ones into that project's <code>.claude/agents</code>, so they only load there. Most libraries can install part of the collection. For agency-agents:</p>
+<div class="ex"><pre><code>./scripts/install.sh --tool claude-code --division engineering,testing</code></pre></div>
+<p>Keep each <code>description</code> to a sentence or two about <i>when</i> to use the agent. Put everything else in the body of the file: the body is the agent's system prompt, and it only loads when the agent actually runs.</p>
+<h3>Give cheaper work a cheaper model</h3>
+<div class="ex"><pre><code>---
+name: docs-writer
+description: Use after code changes to update README and docstrings.
+model: sonnet
+tools: Read, Write, Edit, Grep, Glob
+---</code></pre></div>
+<p>Use <code>sonnet</code> (or <code>haiku</code>) for writing, searching, test runs and summaries, and keep <code>inherit</code> or <code>opus</code> for the agents that do hard design, debugging or security work. Test a few real tasks after the switch, since this changes quality as well as cost.</p>
+<p>To set a default for every agent that doesn't name a model, set <code>CLAUDE_CODE_SUBAGENT_MODEL=sonnet</code>. It doesn't override an agent's own <code>model:</code> line, and it doesn't change the built-in Explore and Plan agents. To force one model onto every subagent, also set <code>CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1</code> (Claude Code v2.1.257 or later). To run the built-in file search on a cheaper model, create your own agent named <code>Explore</code> with <code>model: haiku</code>. It replaces the built-in one.</p>
+<h3>Leave CLAUDE.md out where it isn't needed</h3>
+<p>For agents that get everything they need from the task Claude hands them (a reviewer of one diff, a translator, a summariser), add <code>omitClaudeMd: true</code> to the frontmatter (Claude Code v2.1.271 or later). And keep CLAUDE.md itself short, since every session and most subagents load it.</p>
+<h3>Narrow the tools</h3>
+<p>List only the tools an agent needs in <code>tools:</code>, and add skills to <code>skills:</code> only when the agent needs the whole skill on every run. It can still load other skills itself when a task calls for them.</p>
+<h3>Ask for short answers</h3>
+<p>End each agent's system prompt with something like "Reply with a summary of under 200 words: what you found, what you changed, and anything that needs a decision." Your main context stays small, and so does every request after it.</p>
+<h3>Switch off agents you can't uninstall</h3>
+<p>To stop Claude from using an agent, for example one a plugin installed, add it to <code>permissions.deny</code> in your settings:</p>
+<div class="ex"><pre><code>{
+  "permissions": {
+    "deny": ["Agent(unused-agent-name)"]
+  }
+}</code></pre></div>
+<p>This stops Claude from starting the agent. To save the description tokens as well, remove the file or turn off the plugin.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">
+<h2>What it saves</h2>
+<p>Take the 283-agent install above: about 19,000 tokens of descriptions on every request. Assume one developer, 22 working days a month, 150 to 300 requests a day, and 8 to 15 cache writes a day (new sessions, plus the cache expiring after a break). At Anthropic's list prices, with cache reads at 5% of the input price and cache writes at 1.25 times (Anthropic's 5-minute cache):</p>
+<div class="scroll"><table>
+<thead><tr><th>Main model</th><th>Input / cache read per 1M</th><th>Agent list cost per developer per month</th></tr></thead>
+<tbody>
+<tr><td>Claude Opus 5.5</td><td>$4 / $0.20</td><td><b>about $29 to $55</b></td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>$2 / $0.10</td><td><b>about $14 to $28</b></td></tr>
+</tbody></table></div>
+<p>Cutting that down to about 30 agents you actually use removes roughly 90% of it. Moving routine subagents from Opus to Sonnet halves what those subagents cost, since Sonnet 5.5 is half Opus 5.5's price on both input and output. On a Pro or Max plan you don't pay per token, but the same tokens count against your usage limits and your context window.</p>
+<p class="small">These figures are estimates. Run <code>/context</code> for the real size of your agent list, which Claude Code may format differently from the raw files.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Do Claude Code subagents use more tokens?</h3>
+<p>Overall, usually yes: each subagent starts its own context with its own system prompt, CLAUDE.md and tools, and does its work there. What they save is room in your main context, because only the final answer comes back. They're worth it for big searches and reviews, and wasteful for small tasks Claude could do in a couple of steps.</p>
+<h3>What model do Claude Code subagents use?</h3>
+<p>The model in the agent's <code>model:</code> field if it has one, then <code>CLAUDE_CODE_SUBAGENT_MODEL</code> if you set it, and otherwise the same model as your main conversation.</p>
+<h3>What does "agent descriptions are over the 15,000 token limit" mean?</h3>
+<p>The descriptions of your subagents, not counting the built-in ones, add up to more than 15,000 tokens. Claude Code still loads all of them; the warning is there because they're sent with every request. Install fewer agents or shorten their descriptions.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Checked <b>Custom agents</b> in <code>/context</code>, and under the 15,000-token warning?</li>
+<li>Only the agents you use in <code>~/.claude/agents</code>, project ones in <code>.claude/agents</code>?</li>
+<li>Short descriptions, details in the body?</li>
+<li><code>model: sonnet</code> or <code>haiku</code> on routine agents?</li>
+<li><code>tools:</code> narrowed, <code>omitClaudeMd: true</code> where CLAUDE.md isn't needed?</li>
+<li>Agents asked for short summaries?</li>
+</ul>
+<p>Building your own app on Claude? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And see <a href="{{ base }}/models/claude-opus-5-5/">what Claude Opus 5.5 costs on each route today</a>.</p>
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/sub-agents">Claude Code subagents docs</a>, <a href="https://code.claude.com/docs/en/context-window">Claude Code context window docs</a>, our audit of <a href="https://github.com/msitarzewski/agency-agents">agency-agents</a> (commit 8ae6164), all checked 30 November 2026.</p>
+</div></section>
+</article>
+{% endblock %}
