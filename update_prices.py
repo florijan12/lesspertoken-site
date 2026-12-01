@@ -10,6 +10,11 @@ Set SAYGM_API_KEY if SayGM's /v1/models asks for a key. OpenRouter's list is pub
 Prices that move by more than 60% are held as a safety check: that model keeps its last
 confirmed prices (labelled with their date on the site) and the rest still update.
 Pass --force to accept every move.
+
+Known list-price changes (an introductory price ending, say) go in a model's "list_schedule":
+[{"from": "YYYY-MM-DD", "list": {...}, "note": "..."}]. On or after that date the run swaps in
+the new list price, records {"repriced": {"on", "ratio"}}, and for the next 21 days accepts gateway
+and cloud moves within 30% of that ratio without --force, so the expected jump isn't held.
 """
 import argparse, datetime as dt, json, os, pathlib, re, sys, urllib.request
 
@@ -164,6 +169,30 @@ def main():
     changed, warnings, problems = [], [], []
     today = dt.date.today().isoformat()
 
+    # Scheduled list-price changes, applied first so the gateway checks below know about them.
+    for m in data["models"]:
+        due = [e for e in m.get("list_schedule", []) if e["from"] <= today]
+        for e in sorted(due, key=lambda e: e["from"]):
+            old_list = m["list"]
+            ratio = e["list"]["in"] / old_list["in"] if old_list.get("in") else 1.0
+            changed.append(f"{m['name']} list: {old_list} -> {e['list']} (scheduled from {e['from']})")
+            m["list"] = e["list"]
+            if e.get("note"):
+                m["note"] = e["note"]
+            m["repriced"] = {"on": e["from"], "ratio": round(ratio, 4)}
+        if due:
+            m["list_schedule"] = [e for e in m["list_schedule"] if e["from"] > today]
+            if not m["list_schedule"]:
+                del m["list_schedule"]
+
+    def expected(m, ov, nv):
+        """True when a big move matches a list-price change made in the last 21 days."""
+        r = m.get("repriced")
+        if not r or not ov:
+            return False
+        age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(r["on"])).days
+        return 0 <= age <= 21 and 0.7 * r["ratio"] <= nv / ov <= 1.3 * r["ratio"]
+
     def apply(m, side, new):
         """Apply one gateway's prices for a model, all or nothing.
 
@@ -177,7 +206,7 @@ def main():
             nv, ov = new.get(k), old.get(k)
             if nv is None or ov == nv:
                 continue
-            if ov and not a.force and abs(nv - ov) / ov > 0.6:
+            if ov and not a.force and abs(nv - ov) / ov > 0.6 and not expected(m, ov, nv):
                 held.append(f"{k} {ov} -> {nv}")
             diffs.append((k, ov, nv))
         conf = f"{side}_checked"
@@ -228,7 +257,8 @@ def main():
             continue
         old = m.get("clouds") or {}
         jumps = [f"{c} {old[c]['in']} -> {v['in']}" for c, v in cl.items()
-                 if c in old and old[c]["in"] and abs(v["in"] - old[c]["in"]) / old[c]["in"] > 0.6]
+                 if c in old and old[c]["in"] and abs(v["in"] - old[c]["in"]) / old[c]["in"] > 0.6
+                 and not expected(m, old[c]["in"], v["in"])]
         if jumps and not a.force:
             warnings.append(f"{m['name']} clouds held ({'; '.join(jumps)}); check it, then run with --force")
             continue

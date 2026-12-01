@@ -332,13 +332,13 @@
       "slug": "gemini-4-argon",
       "name": "Gemini 4 Argon",
       "maker": "Google",
-      "note": "Google promo price; Argon doubles to $4 / $20 on 1 December 2026.",
+      "note": "Google's introductory $2 / $10 price ended on 30 November 2026; Argon is now $4 / $20.",
       "saygm_id": "gemini-4-argon",
       "openrouter_id": "google/gemini-4-argon",
       "list": {
-        "in": 2.0,
-        "out": 10.0,
-        "cache": null
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
       },
       "saygm": {
         "in": 1.133,
@@ -363,7 +363,11 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-11-30"
+      "clouds_checked": "2026-11-30",
+      "repriced": {
+        "on": "2026-12-01",
+        "ratio": 2.0
+      }
     },
     {
       "slug": "gemini-3-8-flash",
@@ -399,7 +403,18 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-11-30"
+      "clouds_checked": "2026-11-30",
+      "list_schedule": [
+        {
+          "from": "2027-01-01",
+          "list": {
+            "in": 1.5,
+            "out": 7.5,
+            "cache": 0.15
+          },
+          "note": "Google's introductory $0.75 / $3.75 price ended on 31 December 2026; Flash is now $1.50 / $7.50."
+        }
+      ]
     },
     {
       "slug": "deepseek-v4-1-flash-1017",
