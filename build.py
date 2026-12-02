@@ -279,6 +279,13 @@ POSTS = [
      "seo_title": "Atomic Chat Cost Audit: Claude Prompts Never Cached",
      "description": "Atomic Chat never asks Claude to cache, so every message resends the whole chat at full price, and agent mode uses an endpoint that can't cache. The fixes.",
      "og_head": "We audited Atomic Chat's LLM calls", "og_stat": "Claude chats: every message at full price"},
+    {"slug": "open-source-llm-cost-audits", "template": "posts/roundup-audits.html", "part": 7,
+     "date": "2026-12-02",
+     "title": "We audited 5 open-source AI apps for wasted tokens: all 5 had a caching leak",
+     "short": "5 open-source AI apps, 5 caching leaks",
+     "seo_title": "We Audited 5 Open-Source AI Apps for Wasted LLM Tokens",
+     "description": "GPT Researcher, browser-use, mem0, nanobot and Atomic Chat: every one had a prompt-caching leak, usually on Claude. What we found and what got fixed.",
+     "og_head": "We audited 5 open-source AI apps", "og_stat": "All 5 had a prompt-caching leak"},
 ]
 
 

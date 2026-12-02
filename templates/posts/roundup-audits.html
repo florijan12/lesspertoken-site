@@ -1,0 +1,93 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#scorecard">Scorecard</a><a href="{{ base }}/skill/">Free skill</a>{% endblock %}
+{% block cta_title %}Cache the prompt, then pay less for what's left{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Over ten days we read the LLM code of five popular open-source AI apps, line by line, looking for tokens paid for twice. Every one of them had a prompt-caching problem. In four, it was the same one: Claude was billed at full price on every call because nothing asked it to cache, or because the request went through a route that drops the cache marker. Two projects have already merged a fix.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. This post sums up parts 2 to 6; <a href="{{ base }}/blog/token-saving-basics/">part 1</a> explains caching if you're new to it.</p>
+</div></section>
+
+<section class="band tight" id="scorecard" data-toc="Scorecard"><div class="wrap">
+<h2>The scorecard</h2>
+<div class="scroll"><table>
+<thead><tr><th>Project</th><th>Biggest leak</th><th>Estimated saving</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><a href="{{ base }}/blog/gpt-researcher-cost-audit/">GPT Researcher</a></td><td>Two prompts share a long context but differ by two quote marks in the first line, so the cache never hits</td><td>About $42 per 1,000 detailed reports, from a few characters</td><td>No issue filed</td></tr>
+<tr><td><a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a></td><td>Claude on OpenRouter or Bedrock: no caching, so every agent step re-bills the whole history, screenshots included</td><td>55 to 72% of the Claude bill</td><td><b>Fixed</b>, <a href="https://github.com/browser-use/browser-use/pull/6546">PR #6546</a>, merged the day we reported it</td></tr>
+<tr><td><a href="{{ base }}/blog/mem0-cost-audit/">mem0</a></td><td>The same 8,400-token prompt on every memory save, never cached on Claude</td><td>66% at 100,000 saves a month ($3,450 to $1,182)</td><td><a href="https://github.com/mem0ai/mem0/issues/8071">Issue #8071</a> open; a contributor is working on it</td></tr>
+<tr><td><a href="{{ base }}/blog/nanobot-cost-audit/">nanobot</a></td><td>Claude on AWS Bedrock never cached; default model is a legacy Opus</td><td>67% on Bedrock</td><td><b>Fixed</b>, <a href="https://github.com/HKUDS/nanobot/pull/6904">PR #6904</a>, merged 2 December</td></tr>
+<tr><td><a href="{{ base }}/blog/atomic-chat-cost-audit/">Atomic Chat</a></td><td>Claude chats never cached; agent mode uses an endpoint that can't cache</td><td>41 to 69% of the Claude bill</td><td><a href="https://github.com/AtomicBot-ai/Atomic-Chat/issues/463">Issue #463</a> open</td></tr>
+</tbody></table></div>
+<p class="small">Savings are our estimates for the example workloads in each post, at list prices; each post says what they rest on. We read the code and didn't run the apps.</p>
+</div></section>
+
+<section class="band tight" id="why" data-toc="Why Claude"><div class="wrap">
+<h2>Why it's almost always Claude</h2>
+<p>OpenAI and Gemini cache a repeated prompt prefix on their own. Claude doesn't: a request has to say where the cached part ends, with a <code>cache_control</code> marker (or a <code>cachePoint</code> on Bedrock). If nothing sets that marker, Claude bills the full prompt at the full input price on every call, and nothing errors or warns.</p>
+<p>That makes the leak easy to miss. A team builds and tests on OpenAI, sees cache hits in its dashboards, adds Claude as one more provider, and the Claude bill quietly runs two or three times what it should. mem0 is the cleanest example: on OpenAI and Gemini its 8,400-token prompt is cached automatically, and on Claude it never is.</p>
+</div></section>
+
+<section class="band tight" id="routes" data-toc="Lost on the way"><div class="wrap">
+<h2>The marker gets lost on the way</h2>
+<p>Even projects that do ask Claude to cache often only ask on one route. The others drop the marker:</p>
+<ul>
+<li><b>Gateways.</b> browser-use cached Claude on Anthropic's own API but not through OpenRouter. mem0 and nanobot had the same gap through LiteLLM or a custom gateway.</li>
+<li><b>Bedrock.</b> AWS uses its own <code>cachePoint</code> block, not <code>cache_control</code>. browser-use, mem0 and nanobot all skipped it.</li>
+<li><b>The OpenAI-compatible endpoint.</b> Atomic Chat's agent sends Claude requests in the OpenAI format to Anthropic's compatibility endpoint, and Anthropic's docs say prompt caching isn't supported there.</li>
+</ul>
+<p>nanobot is a good example of how careful teams still miss it: its Anthropic and OpenRouter paths cache better than most code we've read, and Bedrock never did until this week.</p>
+</div></section>
+
+<section class="band tight" id="prefix" data-toc="Almost-identical prompts"><div class="wrap">
+<h2>Prompts that are almost the same</h2>
+<p>Automatic caching has its own trap. A cache only hits when the start of the prompt is byte-for-byte the same as before. GPT Researcher sends the same research context to several calls, but the first line of two prompts differs by two quote marks, so the long shared part after it is never read from cache. A timestamp, a request id or a reordered tool list at the top of a prompt does the same thing.</p>
+</div></section>
+
+<section class="band tight" id="defaults" data-toc="Stale defaults"><div class="wrap">
+<h2>Stale defaults and wrong cost numbers</h2>
+<p>The second most common problem was a default that had aged:</p>
+<ul>
+<li>nanobot defaults to Claude Opus 4.5, which costs more than the current Opus 5.5.</li>
+<li>mem0's default Claude model is Sonnet 4.6, and its Bedrock default is Claude 3.5 Sonnet.</li>
+<li>GPT Researcher's built-in cost tracker was off by 2× to 10×, because prices and cache rates in it were out of date, and it used high reasoning effort on small jobs.</li>
+</ul>
+<p>None of these is a bug. They are one-line settings that nobody revisits after a new model ships, and every user who keeps the default pays for it.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="What happened next"><div class="wrap">
+<h2>What happened after we reported them</h2>
+<p>We opened a GitHub issue with the fix for four of the five projects. browser-use merged a fix the same day, and nanobot merged one on 2 December. A contributor has picked up the mem0 issue, and the Atomic Chat issue went in on 2 December. Thanks to the maintainers who took these on; reading their code was a good education in how much care already goes into cost.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="Check your own app"><div class="wrap">
+<h2>Check your own app in five minutes</h2>
+<ul>
+<li>Send the same request twice and look at <code>cache_read_input_tokens</code> (Claude) or <code>cached_tokens</code> (OpenAI) on the second response. Zero means you pay full price every time.</li>
+<li>Do this on every route you support: direct API, OpenRouter, Bedrock, Vertex, LiteLLM, any OpenAI-compatible endpoint.</li>
+<li>Search your code for <code>cache_control</code> or <code>cachePoint</code>. If your app supports Claude and neither shows up, Claude isn't being cached.</li>
+<li>Read the first few hundred tokens of your prompts. Anything that changes per request, such as a time, an id or a random order, goes at the end.</li>
+<li>Check the default model names against the provider's current list.</li>
+</ul>
+<p>Or let an agent do it: <a href="{{ base }}/skill/">the LLM cost audit skill</a> is free, runs locally and is what we used for every audit in this series.</p>
+</div></section>
+
+<section class="band tight" id="gateway" data-toc="Where to buy"><div class="wrap">
+<h2>Then pay less for what's left</h2>
+<p>Caching cuts how many tokens you pay full price for; the gateway decides the price per token. Our <a href="{{ base }}/">price table</a> compares SayGM and OpenRouter for every model in this series, checked daily. On Claude, Anthropic processes the prompt whichever gateway you use, so keep secrets and client data on direct routes.</p>
+<p class="small">Disclosure: we earn a reward if you sign up to SayGM through our links. Your price is the same.</p>
+<p class="small">Sources: the five audits linked above, <a href="https://github.com/browser-use/browser-use/pull/6546">browser-use PR #6546</a>, <a href="https://github.com/HKUDS/nanobot/pull/6904">nanobot PR #6904</a>, <a href="https://github.com/mem0ai/mem0/issues/8071">mem0 issue #8071</a>, <a href="https://github.com/AtomicBot-ai/Atomic-Chat/issues/463">Atomic Chat issue #463</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://platform.claude.com/docs/en/api/openai-sdk">Anthropic OpenAI SDK compatibility</a>.</p>
+</div></section>
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working? How to fix it</a></li>
+<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}
