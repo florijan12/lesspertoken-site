@@ -469,9 +469,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.07725,
-        "out": 0.309,
-        "cache": 0.001545
+        "in": 0.07107,
+        "out": 0.28428,
+        "cache": 0.001421
       },
       "openrouter": {
         "in": 0.0507,
@@ -481,7 +481,7 @@
       },
       "id_verified": true,
       "saygm_checked": "2026-12-02",
-      "openrouter_checked": "2026-12-01",
+      "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {
         "google": {
@@ -506,9 +506,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.0618,
-        "out": 0.3708,
-        "cache": 0.01236
+        "in": 0.061285,
+        "out": 0.36771,
+        "cache": 0.012257
       },
       "openrouter": {
         "in": 0.039,
@@ -542,10 +542,10 @@
         "cache": 0.06798
       },
       "openrouter": {
-        "in": 0.25,
-        "out": 9.0,
-        "cache": 0.1,
-        "provider": "KT"
+        "in": 0.276,
+        "out": 9.6,
+        "cache": 0.13,
+        "provider": "Wafer"
       },
       "id_verified": true,
       "tee": true,
@@ -575,9 +575,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.1236,
-        "out": 0.412,
-        "cache": 0.02472
+        "in": 0.123445,
+        "out": 0.411485,
+        "cache": 0.024689
       },
       "openrouter": {
         "in": 0.0356,
@@ -588,7 +588,7 @@
       "id_verified": true,
       "tee": true,
       "saygm_checked": "2026-12-02",
-      "openrouter_checked": "2026-12-01",
+      "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {},
       "clouds_checked": "2026-12-02"
