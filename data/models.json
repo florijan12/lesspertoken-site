@@ -44,7 +44,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "claude-opus-5-5",
@@ -93,7 +95,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "claude-sonnet-5-5",
@@ -142,7 +146,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "claude-haiku-5-5",
@@ -190,7 +196,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "gpt-6-2-astra",
@@ -239,7 +247,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "gpt-6-2-sol",
@@ -288,7 +298,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "gemini-4-neon",
@@ -326,7 +338,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "gemini-4-argon",
@@ -367,7 +381,9 @@
       "repriced": {
         "on": "2026-12-01",
         "ratio": 2.0
-      }
+      },
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "gemini-3-8-flash",
@@ -414,7 +430,9 @@
           },
           "note": "Google's introductory $0.75 / $3.75 price ended on 31 December 2026; Flash is now $1.50 / $7.50."
         }
-      ]
+      ],
+      "hosts": {},
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "deepseek-v4-1-flash-1017",
@@ -453,7 +471,20 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.098,
+          "out": 0.294,
+          "cache": 0.00294
+        },
+        "together": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.006
+        }
+      },
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "deepseek-v4-1-flash",
@@ -491,7 +522,20 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.14,
+          "out": 0.42,
+          "cache": 0.0042
+        },
+        "together": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.006
+        }
+      },
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "qwen3-8-27b",
@@ -506,9 +550,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.061285,
-        "out": 0.36771,
-        "cache": 0.012257
+        "in": 0.0618,
+        "out": 0.3708,
+        "cache": 0.01236
       },
       "openrouter": {
         "in": 0.039,
@@ -522,7 +566,15 @@
       "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {},
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.15,
+          "out": 1.875,
+          "cache": 0.0375
+        }
+      },
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "kimi-k3",
@@ -560,7 +612,20 @@
           "region": "us-east-2"
         }
       },
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {
+        "deepinfra": {
+          "in": 2.85,
+          "out": 14.25,
+          "cache": 0.285
+        },
+        "together": {
+          "in": 3.0,
+          "out": 15.0,
+          "cache": 0.3
+        }
+      },
+      "hosts_checked": "2026-12-02"
     },
     {
       "slug": "glm-5-3-flash",
@@ -591,7 +656,20 @@
       "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {},
-      "clouds_checked": "2026-12-02"
+      "clouds_checked": "2026-12-02",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.09,
+          "out": 0.3,
+          "cache": 0.018
+        },
+        "together": {
+          "in": 0.15,
+          "out": 0.5,
+          "cache": 0.03
+        }
+      },
+      "hosts_checked": "2026-12-02"
     }
   ]
 }
