@@ -108,29 +108,40 @@ def or_cheapest(model_id):
 # batch endpoints are skipped. Status is ignored on purpose: it is OpenRouter's connection to the
 # cloud, not the cloud's price.
 CLOUDS = {"aws": ("amazon-bedrock",), "google": ("google-vertex",), "azure": ("azure",)}
+# Inference hosts that also sell direct, read from the same list for the OpenRouter-alternatives
+# page. Like the clouds, OpenRouter passes their own price through (spot-checked 2 Dec 2026:
+# DeepInfra and Together on Kimi K3 match their pricing pages).
+HOSTS = {"deepinfra": ("deepinfra",), "together": ("together",)}
 NOT_STANDARD = ("flex", "priority", "fast", "ultrafast", "batch", "spot")
 
 
-def cloud_prices(model_id):
+def endpoint_prices(model_id):
+    """Cheapest standard-tier endpoint per big cloud and per tracked host: (clouds, hosts)."""
     d = get_json(f"https://openrouter.ai/api/v1/models/{model_id}/endpoints").get("data") or {}
-    out = {}
+    clouds, hosts = {}, {}
     for ep in d.get("endpoints") or []:
         tag = (ep.get("tag") or "").lower()
         parts = tag.split("/")
+        if any(p in NOT_STANDARD for p in parts[1:]):
+            continue
         cloud = next((c for c, pre in CLOUDS.items() if parts[0] in pre), None)
-        if not cloud or any(p in NOT_STANDARD for p in parts[1:]):
+        host = next((h for h, pre in HOSTS.items() if parts[0] in pre), None)
+        if not cloud and not host:
             continue
         pr = ep.get("pricing") or {}
         f = lambda k: None if pr.get(k) in (None, "") else round(float(pr[k]) * 1e6, 6)
         i, o = f("prompt"), f("completion")
         if not i or not o:
             continue
-        region = parts[1] if len(parts) > 1 else "global"
-        row = {"in": i, "out": o, "cache": f("input_cache_read"), "region": region}
-        cur = out.get(cloud)
+        if cloud:
+            region = parts[1] if len(parts) > 1 else "global"
+            target, key, row = clouds, cloud, {"in": i, "out": o, "cache": f("input_cache_read"), "region": region}
+        else:
+            target, key, row = hosts, host, {"in": i, "out": o, "cache": f("input_cache_read")}
+        cur = target.get(key)
         if cur is None or 5 * i + o < 5 * cur["in"] + cur["out"]:
-            out[cloud] = row
-    return out
+            target[key] = row
+    return clouds, hosts
 
 
 def items(payload):
@@ -251,22 +262,23 @@ def main():
         # Cloud prices are extra information: a failure here keeps the last known cloud prices
         # (shown with their own date) and never blocks the gateway prices above.
         try:
-            cl = cloud_prices(m["openrouter_id"])
+            cl, hs = endpoint_prices(m["openrouter_id"])
         except Exception as ex:
             warnings.append(f"{m['name']}: cloud prices not refreshed ({ex}); kept those from {m.get('clouds_checked', 'never')}")
             continue
-        old = m.get("clouds") or {}
-        jumps = [f"{c} {old[c]['in']} -> {v['in']}" for c, v in cl.items()
-                 if c in old and old[c]["in"] and abs(v["in"] - old[c]["in"]) / old[c]["in"] > 0.6
-                 and not expected(m, old[c]["in"], v["in"])]
-        if jumps and not a.force:
-            warnings.append(f"{m['name']} clouds held ({'; '.join(jumps)}); check it, then run with --force")
-            continue
-        for c in sorted(set(cl) | set(old)):
-            if cl.get(c) != old.get(c):
-                changed.append(f"{m['name']} clouds.{c}: {old.get(c)} -> {cl.get(c)}")
-        m["clouds"] = cl
-        m["clouds_checked"] = today
+        for field, new in (("clouds", cl), ("hosts", hs)):
+            old = m.get(field) or {}
+            jumps = [f"{c} {old[c]['in']} -> {v['in']}" for c, v in new.items()
+                     if c in old and old[c]["in"] and abs(v["in"] - old[c]["in"]) / old[c]["in"] > 0.6
+                     and not expected(m, old[c]["in"], v["in"])]
+            if jumps and not a.force:
+                warnings.append(f"{m['name']} {field} held ({'; '.join(jumps)}); check it, then run with --force")
+                continue
+            for c in sorted(set(new) | set(old)):
+                if new.get(c) != old.get(c):
+                    changed.append(f"{m['name']} {field}.{c}: {old.get(c)} -> {new.get(c)}")
+            m[field] = new
+            m[f"{field}_checked"] = today
 
     print("\n".join(changed) or "No price changes.")
     if warnings:

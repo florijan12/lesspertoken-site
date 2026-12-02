@@ -162,25 +162,43 @@ def alternatives(alt, by_slug, fee):
     tm, share = alt["workload"]["tokens_m"], alt["workload"]["input_share"]
     cols = [by_slug[s] for s in alt["models"] if s in by_slug]
     rows, notes = [], []
+    auto, manual_any = [], False
     for g in alt["gateways"]:
         cells = []
         for m in cols:
+            hand = False
+            where = ""
             if g.get("source") == "saygm":
                 p = (m["saygm"]["in"], m["saygm"]["out"])
             elif g.get("source") == "openrouter":
                 p = (m["openrouter"]["in"] * (1 + fee), m["openrouter"]["out"] * (1 + fee))
+            elif g.get("cloud"):
+                # Same daily feed as the cloud prices on the model pages.
+                c = (m.get("clouds") or {}).get(g["cloud"])
+                p = (c["in"], c["out"]) if c else "Not offered"
+                if c and c.get("region") not in (None, "global"):
+                    where = c["region"]
+            elif g.get("host") and (m.get("hosts") or {}).get(g["host"]):
+                h = m["hosts"][g["host"]]
+                p = (h["in"], h["out"])
             else:
-                p = g["prices"].get(m["slug"], "Not published")
+                p = (g.get("prices") or {}).get(m["slug"], "Not published")
+                hand = not isinstance(p, str)
             if isinstance(p, str):
                 cells.append({"text": p, "cost": None})
                 continue
             cost = tm * (share * p[0] + (1 - share) * p[1])
-            note = g.get("notes", {}).get(m["slug"])
+            # Notes on hand-entered prices (promotions etc.) only apply while we show that price.
+            note = g.get("notes", {}).get(m["slug"]) if hand else None
             mark = ""
             if note:
                 mark = "*" * (len(notes) + 1)
                 notes.append(f"{mark}{g['name']}, {m['name']}: {note}.")
-            cells.append({"cost": cost, "cost_f": f"${round(cost):,}", "price_f": f"{money(p[0])} / {money(p[1])}", "mark": mark})
+            manual_any |= hand
+            cells.append({"cost": cost, "cost_f": f"${round(cost):,}", "price_f": f"{money(p[0])} / {money(p[1])}",
+                          "mark": mark, "hand": hand, "where": where})
+        if g.get("source") or g.get("cloud") or g.get("host"):
+            auto.append(g["name"])
         rows.append({"name": g["name"], "url": g.get("url"), "cells": cells, "pricing": g["pricing"], "catalog": g["catalog"], "privacy": g["privacy"], "best": g["best"]})
     for j in range(len(cols)):
         vals = [r["cells"][j]["cost"] for r in rows if r["cells"][j]["cost"] is not None]
@@ -189,6 +207,7 @@ def alternatives(alt, by_slug, fee):
     via = [g["name"] for g in alt["gateways"] if g.get("via_source")]
     own = [{"name": g["name"], **g["own_source"], "date": human_date(g["own_source"]["checked"])} for g in alt["gateways"] if g.get("own_source")]
     return {"cols": cols, "rows": rows, "notes": notes, "source": alt["source"], "via": via, "own": own,
+            "auto": (", ".join(auto[:-1]) + " and " + auto[-1]) if len(auto) > 1 else "".join(auto), "manual_any": manual_any,
             "source_date": human_date(alt["source"]["checked"]),
             "workload": f"{tm}M tokens, {round(share * 100)}% input and {round((1 - share) * 100)}% output"}
 
@@ -667,6 +686,7 @@ def main():
         sg_claude = round((1 - sg["cells"][0]["cost"] / or_row["cells"][0]["cost"]) * 100)
         picks = [
             {"need": "Cheapest Claude and GPT", "pick": f"SayGM, {sg_claude}% below OpenRouter on {alt['cols'][0]['name']}"},
+            {"need": "Already on AWS", "pick": "Amazon Bedrock, billed to your AWS account"},
             {"need": "EU data residency", "pick": "Requesty, on every plan"},
             {"need": "Open models at high volume", "pick": "DeepInfra"},
             {"need": "Fine-tuning or dedicated capacity", "pick": "Together AI"},
@@ -674,11 +694,11 @@ def main():
             {"need": "Encrypted open models", "pick": "Venice or SayGM's -tee routes"},
         ]
         aourl = domain + "/alternatives/openrouter/"
-        aopage = {"title": "OpenRouter Alternatives: 6 Gateways Compared (2026)",
-                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Requesty, DeepInfra, Together AI, Venice and more, checked at each provider's own pages.",
+        aopage = {"title": f"OpenRouter Alternatives: {len(gws)} Gateways Compared (2026)",
+                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, with prices updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
-                                     "dateModified": alt_raw["source"]["checked"], "publisher": {"@id": domain + "/#org"}}])}
+                                     "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
         (out / "alternatives" / "openrouter").mkdir(parents=True)
         (out / "alternatives" / "openrouter" / "index.html").write_text(env.get_template("alt-openrouter.html").render(
             **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins))

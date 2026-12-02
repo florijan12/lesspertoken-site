@@ -33,6 +33,15 @@
       "url": "https://openrouter.ai/pricing"
     },
     {
+      "name": "Amazon Bedrock",
+      "cloud": "aws",
+      "pricing": "Pay per token on your AWS bill; regional endpoints usually 10% more; batch at half price on many models",
+      "catalog": "Claude, Amazon Nova and many open models (DeepSeek, Kimi, Llama, Mistral and others)",
+      "privacy": "AWS says Bedrock doesn't store prompts, use them for training or share them with model makers; you pick the region",
+      "best": "Teams already on AWS: one bill, IAM and committed-spend discounts",
+      "url": "https://aws.amazon.com/bedrock/pricing/"
+    },
+    {
       "name": "DeepInfra",
       "prices": {
         "claude-sonnet-5-5": [
@@ -55,7 +64,8 @@
       "catalog": "About 110 models, incl. Claude",
       "privacy": "Zero data retention on models it hosts",
       "best": "Open models at high volume",
-      "url": "https://deepinfra.com/pricing"
+      "url": "https://deepinfra.com/pricing",
+      "host": "deepinfra"
     },
     {
       "name": "Requesty",
@@ -99,7 +109,8 @@
       "catalog": "About 90 models, incl. image, video and audio",
       "privacy": "No training without opt-in; zero data retention available",
       "best": "Fine-tuning and dedicated capacity",
-      "url": "https://www.together.ai/pricing"
+      "url": "https://www.together.ai/pricing",
+      "host": "together"
     },
     {
       "name": "Cheaper Inference",

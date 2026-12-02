@@ -23,7 +23,7 @@
 <section class="band" id="top" data-toc="OpenRouter alternatives"><div class="wrap">
 <p class="small"><a href="{{ base }}/alternatives/">Alternatives</a> › OpenRouter</p>
 <h1>OpenRouter alternatives: {{ gws|length }} gateways compared on price and privacy</h1>
-<p class="byline">Checked against each provider's own pricing and privacy pages on {{ alt.source_date }}.</p>
+<p class="byline">Prices from {{ alt.auto }} update twice a day, last on {{ checked_human }}.{% if alt.manual_any %} Prices marked ‡ are checked by hand on each provider's own pages, last on {{ alt.source_date }}.{% endif %}</p>
 <p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the 5.5% fee on credit, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
 <ul class="picks">
 {% for p in picks %}<li><b>{{ p.need }}</b>{{ p.pick }}</li>
@@ -37,10 +37,10 @@
 <thead><tr><th>Gateway</th>{% for m in alt.cols %}<th class="n">{{ m.name }}</th>{% endfor %}</tr></thead>
 <tbody>
 {% for r in alt.rows %}<tr{% if r.name == "OpenRouter" %} style="background:var(--soft)"{% endif %}><td><b>{{ r.name }}</b>{% if r.name == "OpenRouter" %}<span class="where">baseline, incl. 5.5% fee</span>{% endif %}</td>
-{% for c in r.cells %}<td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{% if c.cost is none %}<span class="pp">{{ c.text }}</span>{% else %}<span class="cost">{{ c.cost_f }}{{ c.mark }}</span><span class="pp">{{ c.price_f }}</span>{% endif %}</td>{% endfor %}</tr>
+{% for c in r.cells %}<td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{% if c.cost is none %}<span class="pp">{{ c.text }}</span>{% else %}<span class="cost">{{ c.cost_f }}{{ c.mark }}{% if c.hand %}‡{% endif %}</span><span class="pp">{{ c.price_f }}{% if c.where %}, {{ c.where }}{% endif %}</span>{% endif %}</td>{% endfor %}</tr>
 {% endfor %}</tbody></table></div>
 {% for n in alt.notes %}<p class="small">{{ n }}</p>{% endfor %}
-<p class="small">Prices per million tokens, input / output. No caching assumed; caching changes these a lot on agent workloads.</p>
+<p class="small">Prices per million tokens, input / output. No caching assumed; caching changes these a lot on agent workloads. Amazon Bedrock shows its cheapest standard endpoint (global where offered, otherwise the region named); regional endpoints usually cost 10% more, before any AWS committed-spend discount.{% if alt.manual_any %} ‡ Checked by hand on {{ alt.source_date }}; the other prices update twice a day.{% endif %}</p>
 </div></section>
 
 <section class="band tight" id="gateways" data-toc="Gateways"><div class="wrap">
@@ -69,7 +69,7 @@
 <section class="band tight" id="more" data-toc="More alternatives"><div class="wrap">
 <h2>More alternatives pages</h2>
 <p><span class="soon">Coming soon:</span> Claude Code, the Anthropic API, Cursor, OpenAI API.</p>
-<p class="small">How we check: every gateway's price, catalogue and privacy claim comes from its own pages, rechecked on the date above. SayGM and OpenRouter prices come from their price APIs and refresh twice a day. Sponsored listings are labelled and never affect the table or the order.</p>
+<p class="small">How we check: SayGM and OpenRouter prices come from their price APIs, and Amazon Bedrock, DeepInfra and Together AI prices from OpenRouter's per-provider list, which passes each provider's own price through; all refresh twice a day. Other prices, and every catalogue and privacy claim, come from each provider's own pages, rechecked by hand. Sponsored listings are labelled and never affect the table or the order.</p>
 </div></section>
 </article>
 {% endblock %}
