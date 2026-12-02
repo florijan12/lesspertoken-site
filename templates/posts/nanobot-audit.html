@@ -11,6 +11,7 @@
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
 <p class="lede">nanobot caches Claude prompts carefully on the Anthropic API and OpenRouter, more carefully than most agents we've read. On AWS Bedrock it never asks for caching at all, so every step of every task pays full price for the system prompt, the tools and the whole conversation. Its default model is also a legacy Opus that costs more than the current one.</p>
 <p class="series">Part {{ post.part }} of a series on spending less per token. <a href="{{ base }}/blog/mem0-cost-audit/">Part 4</a> audited mem0, <a href="{{ base }}/blog/browser-use-cost-audit/">part 3</a> browser-use, and <a href="{{ base }}/blog/token-saving-basics/">part 1</a> explains caching if you're new to it.</p>
+<p class="update"><b>Update, 2 December 2026:</b> nanobot merged a fix for the Bedrock finding (<a href="https://github.com/HKUDS/nanobot/pull/6904">PR #6904</a>), so new versions cache Claude on Bedrock. The <a href="{{ base }}/blog/open-source-llm-cost-audits/">series roundup</a> has what we found in all five projects.</p>
 </div></section>
 
 <section class="band tight" id="project" data-toc="The project"><div class="wrap">
