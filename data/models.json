@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-01",
+  "checked": "2026-12-02",
   "openrouter_card_fee": 0.055,
   "note": "Prices are USD per 1M tokens. list = model maker's list price. openrouter = OpenRouter's per-token price before its credit fee. cache = cached input (cache read). null = not published. update_prices.py refreshes saygm and openrouter blocks; check the *_id fields with `python update_prices.py --list` before the first run.",
   "models": [
@@ -26,8 +26,8 @@
         "cache": 0.2
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -44,7 +44,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "claude-opus-5-5",
@@ -69,8 +69,8 @@
         "cache": 0.2
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -93,7 +93,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "claude-sonnet-5-5",
@@ -118,8 +118,8 @@
         "cache": 0.1
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -142,7 +142,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "claude-haiku-5-5",
@@ -166,8 +166,8 @@
         "cache": 0.01
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -190,7 +190,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "gpt-6-2-astra",
@@ -215,8 +215,8 @@
         "cache": 0.4
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -239,7 +239,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "gpt-6-2-sol",
@@ -264,8 +264,8 @@
         "cache": 0.1
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -288,7 +288,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "gemini-4-neon",
@@ -314,8 +314,8 @@
         "cache": 0.15
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -326,7 +326,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "gemini-4-argon",
@@ -351,8 +351,8 @@
         "cache": 0.2
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -363,7 +363,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01",
+      "clouds_checked": "2026-12-02",
       "repriced": {
         "on": "2026-12-01",
         "ratio": 2.0
@@ -391,8 +391,8 @@
         "cache": 0.0825
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -403,7 +403,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01",
+      "clouds_checked": "2026-12-02",
       "list_schedule": [
         {
           "from": "2027-01-01",
@@ -430,9 +430,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.101445,
-        "out": 0.405779,
-        "cache": 0.002029
+        "in": 0.0618,
+        "out": 0.2472,
+        "cache": 0.001236
       },
       "openrouter": {
         "in": 0.04,
@@ -442,7 +442,7 @@
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
       "openrouter_checked": "2026-11-30",
       "tier": "open",
       "clouds": {
@@ -453,7 +453,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "deepseek-v4-1-flash",
@@ -469,9 +469,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.0927,
-        "out": 0.3708,
-        "cache": 0.001854
+        "in": 0.07725,
+        "out": 0.309,
+        "cache": 0.001545
       },
       "openrouter": {
         "in": 0.0507,
@@ -480,7 +480,7 @@
         "provider": "Baidu (83% off)"
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
       "openrouter_checked": "2026-12-01",
       "tier": "open",
       "clouds": {
@@ -491,7 +491,7 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "qwen3-8-27b",
@@ -506,9 +506,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.061285,
-        "out": 0.36771,
-        "cache": 0.012257
+        "in": 0.0618,
+        "out": 0.3708,
+        "cache": 0.01236
       },
       "openrouter": {
         "in": 0.039,
@@ -518,11 +518,11 @@
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {},
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "kimi-k3",
@@ -537,9 +537,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 1.01043,
-        "out": 5.05215,
-        "cache": 0.101043
+        "in": 0.6798,
+        "out": 3.399,
+        "cache": 0.06798
       },
       "openrouter": {
         "in": 0.25,
@@ -549,8 +549,8 @@
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-12-01",
-      "openrouter_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
+      "openrouter_checked": "2026-12-02",
       "tier": "open",
       "clouds": {
         "aws": {
@@ -560,7 +560,7 @@
           "region": "us-east-2"
         }
       },
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     },
     {
       "slug": "glm-5-3-flash",
@@ -575,9 +575,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.128081,
-        "out": 0.426935,
-        "cache": 0.025616
+        "in": 0.1236,
+        "out": 0.412,
+        "cache": 0.02472
       },
       "openrouter": {
         "in": 0.0356,
@@ -587,11 +587,11 @@
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-12-01",
+      "saygm_checked": "2026-12-02",
       "openrouter_checked": "2026-12-01",
       "tier": "open",
       "clouds": {},
-      "clouds_checked": "2026-12-01"
+      "clouds_checked": "2026-12-02"
     }
   ]
 }
