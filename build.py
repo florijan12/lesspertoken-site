@@ -272,6 +272,13 @@ POSTS = [
      "seo_title": "nanobot Cost Audit: No Claude Caching on Bedrock",
      "description": "nanobot caches Claude well on Anthropic and OpenRouter, but never on AWS Bedrock, and defaults to legacy Opus 4.5. The fixes, and what they save.",
      "og_head": "We audited nanobot's LLM calls", "og_stat": "Claude on Bedrock: every agent step at full price"},
+    {"slug": "atomic-chat-cost-audit", "template": "posts/atomic-chat-audit.html", "part": 6,
+     "date": "2026-12-02",
+     "title": "We audited Atomic Chat: Claude chats are never cached, and the agent can't be",
+     "short": "Auditing Atomic Chat's token use",
+     "seo_title": "Atomic Chat Cost Audit: Claude Prompts Never Cached",
+     "description": "Atomic Chat never asks Claude to cache, so every message resends the whole chat at full price, and agent mode uses an endpoint that can't cache. The fixes.",
+     "og_head": "We audited Atomic Chat's LLM calls", "og_stat": "Claude chats: every message at full price"},
 ]
 
 

@@ -1,0 +1,127 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#chat">The leak</a><a href="{{ base }}/skill/">Free skill</a>{% endblock %}
+{% block cta_title %}Cache the prompt, then pay less for what's left{% endblock %}
+{% block main %}
+{# After opening the GitHub issue, put its number here, e.g. {% set issue = 471 %} #}
+{% set issue = None %}
+{% set issue_url = "https://github.com/AtomicBot-ai/Atomic-Chat/issues/" ~ issue if issue else None %}
+{% set sn = bs['claude-sonnet-5-5'] %}
+{% set op = bs['claude-opus-5-5'] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Atomic Chat is a local-first chat app, and on local models it reuses its cache carefully. When you plug in a Claude API key, nothing asks Claude to cache, so every message pays full price again for the tools, the instructions and the whole conversation so far. Its agent mode is built for caching, but it sends Claude requests to an endpoint where caching isn't available.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. <a href="{{ base }}/blog/nanobot-cost-audit/">Part 5</a> audited nanobot, <a href="{{ base }}/blog/mem0-cost-audit/">part 4</a> mem0, and <a href="{{ base }}/blog/token-saving-basics/">part 1</a> explains caching if you're new to it.</p>
+</div></section>
+
+<section class="band tight" id="project" data-toc="The project"><div class="wrap">
+<h2>The project and how we checked it</h2>
+<p><a href="https://github.com/AtomicBot-ai/Atomic-Chat">Atomic Chat</a> is an open-source desktop and mobile AI app. It runs open models on your own machine through llama.cpp and MLX, and it can also connect to cloud models from Anthropic, OpenAI, Google, OpenRouter and others with your own API key. It has MCP tools, web search, document chat and an agent mode.</p>
+<p>We ran our free <a href="{{ base }}/skill/">LLM cost audit skill</a> on commit <code>a372b02</code> (2 December 2026), then followed every cloud request by hand from the chat screen, through the app's built-in local API server, to the provider. We didn't run Atomic Chat; the numbers below are estimates, and we say what they rest on.</p>
+</div></section>
+
+<section class="band tight" id="good" data-toc="What it does well"><div class="wrap">
+<h2>What it already does well</h2>
+<ul>
+<li><b>Local models reuse their cache.</b> Requests to llama.cpp ask it to keep the prompt cached and pin the same slot, so an agent step doesn't reprocess everything before it.</li>
+<li><b>The agent prompt is built for caching.</b> The parts that don't change (persona, rules, skills, the tool list) go in their own system message, apart from the parts that do.</li>
+<li><b>The agent has limits:</b> 8,192 output tokens per step, 25 steps per run, and a 32,000-token cap on the conversation it sends.</li>
+<li><b>The default instructions include the date, not the time.</b> A clock in the system prompt would break the cache on every message; a date changes once a day.</li>
+</ul>
+<p>So the team clearly thinks about caching. The gap is on the cloud side, where Claude needs to be asked.</p>
+</div></section>
+
+<section class="band tight" id="chat" data-toc="1. Chat"><div class="wrap">
+<h2>1. Chats with Claude are never cached</h2>
+<p>OpenAI and Gemini cache repeated prompts automatically. Claude only caches when the request says what to cache, with a <code>cache_control</code> marker. Atomic Chat sends every chat message through one call to the Vercel AI SDK, and that call sets no cache options. We found no cache marker anywhere in the app or in its local API server.</p>
+<p>Two things make it costlier than it looks:</p>
+<ul>
+<li><b>Cloud conversations are never shortened.</b> For local models the app trims history to fit; for cloud models it leaves the window to the provider. So each message resends the whole conversation.</li>
+<li><b>Web search is on by default.</b> The Exa search tool is enabled out of the box, and its results stay in the conversation. Every later message pays for them again.</li>
+</ul>
+<div class="scroll"><table>
+<thead><tr><th>How you reach Claude in Atomic Chat</th><th>Prompt cached?</th></tr></thead>
+<tbody>
+<tr><td>Anthropic API key, chat</td><td><b>No</b></td></tr>
+<tr><td>OpenRouter, Claude models, chat</td><td><b>No</b></td></tr>
+<tr><td>Anthropic API key, agent mode</td><td><b>No</b> (see 2)</td></tr>
+</tbody></table></div>
+<div class="ex">
+<p class="ex-h">The fix (web-app/src/lib/custom-chat-transport.ts)</p>
+<pre><code>function withClaudeCacheBreakpoint(messages: ModelMessage[]): ModelMessage[] {
+  if (messages.length === 0) return messages
+  const last = messages[messages.length - 1]
+  return [
+    ...messages.slice(0, -1),
+    { ...last, providerOptions: { ...last.providerOptions,
+        anthropic: { cacheControl: { type: 'ephemeral' } } } } as ModelMessage,
+  ]
+}
+
+// before streamText(...)
+const messages = effectiveProviderName === 'anthropic'
+  ? withClaudeCacheBreakpoint(request.messages)
+  : request.messages</code></pre>
+</div>
+<p>One marker on the newest message is enough: Claude caches the tools, the instructions and every earlier message as one prefix, and the next message reads it back at a tenth of the input price or less. The same could be done in one place in the app's local API server, by adding Anthropic's top-level <code>cache_control</code> field to Claude requests. Claude models on OpenRouter need the marker on the last message too.{% if issue_url %} We sent this fix to the maintainers in <a href="{{ issue_url }}">issue #{{ issue }}</a>.{% endif %}</p>
+</div></section>
+
+<section class="band tight" id="agent" data-toc="2. Agent mode"><div class="wrap">
+<h2>2. Agent mode sends Claude to an endpoint that can't cache</h2>
+<p>Atomic Chat's agent talks to every cloud model in the OpenAI chat format. For Anthropic, the app's local server forwards that to <code>api.anthropic.com/v1/chat/completions</code>, Anthropic's OpenAI-compatibility endpoint. Anthropic's own docs say prompt caching isn't supported there; it only works on the native Messages API.</p>
+<p>That undoes the agent's careful prompt layout. A run can take up to 25 steps, and each one resends the system prompt and up to 32,000 tokens of conversation at the full input price. The fix is to send Claude agent steps to the native <code>/v1/messages</code> endpoint with a cache marker. The local server already contains converters between the two formats, so the pieces are there. We can't put a dollar figure on this one, because we don't know how often people run the agent on Claude.</p>
+</div></section>
+
+<section class="band tight" id="chatgpt" data-toc="3. ChatGPT login"><div class="wrap">
+<h2>3. A small one: the ChatGPT login route</h2>
+<p>Atomic Chat can also use a ChatGPT subscription. That route gives every request a new random <code>prompt_cache_key</code>, so messages from the same chat never share a cache key with OpenAI. Subscription users don't pay per token, so this costs speed and possibly usage limits rather than money. Using the chat's own id as the key would fix it.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it's worth"><div class="wrap">
+<h2>What it's worth</h2>
+<p>Our estimate for one person chatting with Claude on their own Anthropic key, at list prices:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">No caching (today)</th><th class="n">With the fix</th></tr></thead>
+<tbody>
+<tr><td>Claude Sonnet 5.5</td><td class="n">$35.00</td><td class="n">$10.78 to $20.75 <span class="save-tag">−41 to 69%</span></td></tr>
+<tr><td>Claude Opus 5.5</td><td class="n">$70.00</td><td class="n">$21.55 to $41.50 <span class="save-tag">−41 to 69%</span></td></tr>
+</tbody></table></div>
+<p class="small">How we got these numbers: 30 chats a month of about 20 messages each, with the conversation growing about 1,500 tokens a message plus a few web-search results. That's about 0.5M input tokens per chat, so 15M input and 0.5M output tokens a month. With the fix, 50% of input is read from cache (you pause longer than Claude's 5-minute cache between messages) to 85% (active chats); the rest is billed at the normal input price, and cache writes cost a little more, so real figures run slightly higher. List prices per million tokens: Sonnet 5.5 $2 input, $0.10 cached, $10 output; Opus 5.5 $4, $0.20, $20. Very short chats fall under Claude's minimum cacheable length and don't change.</p>
+</div></section>
+
+<section class="band tight" id="gateway" data-toc="Where to buy"><div class="wrap">
+<h2>Where the tokens are bought</h2>
+<p>Caching is the big lever here; the price per token comes second. SayGM lists Claude Opus 5.5 at {{ op.f.sg_in }} input and {{ op.f.sg_out }} output per million tokens, and Sonnet 5.5 at {{ sn.f.sg_in }} and {{ sn.f.sg_out }}, against {{ op.f.list_in }} / {{ op.f.list_out }} and {{ sn.f.list_in }} / {{ sn.f.list_out }} from Anthropic. Atomic Chat lets you change a provider's base URL, so it can point at an Anthropic-compatible gateway; check that cache counters show up once the fix is in. The usual caveat applies: on Claude, Anthropic still processes the prompt whichever gateway you use, so keep secrets and client data on direct routes. And if you don't need Claude for a task, Atomic Chat's local models cost nothing per token.</p>
+<p class="small">Disclosure: we earn a reward if you sign up to SayGM through our links. Your price is the same.</p>
+</div></section>
+
+<section class="band tight" id="summary" data-toc="Summary"><div class="wrap">
+<h2>Summary</h2>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Finding</th><th>Fix</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Chats with Claude (Anthropic and OpenRouter) are never cached</td><td>A cache marker on the newest message{% if issue_url %} (<a href="{{ issue_url }}">#{{ issue }}</a>){% endif %}</td><td>~15 lines</td></tr>
+<tr><td>2</td><td>Agent mode sends Claude to the OpenAI-compatible endpoint, which can't cache</td><td>Use the native Messages API for Claude agent steps</td><td>Medium</td></tr>
+<tr><td>3</td><td>ChatGPT login route uses a new cache key per request</td><td>Use the chat id as <code>prompt_cache_key</code></td><td>1-2 lines</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:28px">Check your own app for the same thing</h3>
+<ul>
+<li>If your app reaches Claude through an AI SDK or a gateway, check that something sets <code>cache_control</code>. Nothing does by default.</li>
+<li>If you call Claude in the OpenAI format, check which endpoint it lands on. Anthropic's OpenAI-compatible endpoint doesn't cache.</li>
+<li>Look at <code>cache_read_input_tokens</code> on the second message of a chat. Zero means you're paying full price every time.</li>
+</ul>
+<p>Or let an agent do it: <a href="{{ base }}/skill/">the LLM cost audit skill</a> is free and runs locally.</p>
+<p class="small">Sources: <a href="https://github.com/AtomicBot-ai/Atomic-Chat">Atomic Chat on GitHub</a> (commit a372b02){% if issue_url %}, <a href="{{ issue_url }}">Atomic Chat issue #{{ issue }}</a>{% endif %}, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://platform.claude.com/docs/en/api/openai-sdk">Anthropic OpenAI SDK compatibility</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic pricing</a>, <a href="https://saygm.com/models">SayGM prices</a>. We didn't run Atomic Chat; token counts are estimates.</p>
+</div></section>
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working? How to fix it</a></li>
+<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}
