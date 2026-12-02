@@ -155,35 +155,52 @@ def bench_rows(bench, models):
     return (info if rows else None), rows
 
 
-def alternatives(alt, by_slug, fee):
-    """Rows for the gateway price comparison: cost of a fixed workload on each gateway."""
+def alternatives(alt, by_slug, fee, models=None):
+    """Gateway price comparison: cost of a fixed workload on each gateway, for every tracked model.
+
+    alt["models"] are the headline models (gateway cards, picks); every other tracked model gets
+    its own tab in the table too, so the page covers the whole catalogue."""
     if not alt:
         return None
     tm, share = alt["workload"]["tokens_m"], alt["workload"]["input_share"]
-    cols = [by_slug[s] for s in alt["models"] if s in by_slug]
+    head = [by_slug[s] for s in alt["models"] if s in by_slug]
+    # Every tracked model, in the site's usual order (Claude, GPT, Gemini, open models);
+    # the first headline model is the tab shown by default.
+    allc = [m for m in (models or head) if m["slug"] in by_slug] or head
+    for m in head:
+        if m not in allc:
+            allc.append(m)
     rows, notes = [], []
-    auto, manual_any = [], False
+    auto, manual_any, derived = [], False, []
+
+    def price(g, m):
+        """(price tuple or text, hand-entered?, region note)"""
+        if g.get("source") == "saygm":
+            return (m["saygm"]["in"], m["saygm"]["out"]), False, ""
+        if g.get("source") == "openrouter":
+            return (m["openrouter"]["in"] * (1 + fee), m["openrouter"]["out"] * (1 + fee)), False, ""
+        if g.get("cloud"):
+            # Same daily feed as the cloud prices on the model pages.
+            c = (m.get("clouds") or {}).get(g["cloud"])
+            if c:
+                return (c["in"], c["out"]), False, ("" if c.get("region") in (None, "global") else c["region"])
+            return "—", False, ""
+        h = (m.get("hosts") or {}).get(g.get("host") or "")
+        if h:
+            return (h["in"], h["out"]), False, ""
+        lm = g.get("list_markup")
+        if lm and m["maker"] in lm["makers"] and m["slug"] not in lm.get("skip", []):
+            # Published rule: the maker's list price plus the gateway's fee, so it follows list changes.
+            return (m["list"]["in"] * (1 + lm["fee"]), m["list"]["out"] * (1 + lm["fee"])), False, ""
+        p = (g.get("prices") or {}).get(m["slug"])
+        if p is None:
+            return "—", False, ""
+        return p, not isinstance(p, str), ""
+
     for g in alt["gateways"]:
         cells = []
-        for m in cols:
-            hand = False
-            where = ""
-            if g.get("source") == "saygm":
-                p = (m["saygm"]["in"], m["saygm"]["out"])
-            elif g.get("source") == "openrouter":
-                p = (m["openrouter"]["in"] * (1 + fee), m["openrouter"]["out"] * (1 + fee))
-            elif g.get("cloud"):
-                # Same daily feed as the cloud prices on the model pages.
-                c = (m.get("clouds") or {}).get(g["cloud"])
-                p = (c["in"], c["out"]) if c else "Not offered"
-                if c and c.get("region") not in (None, "global"):
-                    where = c["region"]
-            elif g.get("host") and (m.get("hosts") or {}).get(g["host"]):
-                h = m["hosts"][g["host"]]
-                p = (h["in"], h["out"])
-            else:
-                p = (g.get("prices") or {}).get(m["slug"], "Not published")
-                hand = not isinstance(p, str)
+        for m in allc:
+            p, hand, where = price(g, m)
             if isinstance(p, str):
                 cells.append({"text": p, "cost": None})
                 continue
@@ -199,15 +216,27 @@ def alternatives(alt, by_slug, fee):
                           "mark": mark, "hand": hand, "where": where})
         if g.get("source") or g.get("cloud") or g.get("host"):
             auto.append(g["name"])
+        if g.get("list_markup"):
+            derived.append({"name": g["name"], "pct": round(g["list_markup"]["fee"] * 100)})
         rows.append({"name": g["name"], "url": g.get("url"), "cells": cells, "pricing": g["pricing"], "catalog": g["catalog"], "privacy": g["privacy"], "best": g["best"]})
-    for j in range(len(cols)):
+    or_i = next(i for i, g in enumerate(alt["gateways"]) if g.get("source") == "openrouter")
+    tabs = []
+    for j, m in enumerate(allc):
         vals = [r["cells"][j]["cost"] for r in rows if r["cells"][j]["cost"] is not None]
+        orc = rows[or_i]["cells"][j]["cost"]
         for r in rows:
-            r["cells"][j]["best"] = r["cells"][j]["cost"] is not None and r["cells"][j]["cost"] == min(vals)
+            c = r["cells"][j]
+            c["best"] = c["cost"] is not None and c["cost"] == min(vals)
+            if c["cost"] is not None and orc and r is not rows[or_i]:
+                d = round((1 - c["cost"] / orc) * 100)
+                c["vs"] = "same" if d == 0 else (f"{d}% less" if d > 0 else f"{-d}% more")
+        tabs.append({"m": m, "id": "m-" + m["slug"], "default": m is head[0], "rows": [{"name": r["name"], "c": r["cells"][j], "is_or": i == or_i}
+                                                             for i, r in enumerate(rows)]})
     via = [g["name"] for g in alt["gateways"] if g.get("via_source")]
     own = [{"name": g["name"], **g["own_source"], "date": human_date(g["own_source"]["checked"])} for g in alt["gateways"] if g.get("own_source")]
-    return {"cols": cols, "rows": rows, "notes": notes, "source": alt["source"], "via": via, "own": own,
+    return {"cols": head, "all": allc, "tabs": tabs, "rows": rows, "notes": notes, "source": alt["source"], "via": via, "own": own,
             "auto": (", ".join(auto[:-1]) + " and " + auto[-1]) if len(auto) > 1 else "".join(auto), "manual_any": manual_any,
+            "derived": derived,
             "source_date": human_date(alt["source"]["checked"]),
             "workload": f"{tm}M tokens, {round(share * 100)}% input and {round((1 - share) * 100)}% output"}
 
@@ -348,7 +377,7 @@ def main():
     cdates = [m["clouds_checked"] for m in data["models"] if m.get("clouds_checked")]
     clouds_checked_human = human_date(min(cdates)) if cdates else None
     bench, brows = bench_rows(bench_raw, models)
-    alt = alternatives(alt_raw, by_slug, fee)
+    alt = alternatives(alt_raw, by_slug, fee, models)
 
     fav = (ROOT / "static/favicon.svg").read_text().strip()
     common = dict(
@@ -666,7 +695,8 @@ def main():
         or_row = next(r for r in alt["rows"] if r["name"] == "OpenRouter")
         def vs_or(r):
             parts = []
-            for j, m in enumerate(alt["cols"]):
+            for m in alt["cols"]:
+                j = alt["all"].index(m)
                 c, o = r["cells"][j], or_row["cells"][j]
                 if c["cost"] is None or o["cost"] is None:
                     continue
@@ -683,7 +713,8 @@ def main():
                         "url": "/go/alt-hero/" if aff else r["url"], "vs": vs_or(r)})
         gws.sort(key=lambda g: g["name"].lower())
         sg = next(r for r in alt["rows"] if r["name"] == "SayGM")
-        sg_claude = round((1 - sg["cells"][0]["cost"] / or_row["cells"][0]["cost"]) * 100)
+        j0 = alt["all"].index(alt["cols"][0])
+        sg_claude = round((1 - sg["cells"][j0]["cost"] / or_row["cells"][j0]["cost"]) * 100)
         picks = [
             {"need": "Cheapest Claude and GPT", "pick": f"SayGM, {sg_claude}% below OpenRouter on {alt['cols'][0]['name']}"},
             {"need": "Already on AWS", "pick": "Amazon Bedrock, billed to your AWS account"},

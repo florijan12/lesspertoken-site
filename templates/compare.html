@@ -61,7 +61,7 @@
 {% if alt %}
 <section class="band tight" id="alternatives" data-toc="Alternatives"><div class="wrap">
 <h2>Other OpenRouter alternatives</h2>
-<p>SayGM isn't the only option. We compare {{ alt.rows|length - 1 }} gateways side by side ({% for r in alt.rows if r.name != "OpenRouter" %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}) on price, privacy and models, with the cost of the same workload on each, checked against each provider's own pages on {{ alt.source_date }}.</p>
+<p>SayGM isn't the only option. We compare {{ alt.rows|length - 1 }} gateways side by side ({% for r in alt.rows if r.name != "OpenRouter" %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}) on price, privacy and models, with the cost of the same workload on each for all {{ alt.all|length }} models we track. Most prices update twice a day.</p>
 <div class="hi-line" style="margin:4px 0 0"><a class="btn" href="{{ base }}/alternatives/openrouter/">Compare OpenRouter alternatives</a></div>
 </div></section>
 {% endif %}

@@ -90,6 +90,17 @@
       "url": "https://www.requesty.ai/pricing",
       "notes": {
         "deepseek-v4-1-flash": "lowest provider rate listed, plus 5%"
+      },
+      "list_markup": {
+        "fee": 0.05,
+        "makers": [
+          "Anthropic",
+          "OpenAI",
+          "Google"
+        ],
+        "skip": [
+          "claude-fable-5-2"
+        ]
       }
     },
     {

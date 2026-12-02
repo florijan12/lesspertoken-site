@@ -32,15 +32,32 @@
 
 <section class="band tight" id="cost" data-toc="Cost compared"><div class="wrap">
 <h2>What the same workload costs</h2>
-<p>{{ alt.workload }} a month, at each gateway's published price. Lowest per model is highlighted.</p>
+<p>{{ alt.workload }} a month, at each gateway's published price, for all {{ alt.all|length }} models we track. Pick a model; the lowest price is highlighted.</p>
+<style>
+.mt{margin-top:14px}
+.mt>input{position:absolute;opacity:0;pointer-events:none}
+.mt>label{display:inline-block;margin:0 6px 8px 0;padding:6px 11px;border:1px solid var(--rule);border-radius:999px;font-size:13px;cursor:pointer;background:var(--card)}
+.mt>label:hover{border-color:var(--mute)}
+.mt>.mp{display:none;margin-top:6px}
+.mt>input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+{% for t in alt.tabs %}#{{ t.id }}:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#{{ t.id }}:checked~#p-{{ t.id }}{display:block}
+{% endfor %}</style>
+<div class="mt">
+{% for t in alt.tabs %}<input type="radio" name="mt" id="{{ t.id }}"{% if t.default %} checked{% endif %}><label for="{{ t.id }}">{{ t.m.name }}</label>
+{% endfor %}
+{% for t in alt.tabs %}<div class="mp" id="p-{{ t.id }}">
+<h3 style="margin:4px 0 8px;font-size:16px"><a href="{{ base }}/models/{{ t.m.slug }}/">{{ t.m.name }}</a></h3>
 <div class="scroll"><table class="alt">
-<thead><tr><th>Gateway</th>{% for m in alt.cols %}<th class="n">{{ m.name }}</th>{% endfor %}</tr></thead>
+<thead><tr><th>Gateway</th><th class="n">Price per 1M (in / out)</th><th class="n">Workload cost</th><th class="n">vs OpenRouter</th></tr></thead>
 <tbody>
-{% for r in alt.rows %}<tr{% if r.name == "OpenRouter" %} style="background:var(--soft)"{% endif %}><td><b>{{ r.name }}</b>{% if r.name == "OpenRouter" %}<span class="where">baseline, incl. 5.5% fee</span>{% endif %}</td>
-{% for c in r.cells %}<td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{% if c.cost is none %}<span class="pp">{{ c.text }}</span>{% else %}<span class="cost">{{ c.cost_f }}{{ c.mark }}{% if c.hand %}‡{% endif %}</span><span class="pp">{{ c.price_f }}{% if c.where %}, {{ c.where }}{% endif %}</span>{% endif %}</td>{% endfor %}</tr>
+{% for r in t.rows %}{% set c = r.c %}<tr{% if r.is_or %} style="background:var(--soft)"{% endif %}><td><b>{{ r.name }}</b>{% if r.is_or %}<span class="where">baseline, incl. 5.5% fee</span>{% endif %}</td>
+{% if c.cost is none %}<td class="n" style="color:var(--mute)">{{ c.text }}</td><td class="n"></td><td class="n"></td>{% else %}<td class="n">{{ c.price_f }}{% if c.where %}<span class="pp">{{ c.where }}</span>{% endif %}</td><td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{{ c.cost_f }}{{ c.mark }}{% if c.hand %}‡{% endif %}</td><td class="n">{% if r.is_or %}baseline{% else %}{{ c.vs }}{% endif %}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
+</div>
+{% endfor %}</div>
 {% for n in alt.notes %}<p class="small">{{ n }}</p>{% endfor %}
-<p class="small">Prices per million tokens, input / output. No caching assumed; caching changes these a lot on agent workloads. Amazon Bedrock shows its cheapest standard endpoint (global where offered, otherwise the region named); regional endpoints usually cost 10% more, before any AWS committed-spend discount.{% if alt.manual_any %} ‡ Checked by hand on {{ alt.source_date }}; the other prices update twice a day.{% endif %}</p>
+<p class="small">No caching assumed; caching changes these a lot on agent workloads. — means the gateway doesn't appear for that model in the price feeds we read, or we haven't checked it by hand yet.{% for d in alt.derived %} {{ d.name }}'s Claude, GPT and Gemini prices are the maker's list price plus its published {{ d.pct }}% fee.{% endfor %} Amazon Bedrock shows its cheapest standard endpoint (global where offered, otherwise the region named); regional endpoints usually cost 10% more, before any AWS committed-spend discount.{% if alt.manual_any %} ‡ Checked by hand on {{ alt.source_date }}; the other prices update twice a day.{% endif %}</p>
 </div></section>
 
 <section class="band tight" id="gateways" data-toc="Gateways"><div class="wrap">
