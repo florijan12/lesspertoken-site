@@ -557,7 +557,7 @@ def main():
              "description": "Why cache_read_input_tokens stays at 0 for Claude on OpenRouter, Bedrock or the Anthropic API, and the exact fix for each, with code.",
              "og_title": "Claude prompt caching not working? How to fix it", "url": gurl,
              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API",
-                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-11-29",
+                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-02",
                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
     (out / "guides" / "claude-prompt-caching-not-working").mkdir(parents=True)
     (out / "guides" / "claude-prompt-caching-not-working" / "index.html").write_text(
