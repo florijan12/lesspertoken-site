@@ -6,7 +6,7 @@
 <h1>Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 2 December 2026.</p>
 <p class="lede">OpenAI, DeepSeek and Gemini cache a repeated prompt on their own. Claude doesn't: it only caches when the request asks for it. So the most common reason Claude caching "isn't working" is that nothing ever turned it on. Here's how to check, the five usual causes, and the fix for each route.</p>
-<p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it.</p>
+<p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it. For minimums and cache prices on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 
 <section class="band tight" id="check" data-toc="1. Check"><div class="wrap">

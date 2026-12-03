@@ -641,6 +641,20 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: prompt caching by model (minimums, prices, lifetimes) ----
+    pcurl = domain + "/guides/prompt-caching-by-model/"
+    pcpage = {"title": "Prompt Caching by Model: Minimum Tokens, Prices, TTL",
+              "description": "Minimum prompt length, cache read and write prices and cache lifetime for Claude, GPT-6.2, Gemini 4, DeepSeek, Kimi, Qwen and GLM, in one table.",
+              "og_title": "Prompt caching by model: minimums, prices and lifetimes", "url": pcurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Prompt caching by model: minimum tokens, cache prices and how long the cache lasts",
+                                 "url": pcurl, "datePublished": "2026-12-03", "dateModified": "2026-12-03",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "prompt-caching-by-model").mkdir(parents=True)
+    (out / "guides" / "prompt-caching-by-model" / "index.html").write_text(
+        env.get_template("guide-caching-table.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=pcpage, posts=POSTS,
+            bs={m["slug"]: m for m in models}))
+
     # ---- guide: SayGM with Hermes Agent (screenshots live in data/guide_images.json as base64) ----
     hurl = domain + "/guides/saygm-hermes-agent/"
     hpage = {"title": "How to Use SayGM with Hermes Agent (Setup + Screenshots)",
@@ -665,6 +679,8 @@ def main():
     guides = [
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
+        {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
+         "blurb": "Minimum prompt length, cache read and write prices and cache lifetime for all 14 models, in one table."},
         {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? How to fix it",
          "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, and the fix for each."},
         {"url": base + "/guides/gemini-4-context-caching-not-working/", "title": "Gemini 4 context caching not working? How to fix it",
@@ -762,7 +778,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")

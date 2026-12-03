@@ -6,7 +6,7 @@
 <h1>Gemini 4 context caching not working? How to fix it on Neon, Argon and Hydrogen</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026.</p>
 <p class="lede">Gemini 4 changed how caching works. On Gemini 3.8 Flash and older you could upload a document once with <code>caches.create</code>, and every later call paid the cached rate. Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support that at all: they only have implicit caching, where Google decides what gets cached. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
-<p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a></p>
+<p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> To compare minimums and cache prices across all models, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 
 <section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
