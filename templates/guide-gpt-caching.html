@@ -1,0 +1,110 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#fix">Fix</a><a href="#other">Other misses</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>GPT-6.2 prompt caching not working? Move your system prompt out of <code>instructions</code></h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 3 December 2026. Checked against OpenAI's docs on 3 December 2026.</p>
+<p class="lede">Since mid-November, GPT-6.2 Sol and Astra no longer cache a system prompt sent in the Responses API's top-level <code>instructions</code> field. OpenAI's docs now say those tokens are billed at the full input price on every request, even when they're identical and even when the rest of the prompt is cached. Nothing errors, so many apps and proxies kept paying full price for their system prompt without noticing. The fix is to send the same text as a <code>developer</code> message at the start of <code>input</code>.</p>
+<p class="series">For minimums, cache prices and lifetimes on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
+<h2>1. Check whether you're affected</h2>
+<p>You're affected if you call GPT-6.2 through the Responses API and put your system prompt in <code>instructions</code>. That includes tools and proxies that translate other formats into Responses calls: LiteLLM did this for Chat Completions and Anthropic-format requests it forwarded to GPT-6.2 through the Responses API, until it shipped a fix, and OpenCode until version 2.3.2. Similar reports are open for Codex, Cline, RooCode and Moltis.</p>
+<p>To check, send two steps of the same conversation and read the usage block of the second response:</p>
+<div class="ex"><pre><code>from openai import OpenAI
+
+client = OpenAI()
+SYSTEM = open("system_prompt.md").read()   # say, 8,000 tokens
+
+r = client.responses.create(
+    model="gpt-6.2-sol",
+    instructions=SYSTEM,                   # the field GPT-6.2 no longer caches
+    input=[{"role": "user", "content": "Summarise the open issues."}],
+)
+u = r.usage
+print(u.input_tokens, u.input_tokens_details.cached_tokens,
+      u.input_tokens_details.cache_write_tokens)</code></pre></div>
+<p>If <code>cached_tokens</code> on the second step is roughly the size of your conversation but never includes the system prompt, the system prompt is being billed in full every time.</p>
+</div></section>
+
+<section class="band tight" id="why" data-toc="2. What changed"><div class="wrap">
+<h2>2. What changed</h2>
+<p>The Responses API accepts a system prompt in two places: the top-level <code>instructions</code> field, or a message at the start of <code>input</code>. Up to GPT-6.1 both were cached the same way, so many libraries used <code>instructions</code>. From GPT-6.2 on, OpenAI's prompt caching guide says:</p>
+<ul>
+<li>Top-level <code>instructions</code> are placed <i>after</i> <code>input</code> and billed at the uncached input rate, even on a cache hit.</li>
+<li>That applies on every request, even when the instructions are identical.</li>
+<li>Instructions don't carry over with <code>previous_response_id</code>.</li>
+<li><code>instructions</code> can't contain an explicit cache breakpoint.</li>
+</ul>
+<p>Because the instructions now come after the input, they don't break caching of the rest of the prompt. They're simply never part of what's cached. LiteLLM's incident note dates the change to 17 November 2026.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="3. Fix"><div class="wrap">
+<h2>3. The fix: a developer message at the start of <code>input</code></h2>
+<p>OpenAI's guidance is to put reusable instructions in a <code>developer</code> message at the beginning of <code>input</code>, as an <code>input_text</code> block:</p>
+<div class="ex"><pre><code>r = client.responses.create(
+    model="gpt-6.2-sol",
+    input=[
+        {"role": "developer",
+         "content": [{"type": "input_text", "text": SYSTEM}]},  # cacheable
+        {"role": "user", "content": "Summarise the open issues."},
+    ],
+)</code></pre></div>
+<ul>
+<li>Keep the developer message byte-identical on every call, and keep it first.</li>
+<li>If you chain calls with <code>previous_response_id</code>, the developer message is part of the stored input, so you don't resend it. With <code>instructions</code> you had to resend it on every call, and paid for it each time.</li>
+<li>The prompt must still reach 1,024 tokens before anything is cached.</li>
+</ul>
+<p>If you use a library, update it: LiteLLM's fix is in v1.110.2 (stable), v1.109.3, v1.106.12 and v1.108.13 LTS or later, and OpenCode's in v2.3.2. For other tools, check whether they send the system prompt as <code>instructions</code>.</p>
+</div></section>
+
+<section class="band tight" id="other" data-toc="4. Other misses"><div class="wrap">
+<h2>4. Other reasons GPT-6.2 misses the cache</h2>
+<h3>Something early in the prompt changes</h3>
+<p>The whole rendered prefix has to match. OpenAI lists the usual causes: changing tool names, descriptions, schemas or their order; changing <code>reasoning.effort</code> between calls, which can rewrite hidden system instructions; and compaction, summarisation or truncation of the history. To hide tools without changing the prefix, keep every definition and limit them with <code>allowed_tools</code> instead.</p>
+<h3>The previous answer isn't in the cache yet</h3>
+<p>Implicit breakpoints sit at user messages, the last tool result in a group, and the last developer message at the start. Assistant messages aren't breakpoints. Users comparing GPT-6.2 Sol with 6.1 Sol in Codex measured that each step now reads from cache only up to the previous request's input, so the previous answer is billed once more at the normal rate. For short answers that's a small cost; for long ones, it adds up.</p>
+<h3><code>prompt_cache_key</code> won't fix it</h3>
+<p>Several bug reports blame a missing <code>prompt_cache_key</code>. On GPT-5.6 and later, OpenAI routes requests to the cache automatically and says the key isn't needed for caching. It's still useful to keep cache statistics separate per customer, but adding one won't turn a miss into a hit.</p>
+<h3>Long pauses</h3>
+<p>The default cache lasts 30 minutes. For prefixes reused across longer gaps, set <code>prompt_cache_options.ttl</code> to <code>"12h"</code>. Writes then cost 2.5× normal input instead of 1.25×, so it only pays off if the prefix would otherwise be written again.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it costs"><div class="wrap">
+<h2>What it costs</h2>
+<p>Take an agent with an 8,000-token system prompt that runs 500 tasks a month, 40 steps each: 20,000 calls and 160 million system-prompt tokens.</p>
+<div class="scroll"><table>
+<thead><tr><th>Model (list price)</th><th>In <code>instructions</code>: never cached</th><th>As a developer message</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td>GPT-6.2 Sol ($2 input, $0.10 cached)</td><td>$320</td><td>about $26</td><td>12× more</td></tr>
+<tr><td>GPT-6.2 Astra ($8 input, $0.40 cached)</td><td>$1,280</td><td>about $102</td><td>12× more</td></tr>
+</tbody></table></div>
+<p class="small">Cached case: one 1.25× write per task, the other 39 steps read at 0.05×. System-prompt tokens only; the conversation and output cost the same either way.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why is cached_tokens lower on GPT-6.2 than on GPT-6.1?</h3>
+<p>Usually because the system prompt is in <code>instructions</code>, which GPT-6.2 bills at the full input rate on every call. Move it into a developer message at the start of <code>input</code>.</p>
+<h3>Does this affect Chat Completions?</h3>
+<p>OpenAI documents the rule for the Responses API's <code>instructions</code> field. If you call Chat Completions directly, your system message is part of the messages. But proxies that turn Chat Completions into Responses calls, such as LiteLLM before its fix, were affected, so check <code>cached_tokens</code> either way.</p>
+<h3>How much does GPT-6.2 caching save?</h3>
+<p>Cached reads cost 5% of the normal input price on GPT-6.2 Sol and Astra: $0.10 instead of $2, and $0.40 instead of $8, per million tokens. Writing the cache costs 1.25× normal input for the default 30-minute cache.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>No system prompt in <code>instructions</code> for GPT-6.2 models?</li>
+<li>Developer message first in <code>input</code>, byte-identical on every call?</li>
+<li>Tools, their order and <code>reasoning.effort</code> unchanged between calls?</li>
+<li>LiteLLM, OpenCode or other proxies updated?</li>
+<li>Logging <code>input_tokens_details.cached_tokens</code> on every call?</li>
+</ul>
+<p>Want us to check your code for this and the other usual leaks? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And see <a href="{{ base }}/models/gpt-6-2-sol/">what GPT-6.2 Sol costs on each route today</a>.</p>
+<p class="small">Sources, checked 3 December 2026: <a href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI prompt caching guide</a>, <a href="https://docs.litellm.ai/blog/gpt-6-2-instructions-caching-incident">LiteLLM incident note</a>, <a href="https://opencode.ai/changelog/v2.3.2">OpenCode v2.3.2 changelog</a>, <a href="https://github.com/openai/codex/issues/62312">openai/codex#62312</a>, <a href="https://github.com/openai/codex/issues/62246">openai/codex#62246</a>.</p>
+</div></section>
+</article>
+{% endblock %}

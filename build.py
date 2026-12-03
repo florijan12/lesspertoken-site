@@ -641,6 +641,19 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: GPT-6.2 prompt caching (instructions field) ----
+    gpurl = domain + "/guides/gpt-6-2-prompt-caching-not-working/"
+    gppage = {"title": "GPT-6.2 Prompt Caching Not Working? Move Your Instructions",
+              "description": "GPT-6.2 bills the Responses API instructions field at full price on every call. How to check, the fix (a developer message), and other cache misses.",
+              "og_title": "GPT-6.2 prompt caching not working? Move your instructions", "url": gpurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "GPT-6.2 prompt caching not working? Move your system prompt out of instructions",
+                                 "url": gpurl, "datePublished": "2026-12-03", "dateModified": "2026-12-03",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "gpt-6-2-prompt-caching-not-working").mkdir(parents=True)
+    (out / "guides" / "gpt-6-2-prompt-caching-not-working" / "index.html").write_text(
+        env.get_template("guide-gpt-caching.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=gppage, posts=POSTS))
+
     # ---- guide: prompt caching by model (minimums, prices, lifetimes) ----
     pcurl = domain + "/guides/prompt-caching-by-model/"
     pcpage = {"title": "Prompt Caching by Model: Minimum Tokens, Prices, TTL",
@@ -679,6 +692,8 @@ def main():
     guides = [
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
+        {"url": base + "/guides/gpt-6-2-prompt-caching-not-working/", "title": "GPT-6.2 prompt caching not working? Move your instructions",
+         "blurb": "Why GPT-6.2 bills the Responses instructions field at full price every call, and the one-line fix."},
         {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
          "blurb": "Minimum prompt length, cache read and write prices and cache lifetime for all 14 models, in one table."},
         {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? How to fix it",
@@ -778,7 +793,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
