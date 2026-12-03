@@ -1,0 +1,98 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#table">Table</a><a href="#writes">Writes</a><a href="#check">Check</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Prompt caching by model: minimum tokens, cache prices and how long the cache lasts</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 3 December 2026. Checked against each provider's docs on 3 December 2026.</p>
+<p class="lede">Every provider caches repeated prompts differently. Claude caches only when asked, GPT and Gemini do it on their own, the shortest prompt that can be cached ranges from 512 to 4,096 tokens, and a cache read costs anywhere from 2% to 20% of the normal input price. Some providers also charge extra to write the cache. Here's every rule for the 14 models we track, on one page, using each maker's own API.</p>
+<p class="series">Caching set up but nothing is cached? See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> or <a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini 4 context caching not working?</a></p>
+</div></section>
+
+<section class="band tight" id="table" data-toc="The table"><div class="wrap">
+<h2>The table</h2>
+<p>Prices are USD per million tokens at list price on the maker's own API. "Read" is what a cached token costs, with the share of the normal input price in brackets.</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>How it turns on</th><th>Minimum prompt</th><th>Cache read</th><th>Cache write</th><th>Cache lasts</th></tr></thead>
+<tbody>
+<tr><td><a href="{{ base }}/models/claude-fable-5-2/">Claude Fable 5.2</a></td><td>You ask: <code>cache_control</code></td><td>512</td><td>$0.20 (2.5%)</td><td>$10 for 5 min, $16 for 1 hour</td><td>5 min or 1 hour, renewed on each hit</td></tr>
+<tr><td><a href="{{ base }}/models/claude-opus-5-5/">Claude Opus 5.5</a></td><td>You ask: <code>cache_control</code></td><td>512</td><td>$0.20 (5%)</td><td>$5 for 5 min, $8 for 1 hour</td><td>5 min or 1 hour, renewed on each hit</td></tr>
+<tr><td><a href="{{ base }}/models/claude-sonnet-5-5/">Claude Sonnet 5.5</a></td><td>You ask: <code>cache_control</code></td><td>512</td><td>$0.10 (5%)</td><td>$2.50 for 5 min, $4 for 1 hour</td><td>5 min or 1 hour, renewed on each hit</td></tr>
+<tr><td><a href="{{ base }}/models/claude-haiku-5-5/">Claude Haiku 5.5</a></td><td>You ask: <code>cache_control</code></td><td>512</td><td>$0.01 (10%)</td><td>$0.125 for 5 min, $0.20 for 1 hour</td><td>5 min or 1 hour, renewed on each hit</td></tr>
+<tr><td><a href="{{ base }}/models/gpt-6-2-astra/">GPT-6.2 Astra</a></td><td>Automatic; optional breakpoints</td><td>1,024</td><td>$0.40 (5%)</td><td>$10 for 30 min, $20 for 12 hours</td><td>30 min, or 12 hours (Responses API)</td></tr>
+<tr><td><a href="{{ base }}/models/gpt-6-2-sol/">GPT-6.2 Sol</a></td><td>Automatic; optional breakpoints</td><td>1,024</td><td>$0.10 (5%)</td><td>$2.50 for 30 min, $5 for 12 hours</td><td>30 min, or 12 hours (Responses API)</td></tr>
+<tr><td><a href="{{ base }}/models/gemini-4-neon/">Gemini 4 Neon</a></td><td>Automatic only</td><td>4,096</td><td>$0.15 (5%)</td><td>None</td><td>Not published</td></tr>
+<tr><td><a href="{{ base }}/models/gemini-4-argon/">Gemini 4 Argon</a></td><td>Automatic only</td><td>4,096</td><td>$0.20 (5%)</td><td>None</td><td>Not published</td></tr>
+<tr><td><a href="{{ base }}/models/gemini-3-8-flash/">Gemini 3.8 Flash</a></td><td>Automatic; explicit caches too</td><td>4,096</td><td>$0.075 (10%)*</td><td>None; explicit caches add $0.50 per million tokens per hour of storage*</td><td>Automatic: not published. Explicit: you set it</td></tr>
+<tr><td><a href="{{ base }}/models/deepseek-v4-1-flash/">DeepSeek V4.1 Flash</a></td><td>Automatic</td><td>Not published</td><td>$0.006 (2%), $0.003 off-peak</td><td>None, storage free</td><td>Until unused for a while; no fixed time</td></tr>
+<tr><td><a href="{{ base }}/models/qwen3-8-27b/">Qwen3.8 27B</a></td><td>Automatic; explicit <code>cache_control</code> too</td><td>1,024</td><td>$0.10 (20%) automatic, $0.05 (10%) explicit</td><td>Automatic: none. Explicit: $0.625 (1.25×)</td><td>Automatic: not published. Explicit: 5 min, renewed on each hit</td></tr>
+<tr><td><a href="{{ base }}/models/kimi-k3/">Kimi K3</a></td><td>Automatic</td><td>Not published</td><td>$0.30 (10%)</td><td>$3 for 5 min (1×), $6 for 1 hour (2×), once per prefix</td><td>5 min, or 1 hour</td></tr>
+<tr><td><a href="{{ base }}/models/glm-5-3-flash/">GLM-5.3 Flash</a></td><td>Automatic</td><td>Not published</td><td>$0.03 (20%)</td><td>None; storage free for now</td><td>Not published</td></tr>
+</tbody></table></div>
+<p class="small">* Gemini 3.8 Flash is on an introductory price until 31 December 2026. From 1 January 2027 a cache read costs $0.15 and storage $1.00 per million tokens per hour. Claude Haiku 5.5 prices are for prompts up to 100,000 tokens. DeepSeek V4.1 Flash 1017 follows the same rules as V4.1 Flash. Qwen3.8 27B prices are for Alibaba Cloud Model Studio's international endpoint.</p>
+<p>The minimum counts the whole prompt up to the cache point, tools and system prompt included. A shorter prompt isn't cached and you get no error, so a short system prompt can look cached in your code and still be billed in full every time.</p>
+</div></section>
+
+<section class="band tight" id="takeaways" data-toc="What stands out"><div class="wrap">
+<h2>What stands out</h2>
+<ul>
+<li><b>Claude is the one you have to ask.</b> All four Claude models cache only when the request carries <code>cache_control</code>, either on a block or once at the top level. Leave it out and every call pays full price. GPT, Gemini, DeepSeek, Kimi, Qwen and GLM cache repeated prefixes without being asked.</li>
+<li><b>Gemini needs the longest prompt.</b> Gemini 4 and 3.8 Flash only cache from 4,096 tokens. Claude starts at 512 and GPT at 1,024.</li>
+<li><b>The cheapest cached token is DeepSeek's.</b> $0.003 per million off-peak, a fiftieth of its normal input price. Among the big labs, Claude Haiku 5.5 is cheapest at $0.01.</li>
+<li><b>The biggest discounts are on the expensive models.</b> Claude Fable 5.2 reads cost 2.5% of input, and Opus 5.5, Sonnet 5.5, GPT-6.2 and Gemini 4 all charge 5%. A miss on those models is 20 to 40 times more expensive than a hit.</li>
+<li><b>Gemini 4 can't hold a cache for you.</b> Explicit caches don't exist on Gemini 4 Argon and newer, so you can't pin a document and be sure it stays cached. Gemini 3.8 Flash still can.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="writes" data-toc="Cache writes"><div class="wrap">
+<h2>When a cache write costs extra</h2>
+<p>Claude and GPT charge more than the normal input price for the call that stores the prefix: 1.25× for the short cache on both, then 2× for Claude's 1-hour cache and 2.5× for GPT's 12-hour one. Explicit caches on Qwen cost 1.25× as well. Kimi K3 charges the write separately, but its 5-minute write costs the same as normal input. Gemini, DeepSeek and GLM don't charge for writes.</p>
+<p>The premium pays for itself fast. On Claude Sonnet 5.5, sending a prompt twice without caching costs 2× its input price. With the 5-minute cache it's 1.25× for the first call plus 0.05× for the second: 1.3×. One reuse within five minutes is enough.</p>
+<p>The longer caches need more reuse. Claude's 1-hour write costs 2×, so it beats the 5-minute cache only if a prompt would otherwise expire and be written again at least once, for example a chat where the user pauses for more than five minutes between messages. If your calls come every few seconds, keep the short cache; it renews itself on every hit.</p>
+<p>The one case where caching costs more: a prompt that's written and never read. On Claude and GPT, that's 25% extra for nothing, which is what happens when calls are spread further apart than the cache lifetime. The usage block shows it as writes above zero and reads at zero on every call.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="Check it works"><div class="wrap">
+<h2>How to check caching works</h2>
+<p>Send the same long prompt twice, a few seconds apart, and read these fields on the second response:</p>
+<div class="scroll"><table>
+<thead><tr><th>API</th><th>Cache reads</th><th>Cache writes</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><code>usage.cache_read_input_tokens</code></td><td><code>usage.cache_creation_input_tokens</code></td></tr>
+<tr><td>OpenAI (GPT)</td><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td><code>cache_write_tokens</code></td></tr>
+<tr><td>Gemini API</td><td><code>usageMetadata.cachedContentTokenCount</code></td><td>(no write charge)</td></tr>
+<tr><td>DeepSeek</td><td><code>usage.prompt_cache_hit_tokens</code></td><td>(no write charge; misses in <code>prompt_cache_miss_tokens</code>)</td></tr>
+</tbody></table></div>
+<p>If the read count on the second call is close to the size of the shared part, caching works. If it's zero, the prompt is probably under the minimum, something near the start changes between calls, or (on Claude) the request has no <code>cache_control</code>.</p>
+</div></section>
+
+<section class="band tight" id="routes" data-toc="Other routes"><div class="wrap">
+<h2>Other routes have their own rules</h2>
+<p>The table is for each maker's own API. Through a gateway or cloud, the same model can behave differently:</p>
+<ul>
+<li><b>AWS Bedrock</b> uses a <code>cachePoint</code> block instead of <code>cache_control</code> for Claude, and lists its own minimum per model.</li>
+<li><b>OpenRouter</b> passes Claude's <code>cache_control</code> through, but only if your request sets it.</li>
+<li><b>Open models on DeepInfra, Together and other hosts</b> have their own cache prices, and some don't cache at all. Check the host's model page.</li>
+</ul>
+<p>Our <a href="{{ base }}/">price table</a> compares the cached rate on SayGM, OpenRouter and the clouds for every model above, checked daily.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>What is the minimum prompt length for Claude prompt caching?</h3>
+<p>512 tokens for Claude Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 on Anthropic's API. Older models need 1,024 to 4,096 tokens.</p>
+<h3>Does OpenAI charge for cache writes?</h3>
+<p>Yes, on GPT-5.6 and later. Writing the prefix costs 1.25× normal input for the default 30-minute cache, or 2.5× for the 12-hour cache in the Responses API. Reads cost 0.05× on GPT-6.2 Astra and Sol.</p>
+<h3>Which models cache automatically?</h3>
+<p>GPT-6.2, all Gemini models, DeepSeek, Kimi K3, Qwen and GLM cache repeated prompt starts without any setting. Claude needs <code>cache_control</code> in the request.</p>
+<h3>How long does a prompt cache last?</h3>
+<p>Claude: 5 minutes, or 1 hour if you ask, renewed each time it's used. GPT-6.2: 30 minutes, or 12 hours. Kimi K3: 5 minutes or 1 hour. Gemini, DeepSeek and GLM don't publish a fixed lifetime.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Next"><div class="wrap">
+<h2>Next</h2>
+<p>Not sure whether your app actually hits the cache? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. In <a href="{{ base }}/blog/open-source-llm-cost-audits/">five open-source AI apps we audited</a>, every one had a caching leak.</p>
+<p class="small">Sources, all checked 3 December 2026: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching</a>, <a href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI prompt caching</a>, <a href="https://ai.google.dev/gemini-api/docs/caching">Gemini API caching</a>, <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini API pricing</a>, <a href="https://api-docs.deepseek.com/guides/kv_cache">DeepSeek context caching</a>, <a href="https://api-docs.deepseek.com/quick_start/pricing">DeepSeek pricing</a>, <a href="https://www.alibabacloud.com/help/en/model-studio/qwen3-8-27b">Alibaba Cloud Qwen3.8 27B</a>, <a href="https://www.alibabacloud.com/help/en/model-studio/context-cache">Alibaba Cloud context cache</a>, <a href="https://platform.kimi.ai/docs/guide/context-caching">Kimi context caching</a>, <a href="https://docs.z.ai/guides/capabilities/cache">Z.ai context caching</a>.</p>
+</div></section>
+</article>
+{% endblock %}
