@@ -73,7 +73,7 @@
 <h2>Other routes have their own rules</h2>
 <p>The table is for each maker's own API. Through a gateway or cloud, the same model can behave differently:</p>
 <ul>
-<li><b>AWS Bedrock</b> uses a <code>cachePoint</code> block instead of <code>cache_control</code> for Claude, and lists its own minimum per model.</li>
+<li><b>AWS Bedrock</b> uses a <code>cachePoint</code> block instead of <code>cache_control</code> for Claude, and lists its own minimum per model. See <a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock prompt caching not working?</a></li>
 <li><b>OpenRouter</b> passes Claude's <code>cache_control</code> through, but only if your request sets it.</li>
 <li><b>Open models on DeepInfra, Together and other hosts</b> have their own cache prices, and some don't cache at all. Check the host's model page.</li>
 </ul>
