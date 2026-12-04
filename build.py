@@ -772,7 +772,7 @@ def main():
         ]
         aourl = domain + "/alternatives/openrouter/"
         aopage = {"title": f"OpenRouter Alternatives: {len(gws)} Gateways Compared (2026)",
-                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, with prices updated daily.",
+                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
