@@ -1,0 +1,135 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#turn-on">Turn it on</a><a href="#misses">Misses</a><a href="#models">Models</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Bedrock prompt caching not working? How to fix it for Claude, Ergo and Nova</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 4 December 2026. Checked against AWS's Bedrock docs on 4 December 2026.</p>
+<p class="lede">On Amazon Bedrock, Claude caches nothing unless the request asks for it. AWS's docs are blunt: requests without cache controls aren't cached. And Bedrock's Converse API doesn't use Anthropic's <code>cache_control</code>; it uses its own <code>cachePoint</code> blocks. The most common bug isn't a missing cache point, though. It's a cache point on the system prompt and tools but none on the conversation, so every step of an agent re-bills the whole history at full price.</p>
+<p class="series">Using Claude on Anthropic's own API? See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> For every model's minimums and cache prices, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
+<h2>1. Check what's cached</h2>
+<p>Converse responses report caching in the <code>usage</code> block:</p>
+<div class="ex"><pre><code>import boto3
+
+client = boto3.client("bedrock-runtime")
+r = client.converse(modelId="global.anthropic.claude-sonnet-5-5", system=SYSTEM,
+                    messages=messages, toolConfig=TOOLS)
+u = r["usage"]
+print(u["inputTokens"], u.get("cacheReadInputTokens"), u.get("cacheWriteInputTokens"))</code></pre></div>
+<ul>
+<li><code>inputTokens</code> counts only the uncached part. The full prompt is <code>inputTokens + cacheReadInputTokens + cacheWriteInputTokens</code>.</li>
+<li>If both cache fields are missing or zero, nothing is being cached: the request has no cache control, or the prompt is below the minimum.</li>
+<li>If <code>cacheReadInputTokens</code> stays flat at roughly the size of your system prompt and tools while <code>inputTokens</code> grows each step, the conversation history isn't cached. That's the bug in section 3.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="turn-on" data-toc="2. Turn it on"><div class="wrap">
+<h2>2. Three ways to turn it on for Claude</h2>
+<h3>Automatic caching (Claude 5.5 and recent models)</h3>
+<p>The simplest option: one top-level <code>cache_control</code>, passed through <code>additionalModelRequestFields</code>. Claude puts the cache point on the last cacheable block and moves it forward as the conversation grows, so the history is cached too.</p>
+<div class="ex"><pre><code>r = client.converse(
+    modelId="global.anthropic.claude-sonnet-5-5",
+    system=[{"text": SYSTEM}],
+    messages=messages,
+    additionalModelRequestFields={"cache_control": {"type": "ephemeral"}},
+)</code></pre></div>
+<p>AWS lists automatic caching for Claude Haiku 4.5, Sonnet 4.6, Opus 4.7, Opus 4.8, Opus 5, Opus 5.5, Sonnet 5, Sonnet 5.5 and Haiku 5.5. Other models return a <code>ValidationException</code> for the field. It uses one of the four cache-point slots a request is allowed.</p>
+<p>One caveat: Anthropic's own docs still say a top-level <code>cache_control</code> returns a 400 error on <code>bedrock-runtime</code>. AWS documents it for Converse, and a published test on Sonnet 5.5 shows writes on the first call and reads after, so it works there. If you get an error (for example with InvokeModel), use explicit cache points instead, and check the usage fields either way.</p>
+<h3><code>cachePoint</code> blocks in Converse</h3>
+<p>For any model that supports explicit caching. A <code>cachePoint</code> caches everything before it, and you can place up to four in <code>tools</code>, <code>system</code> and <code>messages</code>:</p>
+<div class="ex"><pre><code>system = [{"text": SYSTEM}, {"cachePoint": {"type": "default"}}]
+tools = {"tools": [*tool_specs, {"cachePoint": {"type": "default"}}]}
+
+# on every step, put a cache point after the newest message
+messages[-1]["content"].append({"cachePoint": {"type": "default"}})</code></pre></div>
+<p>Move the message cache point forward on each step instead of adding a new one, or you'll run out of the four slots. Don't put the marker into your stored history, either; add it when you build each request.</p>
+<h3><code>cache_control</code> with InvokeModel</h3>
+<p>If you call InvokeModel with Anthropic's own request format, you use Anthropic's <code>cache_control</code> on content blocks, with <code>"anthropic_version": "bedrock-2023-05-31"</code> in the body. That's the one place on Bedrock where <code>cache_control</code> works per block.</p>
+</div></section>
+
+<section class="band tight" id="misses" data-toc="3. Why it misses"><div class="wrap">
+<h2>3. Why it still misses</h2>
+<h3>Only the system prompt and tools are cached</h3>
+<p>Many libraries add cache points to the system prompt and tool list but never to the messages. Caching works, so nothing looks broken, but in an agent loop the history quickly becomes most of the prompt and is billed in full on every step. <a href="https://github.com/laravel/ai/issues/1277">Laravel AI</a> has this exact issue open. The fix is a cache point after the newest message on every request, or automatic caching on models that support it.</p>
+<h3>The prompt is below the minimum</h3>
+<p>Claude 5.x models need 512 tokens before a cache point, Amazon Ergo and Nova about 1,024, and some older Claude models up to 4,096. The count includes everything before the cache point: tools, system and messages together. Below it, the request still succeeds but nothing is cached.</p>
+<h3>The cache point is too far from the shared content</h3>
+<p>Bedrock looks back only about 20 content blocks from a cache point for a matching prefix. In long conversations with many small blocks (tool calls and results count), a single cache point at the end may not reach back to the last cached prefix. Add a second cache point earlier, or keep the message one moving forward every step.</p>
+<h3>Something early in the prompt changed</h3>
+<p>Bedrock processes cache points in the order <code>tools</code> → <code>system</code> → <code>messages</code>. Changing a tool definition invalidates the system and message caches after it; a timestamp in the system prompt invalidates everything after the system prompt.</p>
+<h3>The cache expired</h3>
+<p>The default lifetime is 5 minutes, renewed on every hit. For Claude you can ask for one hour with <code>"ttl": "1h"</code> inside <code>cachePoint</code> (or <code>cache_control</code>); writes then cost 2× input instead of 1.25×. Don't send <code>ttl</code> to models that only support 5 minutes, such as Nova: that returns a <code>ValidationException</code>.</p>
+<h3>Cross-region and parallel requests</h3>
+<p>A cache entry lives on the server that handled the request. With cross-region or global inference profiles, the next request may land on a different server and write a new entry instead of reading. AWS notes that at times of high demand this can mean more cache writes. Identical requests sent in parallel, before the first has started answering, also each write their own entry. Send one request first and fan out once it has started.</p>
+<h3>Batch inference</h3>
+<p>Prompt caching only works on on-demand inference. Batch requests aren't cached.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it costs"><div class="wrap">
+<h2>What it costs to leave the history uncached</h2>
+<p>Take a Claude Sonnet 5.5 agent with a 10,000-token system prompt and tools, running 20 steps per task and adding about 3,000 tokens of history each step. At $2 per million input tokens, with cache reads at 5% and 5-minute writes at 1.25×:</p>
+<div class="scroll"><table>
+<thead><tr><th>Caching</th><th>Per task</th><th>Per 1,000 tasks</th></tr></thead>
+<tbody>
+<tr><td>System prompt and tools only</td><td>$1.18</td><td>$1,184</td></tr>
+<tr><td>Also the history (cache point after the newest message)</td><td>$0.24</td><td>$238</td></tr>
+</tbody></table></div>
+<p class="small">Input tokens only. $2 is Anthropic's list price for Sonnet 5.5; check Bedrock's price for your region and inference profile. The ratio stays about 5 to 1.</p>
+</div></section>
+
+<section class="band tight" id="models" data-toc="Model limits"><div class="wrap">
+<h2>Caching limits by model on Bedrock</h2>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>Minimum before a cache point</th><th>Cache points per request</th><th>Cache lasts</th><th>Where cache points go</th><th>Automatic caching</th></tr></thead>
+<tbody>
+<tr><td><a href="{{ base }}/models/claude-fable-5-2/">Claude Fable 5.2</a></td><td>512</td><td>4</td><td>5 min or 1 hour</td><td>tools, system, messages</td><td>Check model card</td></tr>
+<tr><td><a href="{{ base }}/models/claude-opus-5-5/">Claude Opus 5.5</a></td><td>512</td><td>4</td><td>5 min or 1 hour</td><td>tools, system, messages</td><td>Yes</td></tr>
+<tr><td><a href="{{ base }}/models/claude-sonnet-5-5/">Claude Sonnet 5.5</a></td><td>512</td><td>4</td><td>5 min or 1 hour</td><td>tools, system, messages</td><td>Yes</td></tr>
+<tr><td><a href="{{ base }}/models/claude-haiku-5-5/">Claude Haiku 5.5</a></td><td>512</td><td>4</td><td>5 min or 1 hour</td><td>tools, system, messages</td><td>Yes</td></tr>
+<tr><td>Amazon Ergo 1.0</td><td>1,024</td><td>4</td><td>30 min</td><td>tools, system (not messages)</td><td>Implicit caching</td></tr>
+<tr><td>Amazon Nova Pro, Lite, Micro, Nova 2 Lite</td><td>About 1,000</td><td>4</td><td>5 min</td><td>system, messages (not tools)</td><td>Implicit caching</td></tr>
+</tbody></table></div>
+<p class="small">From AWS's prompt caching page, 4 December 2026. Nova caches at most 20,000 tokens.</p>
+</div></section>
+
+<section class="band tight" id="ergo" data-toc="Amazon Ergo"><div class="wrap">
+<h2>Amazon Ergo: only the system prompt and tools</h2>
+<p>Amazon's new open-weight model, Ergo 1.0, supports explicit caching on Bedrock, but AWS lists only <code>system</code> and <code>tools</code> as places for a cache point. You can't pin the conversation history the way you can on Claude. The history relies on Ergo's implicit caching, which AWS applies on its own without guarantees. Ergo's cache lasts 30 minutes, and the minimum is 1,024 tokens.</p>
+<p>The discount is large: on the global profile, Ergo lists at $1.00 per million input tokens, $0.03 for a cache read (3%) and $1.25 for a cache write. Regional endpoints such as us-east-1 cost 10% more. For agents with big tool lists, a cache point after the tools and after the system prompt is worth adding on every request.</p>
+<p>Check that your library actually sends them: at the time of writing, <a href="https://github.com/pydantic/pydantic-ai/issues/15895">pydantic-ai</a> silently drops cache settings for Ergo.</p>
+</div></section>
+
+<section class="band tight" id="nova" data-toc="Amazon Nova"><div class="wrap">
+<h2>Amazon Nova: implicit caching you can't see</h2>
+<p>Nova caches all text prompts implicitly, without cache points. That reuse doesn't appear in the cache usage fields and isn't billed as cache reads, so you can't measure it from the response. Explicit cache points do show up in usage; Nova accepts them in <code>system</code> and <code>messages</code>, but not in <code>tools</code>, and only with the 5-minute lifetime.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why is cacheReadInputTokens 0 on Bedrock?</h3>
+<p>Usually because the request has no cache point or automatic <code>cache_control</code>, the prompt before the cache point is under the model's minimum, or the start of the prompt changed since the last call. With global or cross-region profiles, the request may also have reached a server that doesn't hold the cache yet.</p>
+<h3>Does Bedrock use cachePoint or cache_control?</h3>
+<p>The Converse API uses <code>cachePoint</code> blocks. Automatic caching for Claude uses a top-level <code>cache_control</code> passed in <code>additionalModelRequestFields</code>. InvokeModel with Anthropic's request format uses Anthropic's <code>cache_control</code> on blocks.</p>
+<h3>Does Bedrock support the 1-hour cache?</h3>
+<p>Yes, for Claude models: add <code>"ttl": "1h"</code> to the cache point. Amazon Ergo's cache lasts 30 minutes, and Nova supports only 5 minutes.</p>
+<h3>Is Claude prompt caching cheaper on Bedrock?</h3>
+<p>The multipliers are the same as on Anthropic's API: 1.25× for a 5-minute write, 2× for a 1-hour write, and a cache read at the model's cache rate. Base prices depend on the region and inference profile; our <a href="{{ base }}/">price table</a> compares routes for each model.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Cache point after the newest message on every request, or automatic caching on Claude 5.5?</li>
+<li>At least 512 tokens (Claude 5.x) or 1,024 (Ergo, Nova) before each cache point?</li>
+<li>Tools and system prompt unchanged between calls?</li>
+<li>One-hour cache for agents that wait longer than five minutes between steps?</li>
+<li>Logging <code>cacheReadInputTokens</code> and <code>cacheWriteInputTokens</code>?</li>
+</ul>
+<p>Want us to check your code for this? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. In <a href="{{ base }}/blog/open-source-llm-cost-audits/">five open-source AI apps we audited</a>, three never cached Claude on Bedrock.</p>
+<p class="small">Sources, checked 4 December 2026: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">AWS Bedrock prompt caching</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching</a>, <a href="https://qiita.com/moritalous/items/1b6a05842724fc1fff66">automatic caching test on Bedrock (Qiita, Sept 2026)</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html">Amazon Ergo 1.0 model card</a>, <a href="https://aws.amazon.com/bedrock/pricing/">Amazon Bedrock pricing</a>, <a href="https://www.requesty.ai/models/bedrock/ergo-1.0">Requesty: Ergo 1.0 on Bedrock</a> (list prices by endpoint), <a href="https://github.com/laravel/ai/issues/1277">laravel/ai#1277</a>, <a href="https://github.com/pydantic/pydantic-ai/issues/15895">pydantic-ai#15895</a>.</p>
+</div></section>
+</article>
+{% endblock %}

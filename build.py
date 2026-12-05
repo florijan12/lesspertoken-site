@@ -641,6 +641,19 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: Bedrock prompt caching ----
+    brurl = domain + "/guides/bedrock-prompt-caching-not-working/"
+    brpage = {"title": "Bedrock Prompt Caching Not Working? How to Fix It",
+              "description": "Why Claude on Amazon Bedrock isn't caching: cachePoint vs cache_control, uncached history, minimums, TTL and cross-region misses. Plus Ergo and Nova.",
+              "og_title": "Bedrock prompt caching not working? How to fix it", "url": brurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Bedrock prompt caching not working? How to fix it for Claude, Ergo and Nova",
+                                 "url": brurl, "datePublished": "2026-12-04", "dateModified": "2026-12-04",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "bedrock-prompt-caching-not-working").mkdir(parents=True)
+    (out / "guides" / "bedrock-prompt-caching-not-working" / "index.html").write_text(
+        env.get_template("guide-bedrock-caching.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=brpage, posts=POSTS))
+
     # ---- guide: GPT-6.2 prompt caching (instructions field) ----
     gpurl = domain + "/guides/gpt-6-2-prompt-caching-not-working/"
     gppage = {"title": "GPT-6.2 Prompt Caching Not Working? Move Your Instructions",
@@ -692,6 +705,8 @@ def main():
     guides = [
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
+        {"url": base + "/guides/bedrock-prompt-caching-not-working/", "title": "Bedrock prompt caching not working? How to fix it",
+         "blurb": "cachePoint vs cache_control, the uncached-history bug, minimums and TTLs for Claude, Ergo and Nova on Bedrock."},
         {"url": base + "/guides/gpt-6-2-prompt-caching-not-working/", "title": "GPT-6.2 prompt caching not working? Move your instructions",
          "blurb": "Why GPT-6.2 bills the Responses instructions field at full price every call, and the one-line fix."},
         {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
@@ -757,7 +772,7 @@ def main():
         ]
         aourl = domain + "/alternatives/openrouter/"
         aopage = {"title": f"OpenRouter Alternatives: {len(gws)} Gateways Compared (2026)",
-                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, with prices updated daily.",
+                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
@@ -793,7 +808,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")

@@ -89,7 +89,7 @@ print(response.usage.prompt_tokens_details.cached_tokens)</code></pre></div>
     messages=messages,
 )
 print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
-<p>With InvokeModel and the Anthropic request format, put <code>"cache_control": {"type": "ephemeral"}</code> on a content block, as on the Anthropic API. Use explicit markers on Bedrock: AWS lists automatic caching for newer Claude models, but Anthropic's docs say a top-level <code>cache_control</code> returns an error there, so don't rely on it.</p>
+<p>With InvokeModel and the Anthropic request format, put <code>"cache_control": {"type": "ephemeral"}</code> on a content block, as on the Anthropic API. AWS also documents automatic caching for newer Claude models through Converse, with a top-level <code>cache_control</code> in <code>additionalModelRequestFields</code>; Anthropic's docs still say that field returns an error on <code>bedrock-runtime</code>, so fall back to explicit markers if it does. The <a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock caching guide</a> covers this, the uncached-history bug and Ergo and Nova in detail.</p>
 </div></section>
 
 <section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">
