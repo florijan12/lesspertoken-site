@@ -783,8 +783,6 @@ def main():
         aipage = {"title": "Cheaper AI API Alternatives: Real Prices, Updated Twice Daily",
                   "description": f"Same {alt['cols'][0]['name']} workload, {sg_claude}% cheaper than OpenRouter. Compare OpenRouter and Claude API alternatives on real prices, updated twice a day.",
                   "og_title": "Cheaper alternatives to AI APIs and tools", "url": aiurl,
-                  # Thin hub with one comparison so far: index it once there are 3+.
-                  "robots": "noindex,follow",
                   "jsonld": jsonld([{"@type": "CollectionPage", "name": "Alternatives to AI APIs and tools", "url": aiurl,
                                      "publisher": {"@id": domain + "/#org"}}])}
         (out / "alternatives" / "index.html").write_text(env.get_template("alternatives.html").render(
@@ -809,7 +807,7 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl]
-            + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
