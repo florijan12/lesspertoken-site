@@ -240,6 +240,7 @@ footer a:hover{color:var(--ink)}
 .steps li{margin:0 0 12px;color:var(--text-secondary);line-height:1.6}
 .steps li b{color:var(--ink)}
 </style>
+{% if site.cf_analytics_token %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_analytics_token }}"}'></script>{% endif %}
 </head>
 <body>
 <div class="disc"><div class="wrap">We earn a reward if you sign up to SayGM through our links. Your price is the same.</div></div>
