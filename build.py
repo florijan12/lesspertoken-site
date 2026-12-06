@@ -780,15 +780,15 @@ def main():
         (out / "alternatives" / "openrouter" / "index.html").write_text(env.get_template("alt-openrouter.html").render(
             **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins))
         aiurl = domain + "/alternatives/"
-        aipage = {"title": "Cheaper Alternatives to AI APIs and Tools, Compared",
-                  "description": "Side-by-side comparisons of AI APIs and developer tools: what each alternative does better and what the same workload costs, from each provider's own pages.",
+        aipage = {"title": "Cheaper AI API Alternatives: Real Prices, Updated Twice Daily",
+                  "description": f"Same {alt['cols'][0]['name']} workload, {sg_claude}% cheaper than OpenRouter. Compare OpenRouter and Claude API alternatives on real prices, updated twice a day.",
                   "og_title": "Cheaper alternatives to AI APIs and tools", "url": aiurl,
                   # Thin hub with one comparison so far: index it once there are 3+.
                   "robots": "noindex,follow",
                   "jsonld": jsonld([{"@type": "CollectionPage", "name": "Alternatives to AI APIs and tools", "url": aiurl,
                                      "publisher": {"@id": domain + "/#org"}}])}
         (out / "alternatives" / "index.html").write_text(env.get_template("alternatives.html").render(
-            **{**common, "site": tagged("alt"), "calc": False}, page=aipage, alt=alt, n_or=len(gws)))
+            **{**common, "site": tagged("alt"), "calc": False}, page=aipage, alt=alt, n_or=len(gws), save_pct=sg_claude, save_model=alt["cols"][0]["name"]))
 
     # ---- /go/ links: one tiny page per button, so analytics counts clicks per placement ----
     spots = ["hero", "switch", "calc", "footer", "toc"]
