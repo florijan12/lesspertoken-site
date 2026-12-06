@@ -59,6 +59,12 @@
 <li><a href="{{ base }}/blog/token-saving-basics/">6 ways to cut your LLM API bill</a>: caching, routing, shorter outputs and batching, with worked examples.</li>
 {% if m.maker == "OpenAI" %}<li><a href="{{ base }}/blog/gpt-researcher-cost-audit/">We audited GPT Researcher's LLM calls</a>: a real agent on GPT Sol, and the five leaks we found.</li>
 {% endif %}<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a>: point Claude at your code and get each fix's monthly saving.</li>
+<li><a href="{{ base }}/alternatives/openrouter/">All gateways compared</a>: price, privacy and model coverage for the models developers actually buy, updated twice a day.</li>
+{% if m.maker == "Anthropic" %}<li><a href="{{ base }}/cheapest-claude-api/">Every Claude route compared</a>: Anthropic, SayGM, Bedrock, Vertex AI, Azure and OpenRouter, cheapest first, checked twice a day.</li>
+<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a>: the usual causes and the fix for each route.</li>
+{% elif m.maker == "OpenAI" %}<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/">GPT-6.2 prompt caching</a>: the Responses API <code>instructions</code> field bills at full price on every call — how to check and fix it.</li>
+{% elif m.maker == "Google" %}<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini context caching not working?</a>: the usual causes and fixes.</li>
+{% endif %}
 </ul>
 </div></section>
 
