@@ -1,0 +1,124 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#which">Which 429</a><a href="#cap">Spend cap</a><a href="#rate">Rate limit</a><a href="#faq">FAQ</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude API 429 error: rate limit or spend cap? How to tell and fix it</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 6 December 2026. Checked against Anthropic's docs on 6 December 2026.</p>
+<p class="lede">A 429 from the Claude API can mean two very different things. Either you sent too much too fast and a retry will work, or your organization hit its monthly spend cap and every retry will fail until the 1st of next month. The error type is <code>rate_limit_error</code> in both cases, so you have to look one level deeper to tell them apart.</p>
+<p class="series">Also getting a bigger bill than expected? See <a href="{{ base }}/guides/why-is-my-claude-api-bill-so-high/">why your Claude API bill is so high</a>.</p>
+</div></section>
+
+<section class="band tight" id="which" data-toc="1. Which 429"><div class="wrap">
+<h2>1. Which 429 is it?</h2>
+<p>Read the response body and headers, then match them against this table.</p>
+<div class="scroll"><table>
+<thead><tr><th>What you see</th><th>What it is</th><th>Will a retry work?</th></tr></thead>
+<tbody>
+<tr><td><code>retry-after</code> header present</td><td>A rate limit (requests, input tokens or output tokens per minute)</td><td>Yes, after that many seconds</td></tr>
+<tr><td><code>error.details.error_code</code> is <code>enforced_spend_limit_reached</code>, no <code>retry-after</code></td><td>Your tier's monthly spend cap</td><td>No, not until 00:00 UTC on the 1st of next month</td></tr>
+<tr><td>A 429 right after usage jumped sharply, while you're under your limits</td><td>A ramp limit, which caps how fast usage on a model can grow</td><td>Yes, once usage growth slows (Anthropic documents ramp limits separately)</td></tr>
+<tr><td>HTTP <strong>400</strong> starting "You have reached your specified API usage limits"</td><td>A spend limit <em>you</em> set below the tier cap</td><td>No, raise or remove your limit</td></tr>
+</tbody></table></div>
+<p>The spend-cap response looks like this:</p>
+<div class="ex"><pre><code>{
+  "type": "error",
+  "error": {
+    "type": "rate_limit_error",
+    "message": "You have reached your API usage limits: ...",
+    "details": { "error_code": "enforced_spend_limit_reached" }
+  },
+  "request_id": "req_..."
+}</code></pre></div>
+<p>The SDKs retry 429s automatically. That helps for rate limits and does nothing for a spend cap, because the cap response has no <code>retry-after</code> and keeps failing until access resumes.</p>
+</div></section>
+
+<section class="band tight" id="cap" data-toc="2. Spend cap"><div class="wrap">
+<h2>2. If it's the spend cap</h2>
+<p>Every usage tier has a monthly cap on what your organization can spend on the API. Once you reach it, usage pauses until 00:00 UTC on the first day of the next month.</p>
+<div class="scroll"><table>
+<thead><tr><th>Usage tier</th><th>Monthly spend cap</th></tr></thead>
+<tbody>
+<tr><td>Start</td><td>$500</td></tr>
+<tr><td>Build</td><td>$1,000</td></tr>
+<tr><td>Scale</td><td>$200,000</td></tr>
+<tr><td>Custom</td><td>No cap; arranged with Anthropic</td></tr>
+</tbody></table></div>
+<p>You have three options:</p>
+<ul>
+<li><strong>Ask for a higher tier or limit.</strong> Moving to a higher tier restores access. Anthropic's rate-limits page explains how to request it.</li>
+<li><strong>Cut what you spend.</strong> If a $500 cap was reached in a few days, something is wasteful. The usual causes are in <a href="{{ base }}/guides/why-is-my-claude-api-bill-so-high/">why your Claude API bill is so high</a>.</li>
+<li><strong>Buy Claude through another route</strong> as a backup. A gateway or cloud provider has its own billing and limits. <a href="{{ base }}/cheapest-claude-api/">Compare where Claude is cheapest</a>.</li>
+</ul>
+<p>To stop a runaway job before it reaches the tier cap, set your own lower limit in the Claude Console under Spend limits. When you reach your own limit, requests fail with a 400 (not a 429), so a handler that only watches for 429s will miss it.</p>
+</div></section>
+
+<section class="band tight" id="rate" data-toc="3. Rate limit"><div class="wrap">
+<h2>3. If it's a rate limit</h2>
+<p>Three limits apply to each model, and any one of them can trigger the 429: requests per minute (RPM), input tokens per minute (ITPM) and output tokens per minute (OTPM). The error message says which one you exceeded. These are the Start tier limits for the 5.x models:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>RPM</th><th>ITPM</th><th>OTPM</th></tr></thead>
+<tbody>
+<tr><td>Claude Fable 5.2</td><td>4,000</td><td>500,000</td><td>100,000</td></tr>
+<tr><td>Claude Opus 5.5</td><td>4,000</td><td>2,000,000</td><td>400,000</td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>4,000</td><td>2,000,000</td><td>400,000</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>4,000</td><td>2,000,000</td><td>400,000</td></tr>
+</tbody></table></div>
+<p class="small">Build and Scale tiers are higher, for example 5,000,000 and 10,000,000 ITPM on Sonnet 5.5. New organizations can start in an Evaluation tier below these numbers, and limits apply to the organization, not to each key.</p>
+<h3>Burst limits</h3>
+<p>Anthropic uses a token bucket: capacity refills continuously instead of resetting each minute. A limit of 60 RPM can be enforced as one request per second, so a burst of 20 parallel requests can fail even if your minute total is far below the limit. Spread requests out or queue them.</p>
+<h3>Fixes, in order</h3>
+<ol>
+<li><strong>Honor <code>retry-after</code>.</strong> Wait that many seconds, then retry, with exponential backoff and jitter if it fails again.</li>
+<li><strong>Turn on prompt caching.</strong> Cache reads don't count toward ITPM. With a 2,000,000 ITPM limit and an 80% cache hit rate, Anthropic's docs say you can process about 10,000,000 input tokens per minute. If caching shows zero reads, see <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working</a>.</li>
+<li><strong>Don't worry about <code>max_tokens</code>.</strong> OTPM counts the tokens actually generated, not the <code>max_tokens</code> you set, so a high value costs you no limit headroom.</li>
+<li><strong>Move easy work to a smaller model.</strong> Each model has its own limits, so routing simple calls to Haiku 5.5 frees capacity on Sonnet or Opus.</li>
+<li><strong>Ask for higher limits</strong> from the Rate limits page in the Claude Console once the above is done.</li>
+</ol>
+<h3>Handling both in code</h3>
+<div class="ex"><pre><code>import anthropic
+
+client = anthropic.Anthropic(max_retries=4)   # retries rate limits with backoff
+
+try:
+    msg = client.messages.create(
+        model="claude-sonnet-5-5",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+except anthropic.RateLimitError as e:
+    code = (e.body or {}).get("error", {}).get("details", {}).get("error_code")
+    if code == "enforced_spend_limit_reached":
+        # Monthly cap reached: retrying is pointless. Alert a human or switch route.
+        raise
+    # Still limited after retries: slow down or queue the work.
+    print(e.response.headers.get("retry-after"))
+    raise</code></pre></div>
+<p class="small">The SDK also has a dedicated class per error code; see Anthropic's <a href="https://platform.claude.com/docs/en/api/handle-errors">handle-errors docs</a> for the names in your language.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why do I get a 429 when I'm nowhere near my rate limit?</h3>
+<p>Two common reasons. Limits are enforced over short intervals, so a burst of parallel requests can exceed a per-second share of your per-minute limit. And a sharp jump in usage on a model can hit a ramp limit even while you are under your normal limits.</p>
+<h3>How do I tell a spend cap from a rate limit in code?</h3>
+<p>Check <code>error.details.error_code</code> for <code>enforced_spend_limit_reached</code>, and look for a missing <code>retry-after</code> header. A rate limit normally has the header.</p>
+<h3>Does prompt caching raise my rate limit?</h3>
+<p>In effect, yes. Cache reads don't count toward input tokens per minute, so a high cache hit rate lets you process several times more input within the same limit.</p>
+<h3>When does the spend cap reset?</h3>
+<p>At 00:00 UTC on the first day of the next month, unless you move to a higher tier sooner.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Is there a <code>retry-after</code> header, or an <code>enforced_spend_limit_reached</code> code?</li>
+<li>Does your code treat those two cases differently?</li>
+<li>Are cache reads above 0, so ITPM isn't wasted on repeated prompts?</li>
+<li>Do you have your own spend limit set below the tier cap?</li>
+</ul>
+<p>Want someone to check your code for wasteful calls? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself.</p>
+<p class="small">Sources, checked 6 December 2026: <a href="https://platform.claude.com/docs/en/api/errors">Claude API errors</a> and <a href="https://platform.claude.com/docs/en/api/rate-limits">Claude API rate limits</a>.</p>
+</div></section>
+</article>
+{% endblock %}

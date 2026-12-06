@@ -1,0 +1,88 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#where">Where tokens go</a><a href="#causes">Causes</a><a href="#example">Worked example</a><a href="#faq">FAQ</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Why is my Claude API bill so high? Six causes and how to fix each</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 6 December 2026. Prices checked {{ checked_human }}.</p>
+<p class="lede">Claude bills every token you send and every token it writes back, and output tokens cost five times as much as input. A bill that looks too high is almost always one of six things: a resent history, no prompt caching, the wrong model, long outputs, a loop that retries, or a long-prompt price tier. Here is how to find yours, and what each fix is worth.</p>
+<p class="series">Hitting 429 errors instead? See <a href="{{ base }}/guides/claude-api-429-rate-limit-or-spend-cap/">rate limit or spend cap</a>.</p>
+</div></section>
+
+<section class="band tight" id="where" data-toc="1. Where tokens go"><div class="wrap">
+<h2>1. See where the tokens go</h2>
+<p>Log the <code>usage</code> block of every response for a day. You need four numbers per call:</p>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>What it counts</th></tr></thead>
+<tbody>
+<tr><td><code>input_tokens</code></td><td>Input after the last cache marker, billed at the full input price</td></tr>
+<tr><td><code>cache_creation_input_tokens</code></td><td>Input written to the cache, billed at 1.25 times the input price (five-minute cache)</td></tr>
+<tr><td><code>cache_read_input_tokens</code></td><td>Input read from the cache, billed at a fraction of the input price</td></tr>
+<tr><td><code>output_tokens</code></td><td>What Claude wrote, including thinking, billed at the output price</td></tr>
+</tbody></table></div>
+<p>Multiply each by its price and see which line dominates. In most agent and chat apps it's input, because the same prompt is sent again on every call.</p>
+</div></section>
+
+<section class="band tight" id="causes" data-toc="2. Causes"><div class="wrap">
+<h2>2. The six usual causes</h2>
+<h3>You resend the whole history every call</h3>
+<p>Claude has no memory between requests. A chat that sends all previous messages each time pays for the old messages again on every turn, so total cost grows with the square of the conversation length. Trim or summarize old turns, and cache the stable part.</p>
+<h3>Nothing is cached</h3>
+<p>Claude only caches when the request asks for it. A cache read costs a tenth of the normal input price on most Claude models, a twentieth on Opus 5.5 and Sonnet 5.5, and a fortieth on Fable 5.2. If <code>cache_read_input_tokens</code> stays at 0, you're paying full price for repeated text. <a href="{{ base }}/guides/claude-prompt-caching-not-working/">How to fix Claude prompt caching</a>.</p>
+<h3>The model is bigger than the job needs</h3>
+<p>List prices per million tokens differ by a factor of eighty between the smallest and largest 5.x model:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>Input</th><th>Output</th></tr></thead>
+<tbody>
+{% for slug in ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"] %}<tr><td><a href="{{ base }}/models/{{ slug }}/">{{ bs[slug].name }}</a></td><td>{{ bs[slug].f.list_in }}</td><td>{{ bs[slug].f.list_out }}</td></tr>
+{% endfor %}</tbody></table></div>
+<p>Classification, extraction, routing and short summaries rarely need Opus or Fable. Send those to Haiku and keep the big model for the hard step.</p>
+<h3>Outputs are longer than they need to be</h3>
+<p>Output costs five times input on every model above. Ask for a format and a length ("answer in under 100 words", "return JSON only"), and set <code>max_tokens</code> to what you actually need. Thinking tokens count as output too, so use the lowest effort that gives good answers.</p>
+<h3>A loop or retry is calling Claude again</h3>
+<p>Agent loops that re-read a growing context, retries on errors, and background jobs that nobody turned off all add calls you didn't plan. Count calls per task and put a hard step limit on every loop.</p>
+<h3>Long prompts cost more per token</h3>
+<p>Claude Haiku 5.5 is priced at $0.10 input and $0.50 output for prompts up to 100,000 tokens, and $0.50 and $2.50 above that, five times higher. If a handful of oversized requests show up in your logs, getting them below the threshold can matter more than anything else on this list.</p>
+</div></section>
+
+<section class="band tight" id="example" data-toc="3. Worked example"><div class="wrap">
+<h2>3. A worked example</h2>
+<p>An app makes {{ bill.n }} Claude calls a month. Each sends {{ bill.inp }} input tokens, of which {{ bill.prefix }} are the same system prompt and documents every time, and gets {{ bill.out }} tokens back. At Claude Sonnet 5.5 list prices ({{ bs['claude-sonnet-5-5'].f.list_in }} input, {{ bs['claude-sonnet-5-5'].f.list_out }} output per million tokens):</p>
+<div class="scroll"><table>
+<thead><tr><th>Setup</th><th>Monthly cost</th></tr></thead>
+<tbody>
+<tr><td>Sonnet 5.5, no caching</td><td>{{ bill.sonnet_plain }}</td></tr>
+<tr><td>Sonnet 5.5, shared prompt cached ({{ bill.miss }} of calls write it)</td><td><strong>{{ bill.sonnet_cached }}</strong></td></tr>
+<tr><td>Haiku 5.5, no caching</td><td>{{ bill.haiku_plain }}</td></tr>
+<tr><td>Opus 5.5, no caching</td><td>{{ bill.opus_plain }}</td></tr>
+</tbody></table></div>
+<p>Caching alone cuts the Sonnet bill by {{ bill.cache_pct }}. Switching to Haiku is cheaper still, but only if Haiku does the job well enough, so test quality before you move. The numbers use each model's standard list price; a gateway or the cloud you buy through can change them. See <a href="{{ base }}/cheapest-claude-api/">the cheapest way to buy the Claude API</a>.</p>
+<p class="small">The calculation assumes a five-minute cache, a write price of 1.25 times input, and the cache-read price from each model's list price.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why is output so expensive?</h3>
+<p>Every Claude model charges five times as much for output as for input. A short answer to a long prompt is cheap; a long answer is not. Cap output length before you optimise anything else.</p>
+<h3>Does thinking cost extra?</h3>
+<p>Thinking tokens are billed as output tokens. A higher effort setting can multiply output on hard prompts, so use the lowest effort that gives answers you accept.</p>
+<h3>How much does prompt caching save?</h3>
+<p>A cache read is a tenth of the input price on most models, a twentieth on Opus 5.5 and Sonnet 5.5. Writing the cache costs 1.25 times the input price, so a prompt is cheaper cached as soon as it is sent twice within five minutes.</p>
+<h3>Is the Anthropic API the cheapest way to buy Claude?</h3>
+<p>Not always. Gateways and cloud providers sell the same models at different effective prices. <a href="{{ base }}/cheapest-claude-api/">We check them daily</a>.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Logging all four <code>usage</code> fields, not just total tokens?</li>
+<li>Cache reads above 0 on repeated prompts?</li>
+<li>Cheapest model that passes your quality check on each task?</li>
+<li>Output length and thinking effort capped?</li>
+<li>A step limit on every agent loop?</li>
+</ul>
+<p>Want us to find the leaks for you? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a>. Then see <a href="{{ base }}/blog/token-saving-basics/">six token-saving techniques</a> and <a href="{{ base }}/alternatives/openrouter/">how gateways compare on price</a>.</p>
+<p class="small">Sources, checked 6 December 2026: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing</a> and <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">prompt caching docs</a>.</p>
+</div></section>
+</article>
+{% endblock %}

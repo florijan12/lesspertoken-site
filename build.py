@@ -667,6 +667,66 @@ def main():
         env.get_template("guide-gpt-caching.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=gppage, posts=POSTS))
 
+    # ---- guide: Claude API 429 (rate limit or spend cap) ----
+    c429url = domain + "/guides/claude-api-429-rate-limit-or-spend-cap/"
+    c429page = {"title": "Claude API 429 Error: Rate Limit or Spend Cap? How to Fix It",
+                "description": "A Claude API 429 can be a rate limit or your monthly spend cap. How to tell them apart from the error body, which one a retry fixes, and the fix for each.",
+                "og_title": "Claude API 429: rate limit or spend cap?", "url": c429url,
+                "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude API 429 error: rate limit or spend cap? How to tell and fix it",
+                                   "url": c429url, "datePublished": "2026-12-06", "dateModified": "2026-12-06",
+                                   "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "claude-api-429-rate-limit-or-spend-cap").mkdir(parents=True)
+    (out / "guides" / "claude-api-429-rate-limit-or-spend-cap" / "index.html").write_text(
+        env.get_template("guide-claude-429.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=c429page))
+
+    # ---- guide: why is my Claude API bill so high (worked example from live list prices) ----
+    cburl = domain + "/guides/why-is-my-claude-api-bill-so-high/"
+    def bill_cost(p, calls, fresh_m, prefix_m, out_m, cached, miss=0.05):
+        # per-call tokens in millions; cached: shared prefix read from cache, `miss` share of calls rewrite it
+        i = (fresh_m + prefix_m) * calls
+        if not cached:
+            return i * p["in"] + out_m * calls * p["out"]
+        reads = prefix_m * calls * (1 - miss)
+        writes = prefix_m * calls * miss
+        return (fresh_m * calls * p["in"] + reads * p["cache"] + writes * p["in"] * 1.25 + out_m * calls * p["out"])
+    sn, hk, op = by_slug["claude-sonnet-5-5"]["list"], by_slug["claude-haiku-5-5"]["list"], by_slug["claude-opus-5-5"]["list"]
+    n_calls, fresh_m, prefix_m, out_m = 10000, 0.002, 0.028, 0.0005
+    sp = bill_cost(sn, n_calls, fresh_m, prefix_m, out_m, False)
+    sc = bill_cost(sn, n_calls, fresh_m, prefix_m, out_m, True)
+    bill = {"n": f"{n_calls:,}", "inp": "30,000", "prefix": "28,000", "out": "500", "miss": "5%",
+            "sonnet_plain": money(sp), "sonnet_cached": money(sc),
+            "haiku_plain": money(bill_cost(hk, n_calls, fresh_m, prefix_m, out_m, False)),
+            "opus_plain": money(bill_cost(op, n_calls, fresh_m, prefix_m, out_m, False)),
+            "cache_pct": f"{round((1 - sc / sp) * 100)}%"}
+    cbpage = {"title": "Why Is My Claude API Bill So High? 6 Causes and Fixes",
+              "description": "Find out why your Claude API bill is high: resent history, no prompt caching, an oversized model, long outputs, retry loops. Fixes and a worked cost example.",
+              "og_title": "Why is my Claude API bill so high?", "url": cburl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Why is my Claude API bill so high? Six causes and how to fix each",
+                                 "url": cburl, "datePublished": "2026-12-06", "dateModified": data["checked"],
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "why-is-my-claude-api-bill-so-high").mkdir(parents=True)
+    (out / "guides" / "why-is-my-claude-api-bill-so-high" / "index.html").write_text(
+        env.get_template("guide-claude-bill.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=cbpage, bs=by_slug, bill=bill))
+
+    # ---- guide: OpenRouter fees explained ----
+    orurl = domain + "/guides/openrouter-fees-explained/"
+    tops = []
+    for amt in (5, 10, 20, 50, 100, 500):
+        fee_usd = max(amt * fee, 0.80)
+        tops.append({"amount": f"{amt:,}", "fee": f"{fee_usd:.2f}", "rate": f"{fee_usd / amt * 100:.1f}".rstrip("0").rstrip(".")})
+    orpage = {"title": "OpenRouter Fees Explained: 5.5%, $0.80 Minimum, BYOK",
+              "description": "What OpenRouter charges: 5.5% on credit purchases with a $0.80 minimum, 5% for crypto, 8% on Business, and BYOK. Real examples and how to pay less.",
+              "og_title": "OpenRouter fees explained", "url": orurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "OpenRouter fees explained: 5.5%, the $0.80 minimum and what BYOK changes",
+                                 "url": orurl, "datePublished": "2026-12-06", "dateModified": "2026-12-06",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+    (out / "guides" / "openrouter-fees-explained").mkdir(parents=True)
+    (out / "guides" / "openrouter-fees-explained" / "index.html").write_text(
+        env.get_template("guide-openrouter-fees.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=orpage, tops=tops, sonnet=by_slug["claude-sonnet-5-5"]))
+
     # ---- guide: prompt caching by model (minimums, prices, lifetimes) ----
     pcurl = domain + "/guides/prompt-caching-by-model/"
     pcpage = {"title": "Prompt Caching by Model: Minimum Tokens, Prices, TTL",
@@ -717,6 +777,12 @@ def main():
          "blurb": "Why Gemini 4 rejects explicit caches, why implicit cache hits stay at zero, and what to do instead."},
         {"url": base + "/guides/claude-code-using-too-many-tokens/", "title": "Claude Code using too many tokens? Check your subagents",
          "blurb": "Why installed agents cost tokens on every request, run on Opus by default, and how to fix both."},
+        {"url": base + "/guides/claude-api-429-rate-limit-or-spend-cap/", "title": "Claude API 429 error: rate limit or spend cap?",
+         "blurb": "How to tell the two apart from the response, which one a retry fixes, and what to do about each."},
+        {"url": base + "/guides/why-is-my-claude-api-bill-so-high/", "title": "Why is my Claude API bill so high?",
+         "blurb": "Six usual causes, from resent history to the wrong model, with a worked monthly cost example."},
+        {"url": base + "/guides/openrouter-fees-explained/", "title": "OpenRouter fees explained",
+         "blurb": "The 5.5% fee, the $0.80 minimum, crypto and Business rates, BYOK, and how to pay less."},
         {"url": base + "/cheapest-claude-api/", "title": "Cheapest Claude API provider, checked daily",
          "blurb": "Every way to buy Claude, from SayGM to AWS Bedrock, priced side by side."},
         {"url": base + "/alternatives/openrouter/", "title": "OpenRouter alternatives compared",
@@ -809,7 +875,7 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl]
-            + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
+            + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl])
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
