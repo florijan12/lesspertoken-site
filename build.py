@@ -810,8 +810,17 @@ def main():
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl]
             + ([domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl])
+    # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
+    # Static pages carry the date they last changed; bump it here when you edit one
+    # (CI checkouts are shallow, so git dates aren't available at build time).
+    lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
+               gurl: "2026-12-02", g4url: "2026-11-30", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gpurl: "2026-12-03", hurl: "2026-11-29",
+               domain + "/blog/": max(x["date"] for x in POSTS)}
+    lastmod.update({x["url"]: x["date"] for x in POSTS})
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, gpurl, hurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        "".join(f"  <url><loc>{u}</loc><lastmod>{data['checked']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+        "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
     md_pages = md.build_all(out, domain)  # Markdown copies for AI agents, served by worker.js
     for f in (ROOT / "static").iterdir():
