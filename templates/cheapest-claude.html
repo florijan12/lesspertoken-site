@@ -1,5 +1,5 @@
 {% extends "_base.html" %}
-{% block nav %}<a href="{{ base }}/">All models</a>{% for m in claude %}<a href="#{{ m.slug }}">{{ m.name|replace('Claude ', '') }}</a>{% endfor %}<a href="#notes">Before you switch</a>{% endblock %}
+{% block nav %}<a href="{{ base }}/">All models</a>{% for m in claude %}<a href="#{{ m.slug }}">{{ m.name|replace('Claude ', '') }}</a>{% endfor %}<a href="#notes">Before you switch</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <article class="post">
 <section class="band" id="top" data-toc="Cheapest Claude API"><div class="wrap">
