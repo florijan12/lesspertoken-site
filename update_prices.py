@@ -20,6 +20,8 @@ import argparse, datetime as dt, json, os, pathlib, re, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).parent
 DATA = ROOT / "data/models.json"
+HIST = ROOT / "data/price-history.json"
+MIX_IN, MIX_OUT = 10, 2  # millions of tokens: the 5:1 workload used across the site
 SAYGM_URL = "https://api.saygm.com/v1/models"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
 
@@ -292,6 +294,24 @@ def main():
         data["checked"] = today
         DATA.write_text(json.dumps(data, indent=2) + "\n")
         print(f"\nSaved {DATA.name}, checked = {data['checked']}")
+        # Price-index history: one snapshot per day of the basket's blended costs
+        # (10M input + 2M output tokens per model, the site's standard workload).
+        # Keyed by date, so the second run of a day simply refines the same entry.
+        try:
+            hist = json.loads(HIST.read_text()) if HIST.exists() else {}
+        except Exception:
+            hist = {}
+        fee = data.get("openrouter_card_fee") or 0.055
+        blend = lambda p: round(MIX_IN * (p.get("in") or 0) + MIX_OUT * (p.get("out") or 0), 4)
+        hist[today] = {
+            m["slug"]: {"list": blend(m["list"]),
+                        "or": round(blend(m["openrouter"]) * (1 + fee), 4),
+                        "sg": blend(m["saygm"])}
+            for m in data["models"]
+            if all(m.get(k) for k in ("list", "openrouter", "saygm"))
+        }
+        HIST.write_text(json.dumps(hist, indent=1, sort_keys=True) + "\n")
+        print(f"Recorded basket snapshot for {today} into {HIST.name}")
 
 
 if __name__ == "__main__":
