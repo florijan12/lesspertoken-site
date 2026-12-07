@@ -19,12 +19,13 @@
 <tbody>
 <tr><td>{% if m.or_estimate %}Reference list price{% else %}{{ m.maker }} list price{% endif %}</td><td class="n">{{ m.f.list_in }}</td><td class="n">{{ m.f.list_cache }}</td><td class="n">{{ m.f.list_out }}</td></tr>
 <tr><td>OpenRouter, incl. 5.5% fee{% if m.or_estimate %}†{% endif %}</td><td class="n">{{ m.f.or_in }}</td><td class="n">{{ m.f.or_cache }}</td><td class="n">{{ m.f.or_out }}</td></tr>
+{% if m.engy %}<tr><td><a href="{{ site.referral_urls.engy }}" rel="sponsored nofollow noopener">Engy</a></td><td class="n">{{ m.f.en_in }}</td><td class="n">{{ m.f.en_cache }}</td><td class="n">{{ m.f.en_out }}</td></tr>{% endif %}
 {% for c in m.cloud_rows %}<tr><td>{{ c.name }}{% if c.region != "global" %} ({{ c.region }}){% endif %}</td><td class="n">{{ c.in }}</td><td class="n">{{ c.cache }}</td><td class="n">{{ c.out }}</td></tr>
 {% endfor %}<tr class="you"><td>SayGM</td><td class="n">{{ m.f.sg_in }}</td><td class="n">{{ m.f.sg_cache }}</td><td class="n">{{ m.f.sg_out }}</td></tr>
 </tbody>
 </table>
 </div>
-<p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. “Not published” means the gateway lists no separate cache price.{% if m.cloud_rows %} Cloud prices are each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %}{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
+<p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. “Not published” means the gateway lists no separate cache price.{% if m.engy %} Engy applies its cached rate automatically — no cache marker is needed; its row is an affiliate link, and it earns us a reward if you sign up.{% endif %}{% if m.cloud_rows %} Cloud prices are each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %}{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
 </div></section>
 
 {% include "notes/" ~ m.slug ~ ".html" ignore missing with context %}
@@ -61,7 +62,8 @@
 {% endif %}<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a>: point Claude at your code and get each fix's monthly saving.</li>
 <li><a href="{{ base }}/alternatives/openrouter/">All gateways compared</a>: price, privacy and model coverage for the models developers actually buy, updated twice a day.</li>
 {% if m.maker == "Anthropic" %}<li><a href="{{ base }}/cheapest-claude-api/">Every Claude route compared</a>: Anthropic, SayGM, Bedrock, Vertex AI, Azure and OpenRouter, cheapest first, checked twice a day.</li>
-<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a>: the usual causes and the fix for each route.</li><li><a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens?</a>: subagents and other silent costs, and how to check them.</li>
+<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a>: the usual causes and the fix for each route.</li>
+<li><a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens?</a>: subagents and other silent costs, and how to check them.</li>
 {% elif m.maker == "OpenAI" %}<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/">GPT-6.2 prompt caching</a>: the Responses API <code>instructions</code> field bills at full price on every call — how to check and fix it.</li>
 {% elif m.maker == "Google" %}<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini context caching not working?</a>: the usual causes and fixes.</li>
 {% endif %}

@@ -45,6 +45,9 @@ def enrich(m, fee):
     m["f"] = {
         "list_in": money(l["in"]), "list_out": money(l["out"]), "list_cache": money(l.get("cache")),
         "or_in": money(eff(o["in"])), "or_out": money(eff(o["out"])), "or_cache": money(eff(o.get("cache"))),
+        "en_in": money(en["in"]) if (en := m.get("engy")) and en.get("in") is not None else None,
+        "en_out": money(en["out"]) if en and en.get("out") is not None else None,
+        "en_cache": money(en.get("cache")) if en else None,
         "sg_in": money(s["in"]), "sg_out": money(s["out"]), "sg_cache": money(s.get("cache")),
     }
     # Big clouds: cheapest standard-tier price across AWS Bedrock, Google Vertex AI and Azure.
