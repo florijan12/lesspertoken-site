@@ -484,7 +484,14 @@
           "cache": 0.006
         }
       },
-      "hosts_checked": "2026-12-07"
+      "hosts_checked": "2026-12-07",
+      "engy_id": "deepseek-v4.1-flash-1017",
+      "engy": {
+        "in": 0.06,
+        "out": 0.24,
+        "cache": 0.006
+      },
+      "engy_checked": "2026-12-07"
     },
     {
       "slug": "deepseek-v4-1-flash",
@@ -535,7 +542,14 @@
           "cache": 0.006
         }
       },
-      "hosts_checked": "2026-12-07"
+      "hosts_checked": "2026-12-07",
+      "engy_id": "deepseek-v4.1-flash",
+      "engy": {
+        "in": 0.06,
+        "out": 0.24,
+        "cache": 0.006
+      },
+      "engy_checked": "2026-12-07"
     },
     {
       "slug": "qwen3-8-27b",
@@ -574,7 +588,14 @@
           "cache": 0.0375
         }
       },
-      "hosts_checked": "2026-12-07"
+      "hosts_checked": "2026-12-07",
+      "engy_id": "qwen3.8-27b",
+      "engy": {
+        "in": 0.045,
+        "out": 0.32,
+        "cache": 0.015
+      },
+      "engy_checked": "2026-12-07"
     },
     {
       "slug": "kimi-k3",
@@ -625,7 +646,14 @@
           "cache": 0.3
         }
       },
-      "hosts_checked": "2026-12-07"
+      "hosts_checked": "2026-12-07",
+      "engy_id": "kimi-k3",
+      "engy": {
+        "in": 0.4,
+        "out": 8.25,
+        "cache": 0.165
+      },
+      "engy_checked": "2026-12-07"
     },
     {
       "slug": "glm-5-3-flash",
@@ -669,7 +697,14 @@
           "cache": 0.03
         }
       },
-      "hosts_checked": "2026-12-02"
+      "hosts_checked": "2026-12-02",
+      "engy_id": "glm-5.3-flash",
+      "engy": {
+        "in": 0.135,
+        "out": 0.45,
+        "cache": 0.027
+      },
+      "engy_checked": "2026-12-07"
     }
   ]
 }

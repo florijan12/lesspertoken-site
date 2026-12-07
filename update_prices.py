@@ -24,6 +24,7 @@ HIST = ROOT / "data/price-history.json"
 MIX_IN, MIX_OUT = 10, 2  # millions of tokens: the 5:1 workload used across the site
 SAYGM_URL = "https://api.saygm.com/v1/models"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
+ENGY_URL = "https://api.engy.ai/v1/models"
 
 IN_KEYS = ("prompt", "input", "input_price", "prompt_price", "input_per_million")
 OUT_KEYS = ("completion", "output", "output_price", "completion_price", "output_per_million")
@@ -167,6 +168,8 @@ def main():
     orr = items(get_json(OPENROUTER_URL))
     sg_by = {m.get("id"): m for m in sg}
     or_by = {m.get("id"): m for m in orr}
+    eng = items(get_json(ENGY_URL))
+    en_by = {m.get("id"): m for m in eng}
 
     if a.inspect:
         print(json.dumps(sg[0] if sg else {}, indent=2))
@@ -261,6 +264,16 @@ def main():
         else:
             problems.append(f"{m['name']}: OpenRouter ID '{m['openrouter_id']}' not found (run --list)")
             continue
+        # Engy is an optional third route: a model without an engy_id simply has no row,
+        # and a lookup that fails keeps the last known prices (shown with their date).
+        # It never blocks the SayGM/OpenRouter refresh above.
+        if m.get("engy_id"):
+            e = en_by.get(m["engy_id"])
+            if e:
+                apply(m, "engy", find_prices(e))
+            else:
+                warnings.append(f"{m['name']}: engy ID '{m['engy_id']}' not found; kept prices from {m.get('engy_checked', 'never')}")
+
         # Cloud prices are extra information: a failure here keeps the last known cloud prices
         # (shown with their own date) and never blocks the gateway prices above.
         try:
