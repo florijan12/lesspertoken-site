@@ -1,11 +1,11 @@
 {% extends "_base.html" %}
-{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#causes">Causes</a><a href="#fix">Fixes</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#causes">Causes</a><a href="#fix">Fixes</a><a href="#faq">FAQ</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
-<h1>Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 2 December 2026.</p>
-<p class="lede">OpenAI, DeepSeek and Gemini cache a repeated prompt on their own. Claude doesn't: it only caches when the request asks for it. So the most common reason Claude caching "isn't working" is that nothing ever turned it on. Here's how to check, the five usual causes, and the fix for each route.</p>
+<h1>Claude prompt caching not working? 5 causes and how to fix them</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 7 December 2026.</p>
+<p class="lede"><b>Short answer:</b> if <code>cache_read_input_tokens</code> stays at 0, the request almost certainly never asked for caching. OpenAI, DeepSeek and Gemini cache a repeated prompt on their own; Claude only caches when the request carries a <code>cache_control</code> marker (a <code>cachePoint</code> on Bedrock). The other usual causes are a prompt below the minimum, something changing before the marker, and a cache that expired because calls were more than five minutes apart. Here's how to check, each cause, and the fix for the Anthropic API, OpenRouter and Bedrock.</p>
 <p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it. For minimums and cache prices on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 
@@ -48,6 +48,8 @@
 <li><code>usage.cache_creation</code> splits writes into <code>ephemeral_5m_input_tokens</code> and <code>ephemeral_1h_input_tokens</code>, so you can check which one you're paying for.</li>
 <li>Five minutes and one hour are minimum lifetimes. Anthropic deletes entries soon after, so don't count on a cache lasting longer.</li>
 </ul>
+<h3 id="claude-code">Seeing "prompt cache has likely expired" in Claude Code?</h3>
+<p>That's the same expiry, shown before you send. Claude Code keeps the main conversation's cache for an hour on a subscription within plan usage, and for five minutes on an API key, a cloud provider or once you pass your plan limit. After a longer idle gap, the next message rewrites the whole conversation to cache. You can set <code>"promptCacheTtl": "1h"</code> to get the longer cache on an API key. Our guide <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">Claude Code "prompt cache has likely expired"</a> covers what that turn costs and when to send, <code>/compact</code> or <code>/clear</code> instead.</p>
 <h3>You're reading the wrong number</h3>
 <p>See the table above: a low <code>input_tokens</code> with a high cache-read count is caching working, not a bug.</p>
 </div></section>
@@ -98,6 +100,18 @@ print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
 <p>On Claude Sonnet 5.5 at list price that's {{ bs['claude-sonnet-5-5'].f.list_cache }} instead of {{ bs['claude-sonnet-5-5'].f.list_in }} per million input tokens. For an agent that resends a 30,000-token prompt on every step, that is most of the bill.</p>
 </div></section>
 
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why is cache_read_input_tokens 0 on Claude?</h3>
+<p>Usually nothing asked for caching (no <code>cache_control</code> or <code>cachePoint</code>), the prompt is below the model's minimum, something before the cache marker changes between calls, or the cache expired because calls were more than five minutes apart.</p>
+<h3>How long does Claude's prompt cache last?</h3>
+<p>Five minutes by default, reset on every cache hit. You can ask for one hour with <code>"ttl": "1h"</code> in <code>cache_control</code>; writing that cache costs 2 times the input price instead of 1.25 times.</p>
+<h3>What does "prompt cache expired" mean?</h3>
+<p>The cached prefix was deleted because no request used it within its lifetime. The next request writes it again at the cache-write price and reads nothing. There's no error: you see <code>cache_creation_input_tokens</code> above 0 and <code>cache_read_input_tokens</code> at 0.</p>
+<h3>Does Claude cache prompts automatically?</h3>
+<p>Not unless the request asks for it. Add a top-level <code>cache_control</code> on the Anthropic API or OpenRouter, or a <code>cachePoint</code> on Bedrock Converse. OpenAI, DeepSeek and Gemini cache repeated prompts on their own.</p>
+</div></section>
+
 <section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
 <h2>Checklist</h2>
 <ul>
@@ -107,7 +121,7 @@ print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
 <li>Calls less than five minutes apart, or a one-hour cache?</li>
 </ul>
 <p>Want someone to check your code for this and the other usual leaks? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And once caching works, <a href="{{ base }}/cheapest-claude-api/">compare where Claude is cheapest</a>.</p>
-<p class="small">Sources: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://openrouter.ai/docs/features/prompt-caching">OpenRouter prompt caching docs</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">AWS Bedrock prompt caching docs</a>, checked 29 November 2026; Anthropic cache lifetimes rechecked 2 December 2026.</p>
+<p class="small">Sources: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://openrouter.ai/docs/features/prompt-caching">OpenRouter prompt caching docs</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">AWS Bedrock prompt caching docs</a>, checked 29 November 2026; Anthropic cache lifetimes rechecked 2 December 2026; <a href="https://code.claude.com/docs/en/prompt-caching">Claude Code prompt caching docs</a> checked 7 December 2026.</p>
 </div></section>
 </article>
 {% endblock %}

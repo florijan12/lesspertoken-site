@@ -65,6 +65,18 @@
 </ul>
 </div></section>
 
+<section class="band tight" id="caching-guides" data-toc="Caching fixes"><div class="wrap">
+<h2>Is your prompt cache working? Fixes by model</h2>
+<p>A cache miss can cost ten times more than the price difference between providers. These guides show how to check your cache hits and fix the usual causes.</p>
+<ul class="audits">
+<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/"><b>Claude prompt caching not working? 5 causes and fixes</b></a><span>cache_read_input_tokens at 0 on the Anthropic API, OpenRouter or Bedrock.</span></li>
+<li><a href="{{ base }}/guides/claude-code-prompt-cache-expired/"><b>Claude Code "prompt cache has likely expired": what to do</b></a><span>What the next message costs, and when to send, /compact or /clear.</span></li>
+<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/"><b>Gemini 4 context caching not working? Explicit caching is gone</b></a><span>Why caches.create returns 400 and cachedContentTokenCount stays at 0.</span></li>
+<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/"><b>GPT-6.2 prompt caching not working? Move your instructions</b></a><span>The Responses instructions field is billed uncached on every call.</span></li>
+<li><a href="{{ base }}/guides/prompt-caching-by-model/"><b>Prompt caching by model: minimums, prices and lifetimes</b></a><span>Every model we track, in one table.</span></li>
+</ul>
+</div></section>
+
 {{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
 
 {{ mx.calculator(site, "What would you save?") }}

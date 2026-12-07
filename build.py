@@ -107,6 +107,38 @@ def stale_notes(models, checked):
 SITE_NODES = []  # Organization + WebSite, filled in main()
 
 
+CLAUDE_CACHE_FAQ = [
+    ("Why is cache_read_input_tokens 0 on Claude?",
+     "Usually nothing asked for caching (no cache_control or cachePoint), the prompt is below the model's minimum, something before the cache marker changes between calls, or the cache expired because calls were more than five minutes apart."),
+    ("How long does Claude's prompt cache last?",
+     "Five minutes by default, reset on every cache hit. You can ask for one hour with \"ttl\": \"1h\" in cache_control; writing that cache costs 2 times the input price instead of 1.25 times."),
+    ("What does \"prompt cache expired\" mean?",
+     "The cached prefix was deleted because no request used it within its lifetime. The next request writes it again at the cache-write price and reads nothing. There is no error; you see cache_creation_input_tokens above 0 and cache_read_input_tokens at 0."),
+    ("Does Claude cache prompts automatically?",
+     "Not unless the request asks for it. Add a top-level cache_control on the Anthropic API or OpenRouter, or a cachePoint on Bedrock Converse. OpenAI, DeepSeek and Gemini cache repeated prompts on their own."),
+]
+GEMINI_CACHE_FAQ = [
+    ("Does Gemini 4 support context caching?",
+     "Only implicit caching. Explicit caching (cachedContents, caches.create) isn't supported on Gemini 4 Argon and newer, including Neon, Carbon and Hydrogen. It still works on Gemini 3 and 2.5 models."),
+    ("Why is cachedContentTokenCount 0 on Gemini 4 Neon?",
+     "Usually the prompt is under 4,096 tokens, something at the start changes between calls, or the calls are too far apart. Implicit caching also isn't guaranteed."),
+    ("Why does caches.create return 400 on Gemini 4?",
+     "Gemini 4 models reject explicit caching with 400 INVALID_ARGUMENT. Remove the cache calls and rely on implicit caching, use the Batch API, or stay on Gemini 3.8 Flash for guaranteed caching."),
+    ("How much is the Gemini 4 cache discount?",
+     "Cache hits cost 5% of the normal input price: $0.15 instead of $3 per million tokens on Gemini 4 Neon."),
+]
+CC_EXPIRED_FAQ = [
+    ("What does \"the prompt cache has likely expired\" mean in Claude Code?",
+     "Your session was idle longer than the prompt cache lasts, so your next message will process the whole conversation again instead of reading it from cache. Nothing is lost; that one turn is just slower and costs more."),
+    ("How long does Claude Code's prompt cache last?",
+     "One hour for the main conversation on a Claude subscription within plan usage. Five minutes on an API key, a cloud provider, or after you pass your plan limit, unless you set promptCacheTtl to 1h."),
+    ("How do I make Claude Code's cache last an hour?",
+     "Set \"promptCacheTtl\": \"1h\" in settings.json or CLAUDE_CODE_PROMPT_CACHE_TTL=1h (Claude Code v2.1.242 or later). Writing the one-hour cache costs 2 times the input price instead of 1.25 times."),
+    ("Is it cheaper to /compact or just send after the cache expires?",
+     "After a break, /compact reads the history once at the normal input price, while sending rewrites it to cache at 1.25 or 2 times that price. Compact if you'll keep working; just send for a last question or two."),
+]
+
+
 def jsonld(graph):
     org_id = SITE_NODES[0]["@id"] if SITE_NODES else None
     if org_id:
@@ -608,12 +640,13 @@ def main():
 
     # ---- guide: Claude prompt caching not working ----
     gurl = domain + "/guides/claude-prompt-caching-not-working/"
-    gpage = {"title": "Claude Prompt Caching Not Working? How to Fix It",
-             "description": "Why cache_read_input_tokens stays at 0 for Claude on OpenRouter, Bedrock or the Anthropic API, and the exact fix for each, with code.",
+    gpage = {"title": "Claude Prompt Caching Not Working? 5 Causes and Fixes",
+             "description": "cache_read_input_tokens stuck at 0, or the prompt cache keeps expiring? Why Claude caching fails on the Anthropic API, OpenRouter and Bedrock, and the fix for each.",
              "og_title": "Claude prompt caching not working? How to fix it", "url": gurl,
              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API",
-                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-02",
-                                "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-07",
+                                "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                               faq_ld([{"q": q, "a": a} for q, a in CLAUDE_CACHE_FAQ])])}
     (out / "guides" / "claude-prompt-caching-not-working").mkdir(parents=True)
     (out / "guides" / "claude-prompt-caching-not-working" / "index.html").write_text(
         env.get_template("guide-claude-caching.html").render(
@@ -622,12 +655,13 @@ def main():
 
     # ---- guide: Gemini 4 context caching not working ----
     g4url = domain + "/guides/gemini-4-context-caching-not-working/"
-    g4page = {"title": "Gemini 4 Context Caching Not Working? How to Fix It",
-              "description": "Why cachedContentTokenCount stays at 0 on Gemini 4 Neon, Argon and Hydrogen, why caches.create returns 400, and how to get the 95% discount back.",
+    g4page = {"title": "Gemini 4 Context Caching Not Working? Explicit Caching Is Gone",
+              "description": "Gemini 4 doesn't support explicit caching: caches.create returns 400 and cachedContentTokenCount stays at 0. Why, and how to get the 95% cache discount back.",
               "og_title": "Gemini 4 context caching not working? How to fix it", "url": g4url,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Gemini 4 context caching not working? How to fix it on Neon, Argon and Hydrogen",
-                                 "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-11-30",
-                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
+                                 "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-12-07",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in GEMINI_CACHE_FAQ])])}
     (out / "guides" / "gemini-4-context-caching-not-working").mkdir(parents=True)
     (out / "guides" / "gemini-4-context-caching-not-working" / "index.html").write_text(
         env.get_template("guide-gemini-caching.html").render(
@@ -646,6 +680,21 @@ def main():
     (out / "guides" / "claude-code-using-too-many-tokens" / "index.html").write_text(
         env.get_template("guide-claude-code-subagents.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
+            bs={m["slug"]: m for m in models}))
+
+    # ---- guide: Claude Code "prompt cache has likely expired" ----
+    ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
+    cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": What to Do",
+              "description": "Why Claude Code says the prompt cache has likely expired and your next message will re-cache, what that turn costs, whether to send, /compact or /clear, and how to set a 1h cache.",
+              "og_title": "Claude Code: \"prompt cache has likely expired\" explained", "url": ceurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code \"prompt cache has likely expired\": what it means and what to do",
+                                 "url": ceurl, "datePublished": "2026-12-07", "dateModified": "2026-12-07",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in CC_EXPIRED_FAQ])])}
+    (out / "guides" / "claude-code-prompt-cache-expired").mkdir(parents=True)
+    (out / "guides" / "claude-code-prompt-cache-expired" / "index.html").write_text(
+        env.get_template("guide-claude-code-cache-expired.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=cepage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
     # ---- guide: Bedrock prompt caching ----
@@ -770,6 +819,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/claude-code-prompt-cache-expired/", "title": "Claude Code \"prompt cache has likely expired\": what to do",
+         "blurb": "What the notice means, what the next message costs, when to send, /compact or /clear, and how to get a one-hour cache."},
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
         {"url": base + "/guides/bedrock-prompt-caching-not-working/", "title": "Bedrock prompt caching not working? How to fix it",
@@ -879,18 +930,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl])
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-02", g4url: "2026-11-30", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
