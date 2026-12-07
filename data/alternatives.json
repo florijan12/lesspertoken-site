@@ -33,6 +33,15 @@
       "url": "https://openrouter.ai/pricing"
     },
     {
+      "name": "Engy",
+      "source": "engy",
+      "pricing": "Pay per token at a discount to each maker's published price; cached input billed at the cached rate automatically",
+      "catalog": "Open models only: Kimi, DeepSeek, Qwen, GLM and Engy's own Ergo. No Claude, GPT or Gemini",
+      "privacy": "Doesn't store prompts or outputs on any model; a zero-data-retention flag can be set per request",
+      "best": "Open models, especially with long repeated prompts: caching applies with no markers",
+      "url": "https://engy.ai/pricing"
+    },
+    {
       "name": "Amazon Bedrock",
       "cloud": "aws",
       "pricing": "Pay per token on your AWS bill; regional endpoints usually 10% more; batch at half price on many models",
