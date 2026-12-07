@@ -124,6 +124,8 @@ GEMINI_CACHE_FAQ = [
      "Usually the prompt is under 4,096 tokens, something at the start changes between calls, or the calls are too far apart. Implicit caching also isn't guaranteed."),
     ("Why does caches.create return 400 on Gemini 4?",
      "Gemini 4 models reject explicit caching with 400 INVALID_ARGUMENT. Remove the cache calls and rely on implicit caching, use the Batch API, or stay on Gemini 3.8 Flash for guaranteed caching."),
+    ("How long does the Gemini 4 implicit cache last?",
+     "Google publishes no fixed lifetime. Since 4 December 2026, prefixes evicted from memory can be kept on SSD for up to 12 hours at no extra fee, except on projects with an approved zero data retention exception."),
     ("How much is the Gemini 4 cache discount?",
      "Cache hits cost 5% of the normal input price: $0.15 instead of $3 per million tokens on Gemini 4 Neon."),
 ]

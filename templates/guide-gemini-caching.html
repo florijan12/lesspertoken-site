@@ -4,8 +4,8 @@
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>Gemini 4 context caching not working? Explicit caching is gone: how to fix it</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 7 December 2026.</p>
-<p class="lede"><b>Short answer:</b> Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support explicit context caching. <code>caches.create</code> returns a 400 error, and the only caching left is implicit, where Google decides what gets cached. It needs a shared prompt start of at least 4,096 tokens, identical on every call, sent again soon after. On Gemini 3.8 Flash and older you could upload a document once and pay the cached rate on every later call; on Gemini 4 you can't. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 7 December 2026 for Google's new 12-hour durable cache.</p>
+<p class="lede"><b>Short answer:</b> Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support explicit context caching. <code>caches.create</code> returns a 400 error, and the only caching left is implicit, where Google decides what gets cached. It needs a shared prompt start of at least 4,096 tokens, identical on every call, sent again later. Since 4 December 2026 those implicit caches can last up to 12 hours, so the main causes of misses are now short or changing prompts, not timing. On Gemini 3.8 Flash and older you could upload a document once and pay the cached rate on every later call; on Gemini 4 you can't. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
 <p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> To compare minimums and cache prices across all models, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 
@@ -49,7 +49,7 @@ for question in ["Summarise section 2.", "List the main risks."]:
 </ul>
 <p>Put everything that's the same on every call first, and the question, user and date last.</p>
 <h3>Requests are too far apart, or the turns are too small</h3>
-<p>Google's only guidance on timing is to send requests with the same prefix within a short time; implicit caches have no published lifetime. In practice it can be very short: users of Google's Antigravity CLI measured hit rates on Gemini 4 Neon and Carbon dropping sharply once more than about 25–30 seconds pass between calls (<a href="https://github.com/google-antigravity/antigravity-cli/issues/1665">2,031 calls logged</a>), and a Google forum report shows full misses on steps sent 37 seconds apart. Agent steps that think or run tools for longer than that often miss. Chats and agent loops have a second rule: Gemini 4 caches the full previous request only if the new request adds at least 2,050 tokens (model output, thinking and function results count). For smaller additions, the last 2,050 tokens of the previous request are processed again at the normal input price. Most agent steps pass that; short chat replies often don't. If your logs show the cache read stopping about 2,049 tokens short of the previous prompt, that matches this documented rule rather than a random miss.</p>
+<p>This changed on 4 December 2026. Until then, implicit caches lived only in memory and could vanish fast: users of Google's Antigravity CLI measured hit rates on Gemini 4 Neon and Carbon dropping sharply once more than about 25–30 seconds passed between calls (<a href="https://github.com/google-antigravity/antigravity-cli/issues/1665">2,031 calls logged</a>), and a Google forum report showed full misses on steps sent 37 seconds apart. Now, when a prefix is evicted from memory, Gemini 4 models can move it to encrypted SSD storage for up to 12 hours, at no storage fee. That should fix most timing misses, but it's still best effort: Google promises no retention window, and projects with an approved zero data retention (ZDR) exception stay on in-memory caching only. If your hit rate was poor in November, measure it again before changing anything. Chats and agent loops have a second rule: Gemini 4 caches the full previous request only if the new request adds at least 2,050 tokens (model output, thinking and function results count). For smaller additions, the last 2,050 tokens of the previous request are processed again at the normal input price. Most agent steps pass that; short chat replies often don't. If your logs show the cache read stopping about 2,049 tokens short of the previous prompt, that matches this documented rule rather than a random miss.</p>
 <h3>You're reading the wrong field</h3>
 <p><code>usage.total_cached_tokens</code> belongs to the Interactions API. If you call <code>generateContent</code>, read <code>cachedContentTokenCount</code>, or you'll see 0 even when the cache works.</p>
 </div></section>
@@ -60,7 +60,7 @@ for question in ["Summarise section 2.", "List the main risks."]:
 <ul>
 <li>Put the large, identical content (documents, tool definitions, instructions) first, and keep it byte-identical between calls.</li>
 <li>Make sure that shared part is well over 4,096 tokens.</li>
-<li>Send related calls back to back rather than spread over hours.</li>
+<li>Send related calls within a few hours, not days. The 12-hour durable cache covers most gaps, but nothing is guaranteed.</li>
 <li>Log <code>cachedContentTokenCount</code> on every call, so you see a drop the day it happens.</li>
 </ul>
 <p>Even set up right, implicit caching is best effort. One team on Google's forum saw only about 4% of input tokens cached on a document pipeline (0.9M of 22.6M), and cost per call went from $0.23 on Gemini 3.8 Flash to $0.88 on Hydrogen.</p>
@@ -86,6 +86,8 @@ for question in ["Summarise section 2.", "List the main risks."]:
 <p>Only implicit caching. Explicit caching (<code>cachedContents</code>, <code>caches.create</code>) isn't supported on Gemini 4 Argon and newer, including Neon, Carbon and Hydrogen. It still works on Gemini 3 and 2.5 models.</p>
 <h3>Why is cachedContentTokenCount 0 on Gemini 4 Neon?</h3>
 <p>Usually the prompt is under 4,096 tokens, something at the start changes between calls, or the calls are too far apart. Implicit caching also isn't guaranteed, so some misses happen even when everything is set up right.</p>
+<h3>How long does the Gemini 4 implicit cache last?</h3>
+<p>Google publishes no fixed lifetime. Since 4 December 2026, prefixes evicted from memory can be kept on SSD for up to 12 hours at no extra fee, except on projects with an approved zero data retention exception.</p>
 <h3>Why does caches.create return 400 on Gemini 4?</h3>
 <p>Gemini 4 models reject explicit caching with <code>400 INVALID_ARGUMENT</code>. Remove the cache calls and rely on implicit caching, use the Batch API, or stay on Gemini 3.8 Flash for guaranteed caching.</p>
 <h3>How much is the Gemini 4 cache discount?</h3>
@@ -102,7 +104,7 @@ for question in ["Summarise section 2.", "List the main risks."]:
 <li>Could this job run through the Batch API instead?</li>
 </ul>
 <p>Want someone to check your code for this and the other usual leaks? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And see <a href="{{ base }}/models/gemini-4-neon/">what Gemini 4 Neon costs on each route today</a>.</p>
-<p class="small">Sources: <a href="https://ai.google.dev/gemini-api/docs/caching">Gemini API context caching docs</a>, <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini API pricing</a>, <a href="https://discuss.ai.google.dev/t/title-gemini-4-removes-explicit-context-caching-my-per-call-cost-goes-up-4x-with-no-way-to-control-it/200723">Google AI developer forum thread on Gemini 4 caching</a>, all checked 30 November 2026.</p>
+<p class="small">Sources: <a href="https://ai.google.dev/gemini-api/docs/caching">Gemini API context caching docs</a>, <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini API pricing</a>, <a href="https://discuss.ai.google.dev/t/title-gemini-4-removes-explicit-context-caching-my-per-call-cost-goes-up-4x-with-no-way-to-control-it/200723">Google AI developer forum thread on Gemini 4 caching</a>, all checked 30 November 2026; <a href="https://ai.google.dev/gemini-api/docs/changelog">Gemini API release notes</a> (durable implicit caching, 4 December 2026), checked 7 December 2026.</p>
 </div></section>
 </article>
 {% endblock %}
