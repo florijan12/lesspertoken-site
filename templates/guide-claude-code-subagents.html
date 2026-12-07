@@ -6,7 +6,7 @@
 <h1>Claude Code using too many tokens? Check your subagents</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026.</p>
 <p class="lede">Subagents are meant to save context: they do the heavy reading in their own window and send back a short summary. But a big collection of installed agents costs tokens on every request, even when none of them runs. And when one does run, it uses your main model, Opus included, unless you say otherwise. If your Claude Code bill or usage limit drains faster than your work explains, here's how to check, the five usual causes, and the fix for each.</p>
-<p class="series">Calling Claude from your own code instead? See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a></p>
+<p class="series">Seeing "prompt cache has likely expired"? See <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">what it means and what to do</a>. Calling Claude from your own code instead? See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a></p>
 </div></section>
 
 <section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
