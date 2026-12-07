@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "17 4 * * *"   # every day at 04:17 UTC
     - cron: "43 10 * * *"  # backup run at 10:43 UTC, in case GitHub skips the first
+    - cron: "29 15 * * *"  # extra backups: GitHub often drops scheduled runs at busy times
+    - cron: "37 20 * * *"
   workflow_dispatch:        # "Run workflow" button in the Actions tab
     inputs:
       force:
