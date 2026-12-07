@@ -8,14 +8,15 @@
 <p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
 <h1>{{ post.title }}</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
-<p class="lede">Firecrawl is the biggest codebase we have audited, and in most ways the most careful: an injection guard on every scrape, token telemetry on every call, fallback chains between providers. It still leaks. The guard puts a random UUID in the system prompt of every chunk of every page, which quietly defeats OpenAI's automatic prompt caching. And the cost-tracking table that feeds their dashboards hasn't heard of gpt-5.</p>
+<p class="lede">Firecrawl is the biggest codebase we have audited, and in most ways the most careful: an injection guard on every scrape, token telemetry on every call, fallback chains between providers. It still leaks. The guard puts a random UUID in the system prompt of every chunk of every page, which quietly defeats OpenAI's automatic prompt caching. And the output caps the code already computes are never applied to the main extraction calls.</p>
+<p class="series"><b>Correction, 7 December 2026:</b> an earlier version of this post said Firecrawl's cost-tracking table couldn't price gpt-5. That was wrong: the table at the commit we audited already has gpt-5, gpt-5-mini, gpt-5-nano and their dated versions; only its "last updated" header is stale. Thanks to the Firecrawl contributor who checked it on <a href="https://github.com/firecrawl/firecrawl/issues/6252">issue #6252</a>. We've removed that finding.</p>
 <p class="series">Part {{ post.part }} of a series on spending less per token. <a href="{{ base }}/blog/open-source-llm-cost-audits/">Part 7</a> summed up the five open-source audits; <a href="{{ base }}/blog/token-saving-basics/">part 1</a> explains caching if you're new to it.</p>
 </div></section>
 
 <section class="band tight" id="project" data-toc="The project"><div class="wrap">
 <h2>The project and how we checked it</h2>
 <p><a href="https://github.com/firecrawl/firecrawl">Firecrawl</a> turns web pages into clean markdown, structured data and LLM-ready text, and is the scraping layer under a lot of agent stacks. Its API leans on LLMs at every step that matters: a prompt-injection guard classifies every chunk of every page, extraction turns pages into structured JSON, and smaller helpers summarize, generate schemas and configure crawlers.</p>
-<p>We ran our free <a href="{{ base }}/skill/">LLM cost audit skill</a> on commit <code>60e708c</code> (4 December 2026), then read every flagged path by hand, the way the skill insists. The scanner found 80 call sites through the Vercel AI SDK and the OpenAI SDK. Three of its flags didn't survive verification and we dropped them; the six findings below did.</p>
+<p>We ran our free <a href="{{ base }}/skill/">LLM cost audit skill</a> on commit <code>60e708c</code> (4 December 2026), then read every flagged path by hand, the way the skill insists. The scanner found 80 call sites through the Vercel AI SDK and the OpenAI SDK. Three of its flags didn't survive verification and we dropped them; five findings below did (we later withdrew a sixth; see the correction above).</p>
 </div></section>
 
 <section class="band tight" id="good" data-toc="What it does well"><div class="wrap">
@@ -53,14 +54,8 @@ prompt: `&lt;${tagName}&gt;\n${content}\n&lt;/${tagName}&gt;`</code></pre>
 <p>The page still can't pre-empt the delimiter, because the tag is as unpredictable as before — it just isn't part of the cached prefix anymore. Two identical calls back to back should show <code>cached_tokens &gt; 0</code> on the second.</p>
 </div></section>
 
-<section class="band tight" id="prices" data-toc="2. The price table"><div class="wrap">
-<h2>2. Cost tracking can't price gpt-5</h2>
-<p>Every call's cost is computed from <code>apps/api/src/lib/model-prices.ts</code>, whose own header says it was last updated on <b>15 January 2025</b>. Its newest entries are 4.x-era. Meanwhile the extraction chain calls <b>gpt-5</b> — which has no entry, so <code>calculateCost</code> falls into the code path their own comment calls "a table gap", once per model per process, which is easy to miss.</p>
-<p>Whatever the fallback returns, the dashboards those numbers feed are under-counting the newest and most expensive calls. For a product that bills on tracked usage, a stale price table isn't housekeeping — it's revenue. The fix is to regenerate the table from a current snapshot of the same tokencost source the file already credits, and to turn the gap path into a loud metric instead of a log line.</p>
-</div></section>
-
-<section class="band tight" id="caps" data-toc="3. The output caps"><div class="wrap">
-<h2>3. Output caps are computed but never applied</h2>
+<section class="band tight" id="caps" data-toc="2. The output caps"><div class="wrap">
+<h2>2. Output caps are computed but never applied</h2>
 <p>The codebase already has the right helper: <code>getModelLimits()</code> computes per-model output caps from the price table. Exactly one path uses it — content cleaning. The shared <code>generateCompletions</code> helper behind extraction, summarization, schema generation and crawler configuration builds its config without any <code>maxOutputTokens</code>, and so do the five <code>generateText</code> calls. The highest-volume LLM calls in the product can emit page-scale output uncapped:</p>
 <div class="ex">
 <p class="ex-h">llmExtract.ts, the shared baseConfig — one line closes it</p>
@@ -73,8 +68,8 @@ prompt: `&lt;${tagName}&gt;\n${content}\n&lt;/${tagName}&gt;`</code></pre>
 <p>Output is billed at about five times input on every model in their chains. A cap doesn't shrink honest answers; it caps the tail — the run-on extraction, the summarize call that never stops. The plumbing exists; it just never reaches the config.</p>
 </div></section>
 
-<section class="band tight" id="small" data-toc="4. Two smaller ones"><div class="wrap">
-<h2>4. Two smaller ones</h2>
+<section class="band tight" id="small" data-toc="3. Two smaller ones"><div class="wrap">
+<h2>3. Two smaller ones</h2>
 <p><b>JSON repair with a 12,000-token thinking budget.</b> When extraction output fails to parse, the repair call runs on the same model, with Anthropic thinking enabled at a 12k-token budget. Repairing malformed JSON is mechanical; at Sonnet-class output prices that budget is worth up to ~$0.12 per repair for a task a smaller model, or no thinking at all, does fine.</p>
 <p><b>No <code>cache_control</code> anywhere.</b> Harmless on the OpenAI and Gemini routes Firecrawl defaults to, which cache automatically. But the code carries Anthropic provider options and a configurable <code>OPENAI_BASE_URL</code> that self-hosters can point at any gateway — and any deployment that routes extraction to Claude then pays full input price on every call, silently, because nothing ever asks Claude to cache. It's the same gap we found in <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a>, <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> and <a href="{{ base }}/blog/nanobot-cost-audit/">nanobot</a>.</p>
 <p>And one that isn't their bill at all: the <code>examples/</code> directory ships 72 LLM call sites that teach the leak — uncached Claude crawlers, per-page loops, uncapped outputs. Every user who copies an example inherits the habit.</p>
@@ -82,16 +77,15 @@ prompt: `&lt;${tagName}&gt;\n${content}\n&lt;/${tagName}&gt;`</code></pre>
 
 <section class="band tight" id="worth" data-toc="What it's worth"><div class="wrap">
 <h2>What it's worth</h2>
-<p>Honest numbers, because Firecrawl's defaults are cheap models: on gpt-4o-mini, the UUID fix saves roughly $0.08 per 1,000 single-chunk scrapes — about 6% of the guard's input. That number scales linearly with volume, and with any future guard model upgrade. The output cap is free insurance; a single 5,000-token runaway extraction on a Sonnet-class model costs more than a thousand guarded chunk calls. And the price-table fix is worth more than everything else on this page combined — not because it saves tokens, but because it decides whether the meters see them.</p>
+<p>Honest numbers, because Firecrawl's defaults are cheap models: on gpt-4o-mini, the UUID fix saves roughly $0.08 per 1,000 single-chunk scrapes — about 6% of the guard's input. That number scales linearly with volume, and with any future guard model upgrade. The output cap is free insurance; a single 5,000-token runaway extraction on a Sonnet-class model costs more than a thousand guarded chunk calls.</p>
 <div class="scroll"><table>
 <thead><tr><th>#</th><th>Finding</th><th>Fix</th><th>Effort</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>Guard UUID in the system prompt: OpenAI auto-caching never hits</td><td>Static system prompt, UUID tag in the user prompt</td><td>Low</td></tr>
-<tr><td>2</td><td>Price table from Jan 2025 can't price gpt-5; cost dashboards under-count</td><td>Regenerate the table; alert on the gap path</td><td>Low</td></tr>
-<tr><td>3</td><td>Output caps computed by <code>getModelLimits()</code> but applied nowhere except content cleaning</td><td>One <code>maxOutputTokens</code> line in the shared baseConfig</td><td>One line</td></tr>
-<tr><td>4</td><td>JSON repair on the extraction model with a 12k thinking budget</td><td>Disable thinking for repair or cap it at 2–4k</td><td>Low</td></tr>
-<tr><td>5</td><td>No <code>cache_control</code> in the API; Claude-routed deployments pay full price silently</td><td>Mark the stable system prompt when the anthropic route is in play</td><td>Medium</td></tr>
-<tr><td>6</td><td>Examples teach uncached Claude usage to every user who copies them</td><td>Add <code>cache_control</code> and <code>max_tokens</code> to the examples</td><td>Low</td></tr>
+<tr><td>2</td><td>Output caps computed by <code>getModelLimits()</code> but applied nowhere except content cleaning</td><td>One <code>maxOutputTokens</code> line in the shared baseConfig</td><td>One line</td></tr>
+<tr><td>3</td><td>JSON repair on the extraction model with a 12k thinking budget</td><td>Disable thinking for repair or cap it at 2–4k</td><td>Low</td></tr>
+<tr><td>4</td><td>No <code>cache_control</code> in the API; Claude-routed deployments pay full price silently</td><td>Mark the stable system prompt when the anthropic route is in play</td><td>Medium</td></tr>
+<tr><td>5</td><td>Examples teach uncached Claude usage to every user who copies them</td><td>Add <code>cache_control</code> and <code>max_tokens</code> to the examples</td><td>Low</td></tr>
 </tbody></table></div>
 <p class="small">We have no usage volumes for Firecrawl, so every dollar figure here is a per-1,000-call estimate at list prices, labeled as such. The percentages are the trustworthy part.</p>
 </div></section>
