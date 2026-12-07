@@ -815,6 +815,75 @@ def main():
         **{**common, "site": tagged("guide"), "calc": False}, page=hpage, bs={m["slug"]: m for m in models}))
 
     # ---- guides index ----
+
+    # ---- price index: daily basket snapshots recorded by update_prices.py ----
+    pxurl = domain + "/price-index/"
+    hist = {}
+    hist_path = ROOT / "data" / "price-history.json"
+    if hist_path.exists():
+        try:
+            hist = json.loads(hist_path.read_text())
+        except Exception:
+            hist = {}
+    if hist:
+        dates = sorted(hist)
+        routes = ("list", "or", "sg")
+        totals = {r: [round(sum(v[r] for v in hist[d].values()), 2) for d in dates] for r in routes}
+        first, last = hist[dates[0]], hist[dates[-1]]
+        def pct(new, old):
+            return f"{(new / old - 1) * 100:+.1f}%" if old else ""
+        def svg_chart(dates, totals):
+            if len(dates) < 2:
+                return ""
+            all_v = [v for r in routes for v in totals[r]]
+            lo, hi = min(all_v) * 0.97, max(all_v) * 1.03
+            W, H, P = 860, 260, 34
+            x = lambda i: P + i * (W - 2 * P) / (len(dates) - 1)
+            y = lambda v: H - P - (v - lo) * (H - 2 * P) / (hi - lo)
+            colors = {"list": "var(--mute)", "or": "var(--or)", "sg": "var(--acc)"}
+            lines = ""
+            for r in routes:
+                pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(totals[r]))
+                lines += (f'<polyline fill="none" stroke="{colors[r]}" stroke-width="2.5" '
+                          f'stroke-linejoin="round" stroke-linecap="round" points="{pts}"/>')
+                for i, v in enumerate(totals[r]):
+                    lines += f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="3" fill="{colors[r]}"><title>{dates[i]}: ${v:,.2f}</title></circle>'
+            grid = ""
+            for g in range(5):
+                gv = lo + (hi - lo) * g / 4
+                gy = y(gv)
+                grid += (f'<line x1="{P}" y1="{gy:.1f}" x2="{W-P}" y2="{gy:.1f}" stroke="var(--rule)" stroke-dasharray="2 4"/>'
+                         f'<text x="{P-6}" y="{gy+4:.1f}" text-anchor="end" font-size="11" fill="var(--mute)">${gv:,.0f}</text>')
+            labels = (f'<text x="{P}" y="{H-8}" font-size="11" fill="var(--mute)">{dates[0]}</text>'
+                      f'<text x="{W-P}" y="{H-8}" text-anchor="end" font-size="11" fill="var(--mute)">{dates[-1]}</text>')
+            return (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Basket cost per route per day" '
+                    f'style="max-width:{W}px">{grid}{labels}{lines}</svg>')
+        idx = {
+            "n_models": len(last), "n_days": len(dates), "start": dates[0],
+            "today": {"list": money(totals["list"][-1]), "or": money(totals["or"][-1]), "sg": money(totals["sg"][-1]),
+                      "list_d": "" if len(dates) < 2 else pct(totals["list"][-1], totals["list"][0]),
+                      "or_d": "" if len(dates) < 2 else pct(totals["or"][-1], totals["or"][0]),
+                      "sg_d": "" if len(dates) < 2 else pct(totals["sg"][-1], totals["sg"][0])},
+            "rows": [{"slug": slug, "name": by_slug[slug]["name"],
+                      "list": money(last[slug]["list"]), "or": money(last[slug]["or"]), "sg": money(last[slug]["sg"]),
+                      "move": (None if len(dates) < 2 else round((last[slug]["sg"] / first[slug]["sg"] - 1) * 100))}
+                     for slug in sorted(last, key=lambda k: by_slug[k]["name"]) if slug in by_slug],
+            "svg": svg_chart(dates, totals),
+        }
+        for r in idx["rows"]:
+            r["move"] = "" if r["move"] is None else f"{r['move']:+.1f}%"
+        pxpage = {"title": "AI API Price Index: What the Same LLM Workload Costs, Tracked Daily",
+                  "description": f"A fixed basket of {len(last)} models, a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One recorded snapshot a day, no backfilled history.",
+                  "og_title": "The AI API price index", "url": pxurl,
+                  "jsonld": jsonld([{"@type": "WebPage", "name": "AI API price index", "url": pxurl,
+                                     "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
+        (out / "price-index").mkdir(parents=True)
+        (out / "price-index" / "index.html").write_text(env.get_template("price-index.html").render(
+            **{**common, "site": tagged("home"), "calc": False}, page=pxpage, idx=idx))
+        (out / "price-history.json").write_text(hist_path.read_text())
+    else:
+        pxurl = None
+
     giurl = domain + "/guides/"
     gipage = {"title": "Guides: Cheaper Claude and LLM API Setups | " + site["brand"],
               "description": "Step-by-step guides to paying less for the same AI models: SayGM in Hermes Agent, fixing Claude and Gemini 4 caching, Claude Code token use, and more.",
@@ -933,7 +1002,7 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl])
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
