@@ -216,6 +216,9 @@ def alternatives(alt, by_slug, fee, models=None):
             return (m["saygm"]["in"], m["saygm"]["out"]), False, ""
         if g.get("source") == "openrouter":
             return (m["openrouter"]["in"] * (1 + fee), m["openrouter"]["out"] * (1 + fee)), False, ""
+        if g.get("source") == "engy":
+            e = m.get("engy")
+            return ((e["in"], e["out"]), False, "") if e else ("—", False, "")
         if g.get("cloud"):
             # Same daily feed as the cloud prices on the model pages.
             c = (m.get("clouds") or {}).get(g["cloud"])
@@ -952,9 +955,11 @@ def main():
         for r in alt["rows"]:
             if r["name"] == "OpenRouter":
                 continue
-            aff = raw[r["name"]].get("source") == "saygm"
+            src = raw[r["name"]].get("source")
+            aff = src in ("saygm", "engy")
+            link = {"saygm": "/go/alt-hero/", "engy": "/go/engy-hero/"}.get(src, r["url"])
             gws.append({**r, "id": r["name"].lower().replace(" ", "-"), "affiliate": aff,
-                        "url": "/go/alt-hero/" if aff else r["url"], "vs": vs_or(r)})
+                        "url": link, "vs": vs_or(r)})
         gws.sort(key=lambda g: g["name"].lower())
         sg = next(r for r in alt["rows"] if r["name"] == "SayGM")
         j0 = alt["all"].index(alt["cols"][0])
@@ -963,7 +968,7 @@ def main():
             {"need": "Cheapest Claude and GPT", "pick": f"SayGM, {sg_claude}% below OpenRouter on {alt['cols'][0]['name']}"},
             {"need": "Already on AWS", "pick": "Amazon Bedrock, billed to your AWS account"},
             {"need": "EU data residency", "pick": "Requesty, on every plan"},
-            {"need": "Open models at high volume", "pick": "DeepInfra"},
+            {"need": "Open models at high volume", "pick": "DeepInfra, or Engy on Qwen3.8 27B where it is currently cheapest"},
             {"need": "Fine-tuning or dedicated capacity", "pick": "Together AI"},
             {"need": "Image, video and audio too", "pick": "Cheaper Inference or Venice"},
             {"need": "Encrypted open models", "pick": "Venice or SayGM's -tee routes"},
@@ -989,18 +994,19 @@ def main():
     # ---- /go/ links: one tiny page per button, so analytics counts clicks per placement ----
     spots = ["hero", "switch", "calc", "footer", "toc"]
     go_tpl = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
-              '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening SayGM</title>'
+              '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening {name}</title>'
               '<meta http-equiv="refresh" content="3;url={u}"></head>'
               '<body style="font:18px/1.5 system-ui,sans-serif;padding:48px 24px;text-align:center">'
-              '<p>Opening SayGM…</p><p><a href="{u}" rel="sponsored nofollow">Continue to SayGM</a></p>'
+              '<p>Opening {name}…</p><p><a href="{u}" rel="sponsored nofollow">Continue to {name}</a></p>'
               '<script>addEventListener("load",function(){{setTimeout(function(){{location.replace("{u}")}},400)}})</script>'
               '</body></html>')
-    for gop, key in go_ref.items():
+    for gop, key in {**go_ref, "engy": "engy"}.items():
         u = html.escape(refs.get(key, site["referral_url"]), quote=True)
+        name = "Engy" if key == "engy" else "SayGM"
         for spot in spots:
             d = out / "go" / f"{gop}-{spot}"
             d.mkdir(parents=True)
-            (d / "index.html").write_text(go_tpl.format(u=u))
+            (d / "index.html").write_text(go_tpl.format(u=u, name=name))
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
