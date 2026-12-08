@@ -1,5 +1,5 @@
 {% extends "_base.html" %}
-{% block nav %}<a href="{{ base }}/">Prices</a><a href="#cost">Cost compared</a><a href="#gateways">Gateways</a><a href="#stay">Stay on OpenRouter</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#cost">Cost compared</a><a href="#gateways">Resellers</a><a href="#tools">Gateway tools</a><a href="#faq">FAQ</a><a href="#stay">Stay on OpenRouter</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <style>
 .gw{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px;max-width:860px}
@@ -22,7 +22,7 @@
 <article class="post">
 <section class="band" id="top" data-toc="OpenRouter alternatives"><div class="wrap">
 <p class="small"><a href="{{ base }}/alternatives/">Alternatives</a> › OpenRouter</p>
-<h1>OpenRouter alternatives: {{ gws|length }} gateways compared on price and privacy</h1>
+<h1>Best OpenRouter alternatives: {{ gws|length + tools|length }} gateways compared on price and privacy</h1>
 <p class="byline">Prices from {{ alt.auto }} update twice a day, last on {{ checked_human }}.{% if alt.manual_any %} Prices marked ‡ are checked by hand on each provider's own pages, last on {{ alt.source_date }}.{% endif %}</p>
 <p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the 5.5% fee on credit, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
 <ul class="picks">
@@ -60,9 +60,9 @@
 <p class="small">No caching assumed; caching changes these a lot on agent workloads. — means the gateway doesn't appear for that model in the price feeds we read, or we haven't checked it by hand yet.{% for d in alt.derived %} {{ d.name }}'s Claude, GPT and Gemini prices are the maker's list price plus its published {{ d.pct }}% fee.{% endfor %} Amazon Bedrock shows its cheapest standard endpoint (global where offered, otherwise the region named); regional endpoints usually cost 10% more, before any AWS committed-spend discount.{% if alt.manual_any %} ‡ Checked by hand on {{ alt.source_date }}; the other prices update twice a day.{% endif %}</p>
 </div></section>
 
-<section class="band tight" id="gateways" data-toc="Gateways"><div class="wrap">
-<h2>The alternatives, one by one</h2>
-<p>In alphabetical order. Names link to each provider's own pricing page.</p>
+<section class="band tight" id="gateways" data-toc="Resellers"><div class="wrap">
+<h2>Alternatives that sell you the tokens</h2>
+<p>Like OpenRouter, these sell model access at their own prices, so they're in the price table above. In alphabetical order; names link to each provider's own pricing page.</p>
 <ul class="gw">
 {% for g in gws %}{% if loop.index0 == 3 %}<li class="ad"><p class="lbl">Sponsored</p><h3>Your gateway here</h3><p class="for">One clearly marked listing per page. It never changes the price table or the order above. <a href="{{ base }}/about/">Advertise</a></p></li>
 {% endif %}<li id="{{ g.id }}">
@@ -73,6 +73,19 @@
 {% endfor %}</ul>
 </div></section>
 
+<section class="band tight" id="tools" data-toc="Gateway tools"><div class="wrap">
+<h2>Gateways that work with your own keys</h2>
+<p>These don't resell tokens at their own price. They sit in front of your provider accounts and add routing, fallbacks, logging, caching and budgets, and you pay the providers' own prices. That's why they aren't in the price table: the token cost is the same as buying direct.</p>
+<ul class="gw">
+{% for g in tools %}<li id="{{ g.id }}">
+<h3><a href="{{ g.url }}" rel="noopener" target="_blank">{{ g.name }}</a></h3>
+<p class="for">Best for: {{ g.best }}</p>
+<dl><dt>Pricing</dt><dd>{{ g.pricing }}</dd><dt>How it runs</dt><dd>{{ g.how }}</dd><dt>vs OpenRouter</dt><dd>{{ g.vs }}</dd></dl>
+</li>
+{% endfor %}</ul>
+<p class="small">Checked on each provider's pricing page on 8 December 2026. We don't earn from any of these.</p>
+</div></section>
+
 <section class="band tight" id="stay" data-toc="Stay on OpenRouter"><div class="wrap">
 <h2>When to stay on OpenRouter</h2>
 <ul>
@@ -81,6 +94,13 @@
 <li><b>Your caching already works.</b> OpenRouter keeps a conversation on the provider that holds its cache, so a well-cached agent may save more by staying than by switching.</li>
 </ul>
 <p>Not sure where your bill goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
 </div></section>
 
 <section class="band tight" id="more" data-toc="More alternatives"><div class="wrap">
