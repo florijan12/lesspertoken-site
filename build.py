@@ -147,6 +147,16 @@ GEMINI_CACHE_FAQ = [
     ("How much is the Gemini 4 cache discount?",
      "Cache hits cost 5% of the normal input price: $0.15 instead of $3 per million tokens on Gemini 4 Neon."),
 ]
+FEEDBACK_FAQ = [
+    ("Does Claude Code send my code to Anthropic in feedback drafts?",
+     "Not unless you send a draft. Drafts stay in ~/.claude/feedback/drafts/. A sent report includes your text, environment info and request IDs, and the conversation only if you choose to send it with the transcript."),
+    ("How many tokens does a Claude Code feedback draft use?",
+     "Anthropic doesn't say. On our estimate, a short draft plus the extra turn after it costs a few cents at most on Opus 5.5 with a warm cache."),
+    ("Does feedbackDrafts quiet stop the token use?",
+     "No. quiet only hides the cards; Claude still writes drafts. Use off to stop it."),
+    ("Why doesn't my feedbackDrafts setting work?",
+     "Claude Code ignores feedbackDrafts in project and local settings files, and a managed setting from your organisation overrides yours. Put it in ~/.claude/settings.json."),
+]
 CC_EXPIRED_FAQ = [
     ("What does \"the prompt cache has likely expired\" mean in Claude Code?",
      "Your session was idle longer than the prompt cache lasts, so your next message will process the whole conversation again instead of reading it from cache. Nothing is lost; that one turn is just slower and costs more."),
@@ -711,6 +721,21 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: Claude Code feedback drafts ----
+    fdurl = domain + "/guides/claude-code-feedback-drafts/"
+    fdpage = {"title": "Claude Code Feedback Drafts: Token Cost and How to Turn Off",
+              "description": "Claude Code drafts bug reports for Anthropic with your tokens, on by default since v2.1.238. What a draft costs, what the viral posts get wrong, and the setting that turns it off.",
+              "og_title": "Is Claude Code spending your tokens on bug reports?", "url": fdurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Is Claude Code spending your tokens on bug reports? What feedback drafts cost and how to turn them off",
+                                 "url": fdurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in FEEDBACK_FAQ])])}
+    (out / "guides" / "claude-code-feedback-drafts").mkdir(parents=True)
+    (out / "guides" / "claude-code-feedback-drafts" / "index.html").write_text(
+        env.get_template("guide-claude-code-feedback-drafts.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=fdpage, posts=POSTS,
+            bs={m["slug"]: m for m in models}))
+
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
     cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": What to Do",
@@ -917,6 +942,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code feedback drafts: what they cost and how to turn them off",
+         "blurb": "Claude Code writes bug reports for Anthropic with your tokens. What the viral posts get right and wrong, the real cost, and the off switch."},
         {"url": base + "/guides/claude-code-prompt-cache-expired/", "title": "Claude Code \"prompt cache has likely expired\": what to do",
          "blurb": "What the notice means, what the next message costs, when to send, /compact or /clear, and how to get a one-hour cache."},
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
@@ -1031,18 +1058,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
