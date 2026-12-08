@@ -787,6 +787,33 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: Claude Code subagents (how-to; owns "claude code subagents") ----
+    saurl = domain + "/guides/claude-code-subagents/"
+    SUBAGENT_FAQ = [
+        ("Where are Claude Code subagents stored?",
+         "As Markdown files in .claude/agents/ in your project, or ~/.claude/agents/ for every project. Plugins and your organisation's managed settings can add more. If two share a name, the higher-priority location wins, with the project before your user folder."),
+        ("What model do Claude Code subagents use?",
+         "The model in their definition file. Without one, most use your main conversation's model, often Opus. claude-code-guide and web-fetch use Haiku, and statusline-setup uses Sonnet. CLAUDE_CODE_SUBAGENT_MODEL sets a default for all of them."),
+        ("Can a subagent start other subagents?",
+         "Yes, up to three levels below your main conversation by default. Set CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH to 1 to turn nesting off."),
+        ("Do subagents share my conversation's context?",
+         "No. A subagent starts fresh with its own instructions, the task Claude writes for it, your CLAUDE.md files and a git status snapshot. A fork, started with /subtask, is the exception: it starts with your whole conversation."),
+        ("Do subagents cost extra tokens?",
+         "Each subagent spends its own tokens and has its own prompt cache, so a subagent for a tiny task costs more than doing it in the main conversation. For large searches or long logs, they usually save tokens by keeping that output out of your main conversation."),
+    ]
+    sapage = {"title": "Claude Code Subagents: How They Work, Setup and Cost",
+              "description": "What Claude Code subagents are, the built-in ones (Explore, Plan, general-purpose), how to create your own in .claude/agents/, every setting that matters, and what subagents cost in tokens.",
+              "og_title": "Claude Code subagents: how they work and what they cost", "url": saurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code subagents: how they work, how to make one, and what they cost",
+                                 "url": saurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in SUBAGENT_FAQ])])}
+    (out / "guides" / "claude-code-subagents").mkdir(parents=True)
+    (out / "guides" / "claude-code-subagents" / "index.html").write_text(
+        env.get_template("guide-claude-code-subagents-howto.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=sapage, posts=POSTS, faq=SUBAGENT_FAQ,
+            bs={m["slug"]: m for m in models}))
+
     # ---- guide: Claude Code feedback drafts ----
     fdurl = domain + "/guides/claude-code-feedback-drafts/"
     fdpage = {"title": "Claude Code Feedback Drafts: Token Cost and How to Turn Off",
@@ -1008,6 +1035,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/claude-code-subagents/", "title": "Claude Code subagents: how they work, setup and cost",
+         "blurb": "The built-in subagents, how to create your own in .claude/agents/, the settings that matter, forks, and what subagents cost."},
         {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code feedback drafts: what they cost and how to turn them off",
          "blurb": "Claude Code writes bug reports for Anthropic with your tokens. What the viral posts get right and wrong, the real cost, and the off switch."},
         {"url": base + "/guides/claude-code-prompt-cache-expired/", "title": "Claude Code \"prompt cache has likely expired\": what to do",
@@ -1167,18 +1196,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
