@@ -814,6 +814,31 @@ def main():
             **{**common, "site": tagged("guide"), "calc": False}, page=ccpage, posts=POSTS,
             bs={m["slug"]: m for m in models}))
 
+    # ---- guide: how to save tokens in Claude Code (hub; owns "how to save tokens in claude code") ----
+    sturl = domain + "/guides/save-tokens-claude-code/"
+    SAVE_FAQ = [
+        ("Does Claude Code use more tokens than chat?",
+         "Yes, usually far more. Every Claude Code request carries the system prompt, tool definitions, CLAUDE.md, files it read and command output, and each tool call is another request with all of that. Anthropic notes one debugging session can use more than a day of chat."),
+        ("What uses the most tokens in Claude Code?",
+         "Usually the model (Opus costs twice Sonnet), long sessions that are never cleared, cache misses after breaks, thinking tokens and subagents running on the main model. Run /usage to see the breakdown for your own sessions."),
+        ("Do skills reduce token usage in Claude Code?",
+         "Moving workflow instructions from CLAUDE.md into skills does, because skills load only when used while CLAUDE.md is loaded into every request. Third-party 'token saving' skills vary; check their effect in /usage before and after."),
+        ("Is /compact or /clear better for saving tokens?",
+         "/clear costs nothing and is best between unrelated tasks. /compact reads the whole conversation to summarise it, so it's a large request itself; use it when you need to keep working on the same task, ideally before a break while the cache is warm."),
+    ]
+    stpage = {"title": "How to Save Tokens in Claude Code: 12 Fixes Ranked",
+              "description": "12 ways to cut Claude Code token usage, biggest savings first: Sonnet vs Opus, /clear, warm caches, effort, subagent models, CLAUDE.md, MCP, hooks, background usage. With /usage checks and dollar figures.",
+              "og_title": "How to save tokens in Claude Code", "url": sturl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "How to save tokens in Claude Code: 12 fixes, biggest savings first",
+                                 "url": sturl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in SAVE_FAQ])])}
+    (out / "guides" / "save-tokens-claude-code").mkdir(parents=True)
+    (out / "guides" / "save-tokens-claude-code" / "index.html").write_text(
+        env.get_template("guide-save-tokens-claude-code.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=stpage, posts=POSTS, faq=SAVE_FAQ,
+            bs={m["slug"]: m for m in models}))
+
     # ---- guide: Claude Code subagents (how-to; owns "claude code subagents") ----
     saurl = domain + "/guides/claude-code-subagents/"
     SUBAGENT_FAQ = [
@@ -1062,6 +1087,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/save-tokens-claude-code/", "title": "How to save tokens in Claude Code: 12 fixes, biggest savings first",
+         "blurb": "Sonnet vs Opus, /clear, warm caches, effort, subagent models, CLAUDE.md, MCP servers and background usage, ranked by how much each saves."},
         {"url": base + "/guides/claude-code-subagents/", "title": "Claude Code subagents: how they work, setup and cost",
          "blurb": "The built-in subagents, how to create your own in .claude/agents/, the settings that matter, forks, and what subagents cost."},
         {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code writing bug reports with your tokens? Feedback drafts explained",
@@ -1223,18 +1250,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
