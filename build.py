@@ -466,7 +466,7 @@ def main():
         models=models, bench=bench, calc=True,
     )
     refs = site.get("referral_urls", {})
-    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
+    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "pricing": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
     tagged = lambda gop: dict(site, gop=gop, referral_url=refs.get(go_ref[gop], site["referral_url"]))
     common["site"] = tagged("home")
 
@@ -676,6 +676,72 @@ def main():
     (out / "cheapest-claude-api").mkdir()
     (out / "cheapest-claude-api" / "index.html").write_text(env.get_template("cheapest-claude.html").render(
         **{**common, "site": tagged("cheapest"), "calc": False}, page=cpage, claude=claude))
+
+    # ---- Claude API pricing (owns "claude api pricing" / "claude api cost") ----
+    # Anthropic's published prices, checked 2026-12-08 against platform.claude.com/docs/en/about-claude/pricing.
+    # Current models take input/output/cache-read from the daily price check (models.json "list");
+    # the snapshot below is the fallback and a drift check.
+    CLAUDE_DOC = {
+        "claude-fable-5-2": {"in": 8.0, "out": 40.0, "cache": 0.20, "fast": (16.0, 80.0)},
+        "claude-opus-5-5": {"in": 4.0, "out": 20.0, "cache": 0.20, "fast": (8.0, 40.0)},
+        "claude-sonnet-5-5": {"in": 2.0, "out": 10.0, "cache": 0.10, "fast": None},
+        "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "cache": 0.01, "fast": None},
+    }
+    CLAUDE_OLDER = [  # name, input, cache read, output (per MTok), checked 2026-12-08
+        ("Claude Fable 5.1", 10, 0.25, 50), ("Claude Fable 5", 10, 1.00, 50),
+        ("Claude Opus 5", 5, 0.50, 25), ("Claude Opus 4.8 / 4.7 / 4.6 / 4.5", 5, 0.50, 25),
+        ("Claude Sonnet 5", 2, 0.20, 10), ("Claude Sonnet 4.6", 3, 0.30, 15),
+        ("Claude Haiku 4.5", 1, 0.10, 5),
+    ]
+    def pricing_row(m):
+        doc = CLAUDE_DOC.get(m["slug"], {})
+        L = m.get("list") or {}
+        i = L.get("in") or doc.get("in"); o = L.get("out") or doc.get("out")
+        c = L.get("cache") if L.get("cache") is not None else doc.get("cache")
+        for k, v in (("in", i), ("out", o), ("cache", c)):
+            if doc and doc.get(k) is not None and v is not None and abs(v - doc[k]) > 1e-9:
+                print(f"WARNING: {m['slug']} list {k} {v} differs from Anthropic doc snapshot {doc[k]}; recheck /claude-api-pricing/")
+        sg = m.get("saygm") or {}
+        return {"slug": m["slug"], "name": m["name"], "in": i, "out": o, "cache": c,
+                "w5": i * 1.25, "w1h": i * 2, "bin": i / 2, "bout": o / 2,
+                "cmult": round(c / i, 3) if i and c is not None else None,
+                "fast": doc.get("fast"), "sg_in": sg.get("in"), "sg_out": sg.get("out"), "sg_cache": sg.get("cache")}
+    order = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    prows = [pricing_row(m) for sl in order for m in models if m["slug"] == sl]
+    pmonth = dt.date.fromisoformat(data["checked"]).strftime("%B %Y")
+    def usd(x):
+        if abs(x - round(x)) < 1e-9:
+            return f"${round(x):,}"
+        two = f"{x:,.2f}"
+        return "$" + (two if abs(float(two.replace(",", "")) - x) < 1e-9 else f"{x:,.3f}".rstrip("0"))
+    op5 = next(r for r in prows if r["slug"] == "claude-opus-5-5")
+    sn5 = next(r for r in prows if r["slug"] == "claude-sonnet-5-5")
+    hk5 = next(r for r in prows if r["slug"] == "claude-haiku-5-5")
+    fb5 = next(r for r in prows if r["slug"] == "claude-fable-5-2")
+    PRICING_FAQ = [
+        ("How much does the Claude API cost?",
+         f"Per million tokens at Anthropic's list price: Claude Haiku 5.5 {usd(hk5['in'])} input / {usd(hk5['out'])} output, Sonnet 5.5 {usd(sn5['in'])} / {usd(sn5['out'])}, Opus 5.5 {usd(op5['in'])} / {usd(op5['out'])}, and Fable 5.2 {usd(fb5['in'])} / {usd(fb5['out'])}. Cache reads, the Batch API and cheaper resellers bring the real cost down."),
+        ("Is there a free tier for the Claude API?",
+         "No. The Claude API has no free tier or free trial credits. The minimum credit purchase is $5. Claude Max, Ultra and Team plans include monthly API credits."),
+        ("Do prompt caching and the Batch API discounts stack?",
+         "Yes. The Batch API halves input and output prices, and cache multipliers apply on top, so cached batch input on Opus 5.5 costs half of the cache read price."),
+        ("What is the cheapest Claude model?",
+         f"Claude Haiku 5.5, at {usd(hk5['in'])} per million input tokens and {usd(hk5['out'])} per million output tokens for prompts up to 100,000 tokens. Longer prompts cost 5 times as much."),
+        ("Is the Claude API cheaper than a Claude subscription?",
+         "For light use, the API is usually cheaper. For heavy daily use of Claude Code or the Claude apps, a subscription (Pro $20, Max $100, Ultra $200 a month) is usually cheaper, and Max and Ultra include API credits. A subscription can't be used as an API key in your own apps."),
+    ]
+    purl = domain + "/claude-api-pricing/"
+    ppage = {"title": f"Claude API Pricing ({pmonth}): Every Model, Checked Daily",
+             "description": f"Claude API prices per million tokens for Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5: input, output, cache writes and reads, batch, fast mode and long prompts. Checked {checked_human}, with a cost calculator.",
+             "og_title": f"Claude API pricing, {pmonth}", "url": purl,
+             "jsonld": jsonld([{"@type": "WebPage", "name": "Claude API pricing", "url": purl,
+                                "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
+                               faq_ld([{"q": q, "a": a} for q, a in PRICING_FAQ])])}
+    (out / "claude-api-pricing").mkdir()
+    (out / "claude-api-pricing" / "index.html").write_text(env.get_template("claude-api-pricing.html").render(
+        **{**common, "site": tagged("pricing"), "calc": False}, page=ppage, prows=prows, older=CLAUDE_OLDER,
+        pmonth=pmonth, usd=usd, faq=PRICING_FAQ, op5=op5, sn5=sn5, hk5=hk5, fb5=fb5,
+        pjs=json.dumps([{k: r[k] for k in ("slug", "name", "in", "out", "cache", "sg_in", "sg_out", "sg_cache")} for r in prows])))
 
     # ---- guide: Claude prompt caching not working ----
     gurl = domain + "/guides/claude-prompt-caching-not-working/"
@@ -1058,7 +1124,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
