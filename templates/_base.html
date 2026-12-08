@@ -30,7 +30,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" href="{{ base }}/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{{ page.jsonld|safe }}</script>
-<style>@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url({{ base }}/archivo-latin.woff2) format("woff2")}
+<style>
+@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url({{ base }}/archivo-latin.woff2) format("woff2")}
 :root{
   color-scheme:light dark;
   --bg:light-dark(#ffffff,#090d11);
@@ -49,17 +50,17 @@
   --good-bg:light-dark(#ecfdf5,rgba(52,211,153,0.12));
   --good-border:light-dark(#a7f3d0,rgba(52,211,153,0.28));
   --shadow-sm:light-dark(0 1px 2px 0 rgba(0,0,0,0.05),0 0 0 1px rgba(255,255,255,0.06));
-  --shadow-card:light-dark(0 1px 3px 0 rgba(0,0,0,0.03),0 0 0 1px rgba(255,255,255,0.04));
-  --shadow-pop:light-dark(0 5px 10px -3px rgba(0,0,0,0.04),0 0 0 1px rgba(255,255,255,0.05));
+  --shadow-card:light-dark(0 1px 3px 0 rgba(0,0,0,0.05),0 0 0 1px rgba(255,255,255,0.06));
+  --shadow-pop:light-dark(0 10px 15px -3px rgba(0,0,0,0.06),0 0 0 1px rgba(255,255,255,0.08));
   --focus-ring:light-dark(0 0 0 3px rgba(59,130,246,0.2),0 0 0 3px rgba(56,189,248,0.25));
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 'Geist','Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 'Geist','Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 a{color:inherit;text-underline-offset:3px}
-.band{padding-block:clamp(40px,5vw,80px);padding-inline:max(5vw,20px)}
+.band{padding-block:clamp(32px,5vw,60px);padding-inline:max(5vw,20px)}
 .band.tight{padding-top:0}
 .wrap{max-width:1200px;margin:0 auto}
 .disc{background:var(--soft);font-size:13px;padding:8px max(5vw,20px);color:var(--mute);border-bottom:1px solid var(--rule);font-weight:450}
@@ -81,7 +82,7 @@ header nav{margin-left:auto}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .theme-btn .sun{display:block}:root:not([data-theme=light]) .theme-btn .moon{display:none}}
 td .where{display:block;font-size:12px;font-weight:400;color:var(--mute)}
 h1,h2,h3{line-height:1.15;letter-spacing:-.025em;text-wrap:balance;margin:0;color:var(--ink)}
-h1{font-size:clamp(36px,5vw,60px);font-weight:700;letter-spacing:-.035em;max-width:23ch;line-height:1.12}
+h1{font-size:clamp(32px,4.8vw,52px);font-weight:700;letter-spacing:-.035em;max-width:23ch;line-height:1.12}
 h2{font-size:clamp(22px,2.8vw,28px);font-weight:600;letter-spacing:-.025em;margin-bottom:12px}
 h3{font-size:16.5px;font-weight:600;margin:0 0 6px;letter-spacing:-.015em}
 p{margin:0 0 12px;max-width:66ch;color:var(--text-secondary)}
@@ -89,19 +90,19 @@ p{margin:0 0 12px;max-width:66ch;color:var(--text-secondary)}
 .crumb a{text-decoration:none}
 .crumb a:hover{text-decoration:underline}
 .byline{font-size:13.5px;color:var(--mute);margin-top:10px}
-.lede{font-size:19px;line-height:1.6;margin:14px 0 24px;max-width:60ch;color:var(--mute)}
+.lede{font-size:17.5px;line-height:1.6;margin:14px 0 24px;max-width:60ch;color:var(--mute)}
 .hi-line{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap}
 .small{font-size:13.5px;color:var(--mute)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;font-weight:600;font-size:14px;text-decoration:none;border-radius:8px;border:1px solid transparent;background:var(--ink);color:var(--bg);font-family:inherit;cursor:pointer;box-shadow:var(--shadow-sm);transition:all .15s ease}
 .btn:hover{opacity:.92;transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,0.08)}
 .btn:active{transform:translateY(0)}
 :focus-visible{outline:none;box-shadow:var(--focus-ring)}
-.chart{margin-top:clamp(28px,4vw,44px);background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:clamp(20px,3.5vw,32px);box-shadow:var(--shadow-card)}
+.chart{margin-top:clamp(28px,4vw,44px);background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:clamp(20px,3.5vw,32px);box-shadow:var(--shadow-card)}
 .chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--rule);margin-bottom:4px}
 .chart h2{font-size:17px;font-weight:600;letter-spacing:-.015em;margin:0}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);font-weight:500}
 .key{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:6px}
-.row{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 7em;gap:6px 18px;padding:14px 16px;border-bottom:1px solid var(--rule-subtle);align-items:center;border-radius:8px;transition:background .15s ease}
+.row{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 7em;gap:6px 18px;padding:11px 12px;border-bottom:1px solid var(--rule-subtle);align-items:center;border-radius:8px;transition:background .15s ease}
 .row:last-child{border-bottom:none}
 .row:hover{background:var(--soft)}
 .row b{font-size:14.5px;font-weight:600;color:var(--ink)}
@@ -118,9 +119,9 @@ p{margin:0 0 12px;max-width:66ch;color:var(--text-secondary)}
 .pct.worse strong{color:var(--mute);background:var(--soft);border-color:var(--rule)}
 .controls{display:flex;gap:12px 16px;flex-wrap:wrap;align-items:end;margin:12px 0 16px}
 .controls .field{margin:0;flex:1 1 220px;max-width:340px}
-.scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--card);box-shadow:var(--shadow-card)}
-table{font-size:15px}
-th,td{padding:14px 18px;border-bottom:1px solid var(--rule-subtle);text-align:left}
+.scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:12px;background:var(--card);box-shadow:var(--shadow-card)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:12px 16px;border-bottom:1px solid var(--rule-subtle);text-align:left}
 thead th{border-bottom:1px solid var(--rule);background:var(--soft);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.cloud .where{display:block;font-size:11.5px;color:var(--mute);font-weight:450;margin-top:2px}
