@@ -743,6 +743,33 @@ def main():
         pmonth=pmonth, usd=usd, faq=PRICING_FAQ, op5=op5, sn5=sn5, hk5=hk5, fb5=fb5,
         pjs=json.dumps([{k: r[k] for k in ("slug", "name", "in", "out", "cache", "sg_in", "sg_out", "sg_cache")} for r in prows])))
 
+    # ---- How much does Claude Code cost? (owns "claude code cost") ----
+    # Plan prices from claude.com/pricing and the $13/day average from code.claude.com/docs/en/costs, checked 2026-12-08.
+    CC_COST_FAQ = [
+        ("Is Claude Code free?",
+         "No. Claude Code isn't included in the Free plan. It comes with every paid plan (Pro at $20 a month, Max at $100, Ultra at $200, Team and Enterprise), or you can pay per token with an API key."),
+        ("How much does Claude Code cost per day?",
+         "On the API, Anthropic puts the average at about $13 per developer per active day, $150 to $250 a month, with 90% of users under $30 a day. It depends mostly on the model, how long your sessions run and how much of the input is read from cache."),
+        ("Does Claude Pro include Claude Code?",
+         "Yes. Pro ($20 a month, or $17 billed yearly) includes Claude Code with usage limits that reset every five hours and weekly, shared with the Claude apps. Max gives 5 times Pro's usage and Ultra 10 times per week."),
+        ("Is Claude Max worth it for Claude Code?",
+         "If you use Claude Code most working days, usually yes: Anthropic's average API cost of $150 to $250 a month is above Max's $100, and Max also includes $100 a month in API credits. For occasional use, Pro or the API is cheaper."),
+        ("Is it cheaper to use Claude Code with an API key or a subscription?",
+         "For daily use, a subscription is usually cheaper. For occasional use or automation in scripts and CI, an API key is cheaper and has no fixed fee. You can also buy API tokens below list price through gateways such as SayGM."),
+    ]
+    ccc_url = domain + "/claude-code-cost/"
+    cccpage = {"title": f"How Much Does Claude Code Cost? Plans vs API ({pmonth})",
+               "description": f"Claude Code costs $20 to $200 a month on a Claude plan, or about $13 per active day on the API (Anthropic's average). Plans, per-day costs by model, a calculator, and what makes the bill climb. Checked {checked_human}.",
+               "og_title": "How much does Claude Code cost?", "url": ccc_url,
+               "jsonld": jsonld([{"@type": "WebPage", "name": "How much does Claude Code cost?", "url": ccc_url,
+                                  "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
+                                 faq_ld([{"q": q, "a": a} for q, a in CC_COST_FAQ])])}
+    (out / "claude-code-cost").mkdir()
+    (out / "claude-code-cost" / "index.html").write_text(env.get_template("claude-code-cost.html").render(
+        **{**common, "site": tagged("pricing"), "calc": False}, page=cccpage, prows=prows, pmonth=pmonth,
+        usd=usd, faq=CC_COST_FAQ, sn5=sn5,
+        pjs=json.dumps([{k: r[k] for k in ("slug", "name", "in", "out", "cache", "sg_in", "sg_out", "sg_cache")} for r in prows])))
+
     # ---- guide: Claude prompt caching not working ----
     gurl = domain + "/guides/claude-prompt-caching-not-working/"
     gpage = {"title": "Claude Prompt Caching Not Working? 5 Causes and Fixes",
@@ -1196,7 +1223,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
