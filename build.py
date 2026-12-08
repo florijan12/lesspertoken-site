@@ -1264,7 +1264,7 @@ def main():
     lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
-    (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nSitemap: {domain}/sitemap.xml\n")
+    (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nDisallow: /stats/\nSitemap: {domain}/sitemap.xml\n")
     md_pages = md.build_all(out, domain)  # Markdown copies for AI agents, served by worker.js
     for f in (ROOT / "static").iterdir():
         shutil.copy(f, out / f.name)

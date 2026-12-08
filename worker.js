@@ -1,8 +1,20 @@
 // Serves the static site from dist/. When a request asks for Markdown
 // (Accept: text/markdown), it returns the page's index.md copy instead, which md.py writes at build time.
+//
+// It also counts SayGM / Engy clicks: every /go/<page>-<spot>/ request is recorded in the ClickCounter
+// Durable Object (time, button, source page, country, human/agent/bot; no IP, no cookies), and
+// /stats/ shows the totals to whoever holds STATS_KEY (a Worker secret set in the Cloudflare dashboard).
+import { DurableObject } from "cloudflare:workers";
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
+    if (url.pathname.startsWith("/go/") && request.method === "GET" && env.CLICKS) {
+      ctx.waitUntil(recordClick(request, env, url).catch(() => {}));
+    }
+
     const wantsMd = /text\/markdown/i.test(request.headers.get("Accept") || "");
     const isPage = !/\.[a-z0-9]+$/i.test(url.pathname) && !url.pathname.startsWith("/go/");
     const mdPath = url.pathname.replace(/\/?$/, "/") + "index.md";
@@ -30,4 +42,172 @@ function markdown(res) {
   h.append("Vary", "Accept");
   h.set("X-Robots-Tag", "noindex"); // keep Google on the HTML pages
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+// ---------- click counting ----------
+
+const AGENT_RE = /ChatGPT-User|OAI-SearchBot|Claude-User|Claude-SearchBot|Perplexity-User|PerplexityBot|GoogleAgent|Gemini|MistralAI-User|DuckAssistBot|cohere-ai|YouBot|Operator/i;
+const BOT_RE = /bot\b|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|curl\/|wget|python-requests|httpx|headless|lighthouse|pingdom|uptime|monitor/i;
+
+function kindOf(request) {
+  const ua = request.headers.get("User-Agent") || "";
+  if (!ua) return "bot";
+  if (AGENT_RE.test(ua)) return "agent";
+  if (BOT_RE.test(ua)) return "bot";
+  // Link prefetches aren't clicks.
+  const purpose = request.headers.get("Sec-Purpose") || request.headers.get("Purpose") || "";
+  if (/prefetch|prerender/i.test(purpose)) return "bot";
+  return "human";
+}
+
+async function recordClick(request, env, url) {
+  const slug = url.pathname.replace(/^\/go\//, "").replace(/\/.*$/, "");
+  if (!/^[a-z0-9-]{1,60}$/.test(slug)) return;
+  const dash = slug.lastIndexOf("-");
+  const placement = dash > 0 ? slug.slice(0, dash) : slug;
+  const spot = dash > 0 ? slug.slice(dash + 1) : "";
+  let source = "";
+  try {
+    const ref = new URL(request.headers.get("Referer") || "");
+    source = ref.host === url.host ? ref.pathname : ref.host ? "external: " + ref.host : "";
+  } catch { /* no referer */ }
+  const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
+  await stub.record({
+    ts: Date.now(),
+    target: placement.startsWith("engy") ? "engy" : "saygm",
+    placement, spot,
+    source: source.slice(0, 200),
+    country: (request.cf && request.cf.country) || "",
+    kind: kindOf(request),
+  });
+}
+
+export class ClickCounter extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS clicks (
+      ts INTEGER NOT NULL, day TEXT NOT NULL, target TEXT, placement TEXT, spot TEXT,
+      source TEXT, country TEXT, kind TEXT)`);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS clicks_day ON clicks(day)");
+  }
+
+  record(c) {
+    const day = new Date(c.ts).toISOString().slice(0, 10);
+    this.sql.exec("INSERT INTO clicks VALUES (?,?,?,?,?,?,?,?)",
+      c.ts, day, c.target, c.placement, c.spot, c.source, c.country, c.kind);
+  }
+
+  summary(days) {
+    const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const all = (q, ...a) => this.sql.exec(q, ...a).toArray();
+    const today = new Date().toISOString().slice(0, 10);
+    const week = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    return {
+      since,
+      totals: all(`SELECT
+          SUM(kind='human' AND day=?) AS today, SUM(kind='human' AND day>=?) AS week,
+          SUM(kind='human' AND day>=?) AS period, SUM(kind='human') AS ever,
+          SUM(kind='agent' AND day>=?) AS agents, SUM(kind='bot' AND day>=?) AS bots
+        FROM clicks WHERE target='saygm'`, today, week, since, since, since)[0],
+      engy: all("SELECT COUNT(*) AS n FROM clicks WHERE target='engy' AND kind!='bot' AND day>=?", since)[0],
+      byDay: all("SELECT day, SUM(kind='human') AS human, SUM(kind='agent') AS agent FROM clicks WHERE day>=? AND target='saygm' GROUP BY day ORDER BY day", since),
+      byButton: all("SELECT target, placement, spot, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY target, placement, spot ORDER BY n DESC LIMIT 30", since),
+      bySource: all("SELECT source, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY source ORDER BY n DESC LIMIT 30", since),
+      byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY country ORDER BY n DESC LIMIT 15", since),
+      byTarget: all("SELECT target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY target, kind ORDER BY target, kind", since),
+      recent: all("SELECT ts, target, placement, spot, source, country, kind FROM clicks ORDER BY ts DESC LIMIT 25"),
+    };
+  }
+}
+
+// ---------- private stats page ----------
+
+async function sha256(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function noStore(body, status = 200, extra = {}) {
+  return new Response(body, { status, headers: {
+    "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", ...extra } });
+}
+
+async function stats(request, env, url) {
+  if (!env.STATS_KEY || !env.CLICKS) return new Response("Not found", { status: 404 });
+  const want = await sha256(env.STATS_KEY);
+  const cookie = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lpt_stats=([a-f0-9]{64})/);
+  const given = url.searchParams.get("key");
+  if (given) {
+    if ((await sha256(given)) !== want) return noStore("Wrong key.", 403);
+    // Swap the key in the address bar for a cookie, so it doesn't sit in browser history.
+    return new Response(null, { status: 303, headers: {
+      Location: "/stats/" + (url.searchParams.get("days") ? "?days=" + url.searchParams.get("days") : ""),
+      "Set-Cookie": `lpt_stats=${want}; Path=/stats; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict`,
+      "Cache-Control": "no-store" } });
+  }
+  if (!cookie || cookie[1] !== want) {
+    return noStore(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Stats</title><form style="font:16px system-ui;margin:20vh auto;max-width:320px">
+      <p>Click stats are private.</p><input name="key" type="password" placeholder="Stats key" autofocus
+      style="width:100%;padding:10px;font:inherit"><button style="margin-top:8px;padding:8px 14px;font:inherit">Open</button></form>`, 401);
+  }
+  const days = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 365);
+  const s = await env.CLICKS.get(env.CLICKS.idFromName("all")).summary(days);
+  return noStore(render(s, days));
+}
+
+const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const n = v => Number(v || 0).toLocaleString("en-US");
+
+function table(rows, cols) {
+  if (!rows.length) return `<p class="muted">No clicks yet.</p>`;
+  return `<table><tr>${cols.map(c => `<th${c[2] ? ' class="r"' : ""}>${c[0]}</th>`).join("")}</tr>${
+    rows.map(r => `<tr>${cols.map(c => `<td${c[2] ? ' class="r"' : ""}>${esc(c[1](r))}</td>`).join("")}</tr>`).join("")}</table>`;
+}
+
+function render(s, days) {
+  const t = s.totals || {};
+  const max = Math.max(1, ...s.byDay.map(d => d.human + d.agent));
+  const bars = s.byDay.map(d => `<div class="bar" title="${d.day}: ${d.human} human, ${d.agent} agent">
+      <span style="height:${(d.human / max) * 100}%"></span><span class="a" style="height:${(d.agent / max) * 100}%"></span>
+      <i>${d.day.slice(5)}</i></div>`).join("");
+  const range = [7, 30, 90, 365].map(d => d === days ? `<b>${d} days</b>` : `<a href="?days=${d}">${d} days</a>`).join(" · ");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SayGM clicks · LessPerToken</title><style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 18px;color:#111}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}.muted{color:#667}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+.tile{border:1px solid #dde;border-radius:10px;padding:12px}.tile b{display:block;font-size:26px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:160px;border-bottom:1px solid #dde;padding-bottom:18px;overflow-x:auto}
+.bar{flex:1;min-width:10px;height:100%;display:flex;flex-direction:column-reverse;position:relative}
+.bar span{background:#0a7a52;display:block}.bar span.a{background:#7aa7ff}.bar i{position:absolute;bottom:-18px;font-size:10px;color:#889;font-style:normal;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef}.r{text-align:right}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.key i{display:inline-block;width:10px;height:10px;margin:0 4px 0 12px;background:#0a7a52}.key i.a{background:#7aa7ff}
+</style></head><body>
+<h1>SayGM clicks</h1>
+<p class="muted">Clicks on LessPerToken's /go/ buttons, counted by the site's Worker. ${range}</p>
+<div class="tiles">
+<div class="tile">Today<b>${n(t.today)}</b></div>
+<div class="tile">Last 7 days<b>${n(t.week)}</b></div>
+<div class="tile">Last ${days} days<b>${n(t.period)}</b></div>
+<div class="tile">All time<b>${n(t.ever)}</b></div>
+<div class="tile">AI agents, ${days} days<b>${n(t.agents)}</b></div>
+<div class="tile">Bots ignored<b>${n(t.bots)}</b></div>
+<div class="tile">Engy, ${days} days<b>${n((s.engy || {}).n)}</b></div>
+</div>
+<p class="muted">The first four tiles and the chart count people clicking through to SayGM. Times are UTC.</p>
+<h2>Per day</h2><p class="key muted"><i></i>people<i class="a"></i>AI agents</p>
+<div class="chart">${bars || '<p class="muted">No clicks yet.</p>'}</div>
+<div class="cols">
+<div><h2>Which button</h2>${table(s.byButton, [["Goes to", r => r.target], ["Page", r => r.placement], ["Spot", r => r.spot], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h2>Which page they clicked on</h2>${table(s.bySource, [["Page", r => r.source || "(no referrer)"], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h2>Country</h2>${table(s.byCountry, [["Country", r => r.country || "?"], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h2>SayGM vs Engy</h2>${table(s.byTarget, [["Goes to", r => r.target], ["Visitor", r => r.kind], ["Clicks", r => n(r.n), 1]])}</div>
+</div>
+<h2>Latest 25</h2>${table(s.recent, [["Time (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Button", r => r.placement + "-" + r.spot], ["From", r => r.source], ["Country", r => r.country], ["Visitor", r => r.kind]])}
+<p class="muted" style="margin-top:28px">Clicks only: whether someone signed up shows in your SayGM referral dashboard. "People", "AI agents" and "bots" are told apart by the browser's user agent, so treat the split as approximate.</p>
+</body></html>`;
 }
