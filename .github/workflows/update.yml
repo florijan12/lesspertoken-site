@@ -50,3 +50,14 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
+      - name: Re-apply the /stats/ password after every deploy
+        env:
+          STATS_KEY: ${{ secrets.STATS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$STATS_KEY" ]; then
+            printf %s "$STATS_KEY" | npx -y wrangler@4 secret put STATS_KEY
+          else
+            echo "STATS_KEY GitHub secret not set; skipping"
+          fi

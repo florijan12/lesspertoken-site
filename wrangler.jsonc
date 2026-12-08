@@ -14,6 +14,8 @@
     { "pattern": "lesspertoken.com", "custom_domain": true }
   ],
   "workers_dev": true,
+  // Don't wipe variables added in the Cloudflare dashboard on each deploy
+  "keep_vars": true,
   // Click counter for /go/ links, read on the private /stats/ page (needs the STATS_KEY secret)
   "durable_objects": {
     "bindings": [{ "name": "CLICKS", "class_name": "ClickCounter" }]
