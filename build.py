@@ -396,6 +396,13 @@ POSTS = [
      "seo_title": "We Audited 5 Open-Source AI Apps for Wasted LLM Tokens",
      "description": "GPT Researcher, browser-use, mem0, nanobot and Atomic Chat: every one had a prompt-caching leak, usually on Claude. What we found and what got fixed.",
      "og_head": "We audited 5 open-source AI apps", "og_stat": "All 5 had a prompt-caching leak"},
+    {"slug": "why-saygm-is-cheaper-bittensor", "template": "posts/bittensor-cheaper.html", "part": 9,
+     "date": "2026-12-08",
+     "title": "Why SayGM can sell Claude, GPT and Gemini at half price: Bittensor, explained",
+     "short": "Why SayGM is cheaper: Bittensor",
+     "seo_title": "Why SayGM Is Cheaper: How Bittensor Cuts LLM API Prices",
+     "description": "SayGM sells Claude, GPT and Gemini about half below list. How Bittensor miners bid for requests, what network emissions subsidise, and what to check.",
+     "og_head": "Why SayGM is half price", "og_stat": "Miners bid for your request on Bittensor"},
 ]
 
 
