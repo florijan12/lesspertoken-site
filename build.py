@@ -32,6 +32,21 @@ def human_date(iso):
     return f"{d.day} {d.strftime('%B %Y')}"
 
 
+def model_seo_title(m):
+    """Model-page <title>: the model name, the word people search for ("pricing"), and the routes
+    compared. It never says "cheapest": on some models OpenRouter or Engy is cheaper, and the
+    title shouldn't promise what the table then contradicts. First variant that fits 60 chars wins."""
+    n = m["name"]
+    variants = []
+    if m.get("engy"):
+        variants += [f"{n} API Pricing: SayGM vs OpenRouter vs Engy (2026)",
+                     f"{n} API Pricing: SayGM vs OpenRouter vs Engy"]
+    variants += [f"{n} API Pricing: SayGM vs OpenRouter (2026)",
+                 f"{n} API Pricing: SayGM vs OpenRouter",
+                 f"{n} API Pricing Compared"]
+    return next((v for v in variants if len(v) <= 60), variants[-1])
+
+
 def enrich(m, fee):
     o, s, l = m["openrouter"], m["saygm"], m["list"]
     eff = lambda v: None if v is None else v * (1 + fee)
@@ -372,7 +387,7 @@ POSTS = [
      "title": "We audited Firecrawl: a security UUID quietly defeats prompt caching",
      "short": "Auditing Firecrawl's token use",
      "seo_title": "Firecrawl Cost Audit: A UUID That Breaks Prompt Caching",
-     "description": "Firecrawl's injection guard puts a fresh UUID in the system prompt of every page chunk, so OpenAI's automatic caching never hits. Plus output caps that are computed but never applied, and a 12k thinking budget for JSON repair.",
+     "description": "Firecrawl's injection guard puts a fresh UUID in every chunk's system prompt, so OpenAI's automatic caching never hits. Plus uncapped outputs and a stale price table.",
      "og_head": "We audited Firecrawl's LLM calls", "og_stat": "A UUID per call: the prompt cache never hits"},
     {"slug": "open-source-llm-cost-audits", "template": "posts/roundup-audits.html", "part": 7,
      "date": "2026-12-02",
@@ -531,8 +546,7 @@ def main():
         mtitle = (f"{m['name']} API: {m['save']}% cheaper on SayGM than OpenRouter" if m["cheaper"]
                   else f"{m['name']} API prices: SayGM vs OpenRouter")
         mpage = {
-            "title": (f"Cheapest {m['name']} API: SayGM vs OpenRouter (2026)"
-                      if len(m['name']) <= 20 else f"Cheapest {m['name']} API: SayGM vs OpenRouter"),
+            "title": model_seo_title(m),
             "description": (f"{m['name']} costs {m['f']['sg_in']} / {m['f']['sg_out']} per 1M tokens on SayGM vs {m['f']['or_in']} / {m['f']['or_out']} on OpenRouter with fees: "
                             + (f"{m['save']}% less." if m["cheaper"] else "OpenRouter is cheaper now.")),
             "og_title": mtitle, "url": murl,
@@ -693,7 +707,7 @@ def main():
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
     cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": What to Do",
-              "description": "Why Claude Code says the prompt cache has likely expired and your next message will re-cache, what that turn costs, whether to send, /compact or /clear, and how to set a 1h cache.",
+              "description": "Why Claude Code says the prompt cache has likely expired, what that turn costs, whether to send, /compact or /clear, and how to set a 1-hour cache.",
               "og_title": "Claude Code: \"prompt cache has likely expired\" explained", "url": ceurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code \"prompt cache has likely expired\": what it means and what to do",
                                  "url": ceurl, "datePublished": "2026-12-07", "dateModified": "2026-12-07",
@@ -878,7 +892,7 @@ def main():
         }
         for r in idx["rows"]:
             r["move"] = "" if r["move"] is None else f"{r['move']:+.1f}%"
-        pxpage = {"title": "AI API Price Index: What the Same LLM Workload Costs, Tracked Daily",
+        pxpage = {"title": "AI API Price Index: Same LLM Workload, Tracked Daily",
                   "description": f"A fixed basket of {len(last)} models, a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One recorded snapshot a day, no backfilled history.",
                   "og_title": "The AI API price index", "url": pxurl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "AI API price index", "url": pxurl,
