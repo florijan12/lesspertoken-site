@@ -681,8 +681,8 @@ def main():
     gurl = domain + "/guides/claude-prompt-caching-not-working/"
     gpage = {"title": "Claude Prompt Caching Not Working? 5 Causes and Fixes",
              "description": "cache_read_input_tokens stuck at 0, or the prompt cache keeps expiring? Why Claude caching fails on the Anthropic API, OpenRouter and Bedrock, and the fix for each.",
-             "og_title": "Claude prompt caching not working? How to fix it", "url": gurl,
-             "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? How to fix it on OpenRouter, Bedrock and the Anthropic API",
+             "og_title": "Claude prompt caching not working? 5 causes and fixes", "url": gurl,
+             "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? 5 causes and how to fix them",
                                 "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-07",
                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                faq_ld([{"q": q, "a": a} for q, a in CLAUDE_CACHE_FAQ])])}
@@ -696,8 +696,8 @@ def main():
     g4url = domain + "/guides/gemini-4-context-caching-not-working/"
     g4page = {"title": "Gemini 4 Context Caching Not Working? Explicit Caching Is Gone",
               "description": "Gemini 4 doesn't support explicit caching: caches.create returns 400 and cachedContentTokenCount stays at 0. Why, and how to get the 95% cache discount back.",
-              "og_title": "Gemini 4 context caching not working? How to fix it", "url": g4url,
-              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Gemini 4 context caching not working? How to fix it on Neon, Argon and Hydrogen",
+              "og_title": "Gemini 4 context caching not working? Explicit caching is gone", "url": g4url,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Gemini 4 context caching not working? Explicit caching is gone: how to fix it",
                                  "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-12-07",
                                  "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                 faq_ld([{"q": q, "a": a} for q, a in GEMINI_CACHE_FAQ])])}
@@ -954,10 +954,10 @@ def main():
          "blurb": "Why GPT-6.2 bills the Responses instructions field at full price every call, and the one-line fix."},
         {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
          "blurb": "Minimum prompt length, cache read and write prices and cache lifetime for all 14 models, in one table."},
-        {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? How to fix it",
-         "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, and the fix for each."},
-        {"url": base + "/guides/gemini-4-context-caching-not-working/", "title": "Gemini 4 context caching not working? How to fix it",
-         "blurb": "Why Gemini 4 rejects explicit caches, why implicit cache hits stay at zero, and what to do instead."},
+        {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? 5 causes and fixes",
+         "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, how to ask the API why it missed, and the fix for each."},
+        {"url": base + "/guides/gemini-4-context-caching-not-working/", "title": "Gemini 4 context caching not working? Explicit caching is gone",
+         "blurb": "Why Gemini 4 rejects explicit caches, what the new 12-hour implicit cache changes, and what to do instead."},
         {"url": base + "/guides/claude-code-using-too-many-tokens/", "title": "Claude Code using too many tokens? Check your subagents",
          "blurb": "Why installed agents cost tokens on every request, run on Opus by default, and how to fix both."},
         {"url": base + "/guides/claude-api-429-rate-limit-or-spend-cap/", "title": "Claude API 429 error: rate limit or spend cap?",
