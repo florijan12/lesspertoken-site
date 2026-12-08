@@ -1,0 +1,87 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#bittensor">Bittensor</a><a href="#why">Why cheaper</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block cta_title %}Same models, about {{ ex.save }}% less on Claude{% endblock %}
+{% block main %}
+{% set rows = [bs['claude-opus-5-5'], bs['claude-sonnet-5-5'], bs['gpt-6-2-sol'], bs['gemini-4-neon']] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">SayGM sells Claude, GPT and Gemini at about half of list price. The reason is not a trick with the models. It is a market: independent providers bid against each other to serve your request, and that market runs on Bittensor. Here is how it works, what is subsidised, and what to check before you rely on it.</p>
+</div></section>
+
+<section class="band tight" id="gap" data-toc="The gap"><div class="wrap">
+<h2>How big is the gap?</h2>
+<p>List price is what the model maker charges. SayGM is the rate a provider currently offers through the gateway, capped at list. Per million tokens, from our daily price check:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">List in / out</th><th class="n">SayGM in / out</th><th class="n">Below list</th></tr></thead>
+<tbody>
+{% for m in rows %}<tr><td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a></td><td class="n">${{ '%.2f'|format(m.list['in']) }} / ${{ '%.2f'|format(m.list.out) }}</td><td class="n">${{ '%.2f'|format(m.saygm['in']) }} / ${{ '%.2f'|format(m.saygm.out) }}</td><td class="n save">−{{ ((1 - m.saygm['in'] / m.list['in']) * 100)|round|int }}%</td></tr>
+{% endfor %}</tbody></table></div>
+<p>A discount that size makes people suspicious, and they are right to be. A model maker does not sell the same tokens to a reseller at half price for no reason. So where does the other half come from?</p>
+</div></section>
+
+<section class="band tight" id="bittensor" data-toc="What Bittensor is"><div class="wrap">
+<h2>What Bittensor has to do with it</h2>
+<p>Bittensor is a network of subnets. Each subnet defines a job, <b>miners</b> do it, <b>validators</b> score the work, and the network pays both in its own token. SayGM is one of those subnets, subnet 28. Its job is selling model access.</p>
+<ul>
+<li><b>Miners are inference providers.</b> Each one brings its own paid account with Anthropic, OpenAI, Google, a cloud platform or another host, and runs SayGM's software inside a sealed confidential VM so the keys stay inside it.</li>
+<li><b>Each miner names a discount off the retail price.</b> The gateway sends each request to the cheapest qualifying provider for that model. Lower bids win more requests.</li>
+<li><b>Rates are capped at list price.</b> A provider can undercut the maker, never exceed it.</li>
+</ul>
+<p>SayGM itself describes this as "like a hotel deal site": providers compete on price below the public rate card, and you get the best rate without managing providers yourself. SayGM keeps a small share only when you pay less than list.</p>
+</div></section>
+
+<section class="band tight" id="why" data-toc="Why it's cheaper"><div class="wrap">
+<h2>Why can a provider afford to sell below list?</h2>
+<p>SayGM does not publish a line-by-line breakdown, so this is our reading of its pages and of independent subnet trackers. Treat the second reason especially as analysis, not as SayGM's statement.</p>
+<h3>1. Providers may buy tokens cheaper than list</h3>
+<p>A provider's upstream account does not have to pay the public rate card. Large accounts can have volume commitments or cloud credits that lower their effective cost. A miner earns the gap between that cost and the price it bids. Which providers have which discounts is not public, so we cannot tell you how much of the saving comes from here.</p>
+<h3>2. The network pays miners on top of customer revenue</h3>
+<p>Bittensor mints new tokens every day and splits them between subnets. Subnet trackers report that SayGM receives about 3.7% of network emissions, and that each subnet splits its share roughly 41% to miners, 41% to validators and stakers, and 18% to the subnet owner. A miner is therefore paid twice: by customers per token, and by the network for being a useful miner. That second income lets it bid below what the tokens cost it and still come out ahead.</p>
+<p>One analyst piece makes the same point about inference subnets in general: some price below what they could sustain without emissions, which buys distribution. In plain terms, part of your discount may be the network subsidising the bid. A forum comment from the community puts it as "as long as emissions retain market value, miners can bid down and earn spreads". If that value falls, the room to undercut falls too.</p>
+<h3>3. Competition passes the rest on</h3>
+<p>With hundreds of miners competing for the same requests (trackers list 245 miners for 256 slots), a miner that keeps a fat margin loses the request to one that does not. The market pushes bids toward each provider's real floor.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="What to check"><div class="wrap">
+<h2>What this means for you</h2>
+<div class="three checklist">
+<div><h3>The discount floats</h3><p>Rates move as provider supply changes. We re-check them daily; the table above is today's, not a promise.</p></div>
+<div><h3>Not every model wins</h3><p>On some routes a cloud or another gateway is cheaper. Our <a href="{{ base }}/alternatives/openrouter/">gateway comparison</a> shows those rows as plainly as the wins.</p></div>
+<div><h3>Privacy is different</h3><p>The gateway is sealed in an Intel TDX enclave, but on Claude, GPT and Gemini the provider and model maker still process your prompt under their API terms. Only the confidential (TEE) models stay sealed end to end.</p></div>
+</div>
+<p><b>How to check the claim yourself:</b></p>
+<ul>
+<li>Compare the SayGM rate to the model maker's own price page, which we link on every <a href="{{ base }}/#prices">model row</a>.</li>
+<li>Look at a real bill: SayGM returns an <code>x-gm-model-served</code> header confirming the model that answered, and a request id you can quote.</li>
+<li>Run a small prepaid test with your own prompts before you move a workload. For jobs that can wait a day, the makers' own batch APIs are 50% off list and may still be the better deal.</li>
+</ul>
+<p>Switching is a base URL and key change in the OpenAI, Anthropic or Gemini SDK. If you run a cached coding agent, the numbers in <a href="{{ base }}/blog/token-saving-basics/">part 1 of this series</a> show what the discount does to a monthly bill.</p>
+<p class="small">Disclosure: we earn a reward if you sign up to SayGM through our links. Your price is the same.</p>
+</div></section>
+
+<section class="band tight" id="sources" data-toc="Sources"><div class="wrap">
+<h2>Sources</h2>
+<p class="small">Checked {{ checked_human }}. Emission shares, miner counts and the miner payout mechanism are third-party tracker figures and change daily. Prices in the table come from <a href="https://saygm.com/pricing">SayGM</a> and the makers' list prices.</p>
+<ul class="small">
+<li><a href="https://saygm.com/why-cheaper">SayGM: why it's cheaper, and how to check</a></li>
+<li><a href="https://saygm.com/vs/direct">SayGM vs buying direct</a></li>
+<li><a href="https://bittensor.ai/subnets/28">Bittensor.ai: subnet 28 overview</a></li>
+<li><a href="https://subnetradar.com/subnet/28">SubnetRadar: SN28 emission split and miner payouts</a></li>
+<li><a href="https://blockchainaudits.substack.com/p/an-overview-of-bittensor-subnets">Overview of Bittensor subnets (analysis)</a></li>
+<li><a href="https://www.bittensor.com/docs">Bittensor documentation</a></li>
+</ul>
+</div></section>
+
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/alternatives/openrouter/">SayGM vs OpenRouter vs Engy: price comparison</a></li>
+<li><a href="{{ base }}/">Compare prices for every model</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}
