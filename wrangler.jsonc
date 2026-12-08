@@ -13,5 +13,10 @@
   "routes": [
     { "pattern": "lesspertoken.com", "custom_domain": true }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  // Click counter for /go/ links, read on the private /stats/ page (needs the STATS_KEY secret)
+  "durable_objects": {
+    "bindings": [{ "name": "CLICKS", "class_name": "ClickCounter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClickCounter"] }]
 }
