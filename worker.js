@@ -11,6 +11,9 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
+    const countView = (format) => {
+      if (env.CLICKS && request.method === "GET") ctx.waitUntil(recordView(request, env, url, format).catch(() => {}));
+    };
     if (url.pathname.startsWith("/go/") && request.method === "GET" && env.CLICKS) {
       ctx.waitUntil(recordClick(request, env, url).catch(() => {}));
     }
@@ -21,12 +24,13 @@ export default {
 
     if (wantsMd && isPage && (request.method === "GET" || request.method === "HEAD")) {
       const res = await env.ASSETS.fetch(new Request(new URL(mdPath, url.origin), { method: request.method }));
-      if (res.ok) return markdown(res);
+      if (res.ok) { countView("md"); return markdown(res); }
     }
 
     const res = await env.ASSETS.fetch(request);
-    if (url.pathname.endsWith(".md")) return markdown(res);
+    if (url.pathname.endsWith(".md")) { if (res.ok) countView("md"); return markdown(res); }
     if (isPage && (res.headers.get("Content-Type") || "").includes("text/html")) {
+      if (res.ok) countView("html");
       const h = new Headers(res.headers);
       h.append("Vary", "Accept");
       h.append("Link", `<${mdPath}>; rel="alternate"; type="text/markdown"`);
@@ -46,18 +50,41 @@ function markdown(res) {
 
 // ---------- click counting ----------
 
-const AGENT_RE = /ChatGPT-User|OAI-SearchBot|Claude-User|Claude-SearchBot|Perplexity-User|PerplexityBot|GoogleAgent|Gemini|MistralAI-User|DuckAssistBot|cohere-ai|YouBot|Operator/i;
-const BOT_RE = /bot\b|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|curl\/|wget|python-requests|httpx|headless|lighthouse|pingdom|uptime|monitor/i;
+// Visitor types, from the User-Agent header (which anyone can fake, so treat them as approximate).
+// AI agent: an assistant fetching a page because a user asked it to, right now.
+const AI_AGENT_RE = /ChatGPT-User|Claude-User|Perplexity-User|MistralAI-User|DuckAssistBot|Google-Agent|GoogleAgent|Operator|YouBot/i;
+// AI crawler: collecting pages for training or for an AI search index.
+const AI_CRAWLER_RE = /GPTBot|OAI-SearchBot|ClaudeBot|Claude-SearchBot|anthropic-ai|Claude-Web|PerplexityBot|CCBot|Bytespider|Amazonbot|meta-externalagent|meta-externalfetcher|cohere-ai|cohere-training|Google-CloudVertexBot|Diffbot|ImagesiftBot|Timpibot|PetalBot|AI2Bot|Kangaroo Bot|PanguBot|Ai2Bot|omgili|webzio/i;
+const SEARCH_RE = /Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|Qwantbot|SeznamBot|Yeti\/|Sogou|MojeekBot|Bravebot/i;
+const BOT_RE = /bot\b|bot\/|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|curl\/|wget|python-requests|python-urllib|httpx|aiohttp|go-http-client|okhttp|java\/|headless|lighthouse|pingdom|uptime|monitor|scrapy|node-fetch|axios|undici/i;
 
-function kindOf(request) {
+function visitorType(request) {
   const ua = request.headers.get("User-Agent") || "";
   if (!ua) return "bot";
-  if (AGENT_RE.test(ua)) return "agent";
+  if (AI_AGENT_RE.test(ua)) return "ai_agent";
+  if (AI_CRAWLER_RE.test(ua)) return "ai_crawler";
+  if (SEARCH_RE.test(ua)) return "search";
   if (BOT_RE.test(ua)) return "bot";
-  // Link prefetches aren't clicks.
+  return "person";
+}
+
+function isPrefetch(request) {
   const purpose = request.headers.get("Sec-Purpose") || request.headers.get("Purpose") || "";
-  if (/prefetch|prerender/i.test(purpose)) return "bot";
-  return "human";
+  return /prefetch|prerender/i.test(purpose);
+}
+
+// Clicks keep their three groups: human, agent, bot. Link prefetches aren't clicks.
+function kindOf(request) {
+  if (isPrefetch(request)) return "bot";
+  const v = visitorType(request);
+  return v === "person" ? "human" : v === "ai_agent" ? "agent" : "bot";
+}
+
+async function recordView(request, env, url, format) {
+  if (isPrefetch(request)) return;
+  const path = url.pathname.replace(/index\.md$/, "").slice(0, 200) || "/";
+  const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
+  await stub.view(new Date().toISOString().slice(0, 10), path, visitorType(request), format);
 }
 
 async function recordClick(request, env, url) {
@@ -90,6 +117,15 @@ export class ClickCounter extends DurableObject {
       ts INTEGER NOT NULL, day TEXT NOT NULL, target TEXT, placement TEXT, spot TEXT,
       source TEXT, country TEXT, kind TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS clicks_day ON clicks(day)");
+    // Page views: one counter per day, page, visitor type and format, so storage stays small.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS views (
+      day TEXT NOT NULL, path TEXT NOT NULL, vtype TEXT NOT NULL, format TEXT NOT NULL, n INTEGER NOT NULL,
+      PRIMARY KEY (day, path, vtype, format))`);
+  }
+
+  view(day, path, vtype, format) {
+    this.sql.exec(`INSERT INTO views VALUES (?,?,?,?,1)
+      ON CONFLICT(day, path, vtype, format) DO UPDATE SET n = n + 1`, day, path, vtype, format);
   }
 
   record(c) {
@@ -117,6 +153,11 @@ export class ClickCounter extends DurableObject {
       byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY country ORDER BY n DESC LIMIT 15", since),
       byTarget: all("SELECT target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY target, kind ORDER BY target, kind", since),
       recent: all("SELECT ts, target, placement, spot, source, country, kind FROM clicks ORDER BY ts DESC LIMIT 25"),
+      viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? GROUP BY vtype", since),
+      viewDays: all("SELECT day, vtype, SUM(n) AS n FROM views WHERE day>=? GROUP BY day, vtype ORDER BY day", since),
+      topPeople: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype='person' GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      topAI: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype IN ('ai_agent','ai_crawler') GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      viewsSince: (all("SELECT MIN(day) AS d FROM views")[0] || {}).d,
     };
   }
 }
@@ -167,6 +208,37 @@ function table(rows, cols) {
     rows.map(r => `<tr>${cols.map(c => `<td${c[2] ? ' class="r"' : ""}>${esc(c[1](r))}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
+const VTYPES = [
+  ["person", "People", "#0a7a52"], ["ai_agent", "AI agents (for a user)", "#7aa7ff"],
+  ["ai_crawler", "AI crawlers", "#b48cf2"], ["search", "Search crawlers", "#f0a43a"], ["bot", "Other bots", "#c4c9d4"],
+];
+
+function visits(s, days) {
+  const by = Object.fromEntries((s.viewTypes || []).map(r => [r.vtype, r]));
+  const total = (s.viewTypes || []).reduce((a, r) => a + r.n, 0);
+  if (!total) return `<p class="muted">No page visits recorded yet. Counting started when this was deployed.</p>`;
+  const pct = v => total ? Math.round((v / total) * 100) + "%" : "";
+  const tiles = VTYPES.map(([k, label, col]) => {
+    const r = by[k] || { n: 0, md: 0 };
+    return `<div class="tile" style="border-left:4px solid ${col}">${label}<b>${n(r.n)}</b><span class="muted">${pct(r.n)}${r.md ? ` · ${n(r.md)} as Markdown` : ""}</span></div>`;
+  }).join("");
+  const dayMap = {};
+  for (const r of s.viewDays || []) (dayMap[r.day] ||= {})[r.vtype] = r.n;
+  const daysList = Object.keys(dayMap).sort();
+  const max = Math.max(1, ...daysList.map(d => Object.values(dayMap[d]).reduce((a, b) => a + b, 0)));
+  const bars = daysList.map(d => `<div class="bar" title="${d}: ${VTYPES.map(([k, l]) => `${l} ${dayMap[d][k] || 0}`).join(", ")}">${
+    VTYPES.map(([k, , col]) => `<span style="height:${((dayMap[d][k] || 0) / max) * 100}%;background:${col}"></span>`).join("")}<i>${d.slice(5)}</i></div>`).join("");
+  return `<p class="muted">Every page request in the last ${days} days${s.viewsSince ? `, counted since ${s.viewsSince}` : ""}, HTML or Markdown. Assets and /go/ links aren't included.</p>
+<div class="tiles">${tiles}</div>
+<p class="key muted">${VTYPES.map(([, l, col]) => `<i style="background:${col}"></i>${l}`).join("")}</p>
+<div class="chart">${bars}</div>
+<div class="cols">
+<div><h2>Top pages for people</h2>${table(s.topPeople || [], [["Page", r => r.path], ["Visits", r => n(r.n), 1]])}</div>
+<div><h2>Top pages for AI</h2>${table(s.topAI || [], [["Page", r => r.path], ["Fetches", r => n(r.n), 1]])}</div>
+</div>
+<p class="muted">AI agents fetch a page because someone asked an assistant something just now; AI crawlers collect pages for training or AI search indexes. Visitor types come from the user agent, which can be faked, so treat them as approximate.</p>`;
+}
+
 function render(s, days) {
   const t = s.totals || {};
   const max = Math.max(1, ...s.byDay.map(d => d.human + d.agent));
@@ -175,7 +247,7 @@ function render(s, days) {
       <i>${d.day.slice(5)}</i></div>`).join("");
   const range = [7, 30, 90, 365].map(d => d === days ? `<b>${d} days</b>` : `<a href="?days=${d}">${d} days</a>`).join(" · ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SayGM clicks · LessPerToken</title><style>
+<title>Clicks and visits · LessPerToken</title><style>
 body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 18px;color:#111}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}.muted{color:#667}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
@@ -207,7 +279,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 <div><h2>Country</h2>${table(s.byCountry, [["Country", r => r.country || "?"], ["Clicks", r => n(r.n), 1]])}</div>
 <div><h2>SayGM vs Engy</h2>${table(s.byTarget, [["Goes to", r => r.target], ["Visitor", r => r.kind], ["Clicks", r => n(r.n), 1]])}</div>
 </div>
-<h2>Latest 25</h2>${table(s.recent, [["Time (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Button", r => r.placement + "-" + r.spot], ["From", r => r.source], ["Country", r => r.country], ["Visitor", r => r.kind]])}
+<h2>All page visits by visitor type</h2>
+${visits(s, days)}
+<h2>Latest 25 clicks</h2>${table(s.recent, [["Time (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Button", r => r.placement + "-" + r.spot], ["From", r => r.source], ["Country", r => r.country], ["Visitor", r => r.kind]])}
 <p class="muted" style="margin-top:28px">Clicks only: whether someone signed up shows in your SayGM referral dashboard. "People", "AI agents" and "bots" are told apart by the browser's user agent, so treat the split as approximate.</p>
 </body></html>`;
 }
