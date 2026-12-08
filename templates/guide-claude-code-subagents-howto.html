@@ -7,6 +7,7 @@
 <h1>Claude Code subagents: how they work, how to make one, and what they cost</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 8 December 2026. Checked against Claude Code's docs on the same day.</p>
 <p class="lede"><b>Short answer:</b> a subagent is a separate Claude that your Claude Code session hands a task to. It works in its own context window, with its own instructions, tools and model, and sends back only a summary, so long searches and logs stay out of your main conversation. Claude Code ships with several, such as Explore and Plan. You add your own as Markdown files in <code>.claude/agents/</code>. Each one spends its own tokens, so the model you give it matters more than anything else for cost.</p>
+<p class="series">Trying to use fewer tokens overall? See <a href="{{ base }}/guides/save-tokens-claude-code/">how to save tokens in Claude Code</a>.</p>
 <p class="series">Already using subagents and the bill went up? See <a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens? Check your subagents</a>.</p>
 </div></section>
 
