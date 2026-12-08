@@ -1086,16 +1086,59 @@ def main():
             {"need": "Fine-tuning or dedicated capacity", "pick": "Together AI"},
             {"need": "Image, video and audio too", "pick": "Cheaper Inference or Venice"},
             {"need": "Encrypted open models", "pick": "Venice or SayGM's -tee routes"},
+            {"need": "Self-hosted, no gateway fee", "pick": "LiteLLM, open source, with your own provider keys"},
+            {"need": "Already deploying on Vercel or Cloudflare", "pick": "Vercel AI Gateway or Cloudflare AI Gateway"},
+        ]
+        # Pass-through gateways: they don't resell at their own price, so they aren't in the price table.
+        # Facts checked 8 Dec 2026 on each provider's pricing page.
+        tools = [
+            {"id": "cloudflare-ai-gateway", "name": "Cloudflare AI Gateway", "url": "https://developers.cloudflare.com/ai-gateway/reference/pricing/",
+             "best": "Teams already on Cloudflare who want logging, caching and rate limits in front of their own keys",
+             "pricing": "Core gateway free on every Cloudflare plan with your own provider keys; Unified Billing (Cloudflare's keys, one bill) adds a 5% fee on credits bought. Log storage is billed separately.",
+             "how": "Hosted by Cloudflare. Use your own keys, or Unified Billing for OpenAI, Anthropic, Google and Workers AI models.",
+             "vs": "Same token price as buying direct. With your own keys, no fee at all; with Unified Billing, 5% versus OpenRouter's 5.5%."},
+            {"id": "helicone", "name": "Helicone", "url": "https://www.helicone.ai/pricing",
+             "best": "Logging and cost tracking first, routing second",
+             "pricing": "Open source and free to self-host. Hosted plans: Hobby, Pro at $79 / month and Team at $799 / month, the paid ones with usage-based overage. The hosted gateway passes model prices through with no markup.",
+             "how": "Hosted or self-hosted; one OpenAI-compatible endpoint for 100+ models, with failover and caching.",
+             "vs": "No token markup, but a monthly plan once you outgrow Hobby."},
+            {"id": "litellm", "name": "LiteLLM", "url": "https://www.litellm.ai/pricing",
+             "best": "Self-hosting: one OpenAI-style API over 100+ providers, run on your own servers",
+             "pricing": "Open source (MIT) and free; you pay your providers directly and run the server yourself. Enterprise licence for SSO and audit logs, priced by gateway capacity, never per token.",
+             "how": "Self-hosted proxy or Python SDK, with virtual keys, budgets and spend tracking.",
+             "vs": "No fee on tokens, and prompts never leave your infrastructure. The cost is the server and the upkeep."},
+            {"id": "portkey", "name": "Portkey (now Prisma AIRS AI Gateway)", "url": "https://portkey.ai/pricing",
+             "best": "Production teams that want fallbacks, guardrails and observability across 250+ models",
+             "pricing": "Open-source gateway free to self-host. Hosted: free Developer tier (10K logged requests a month), Production $49 / month for 100K requests, then $9 per extra 100K; Enterprise on quote. You pay providers with your own keys.",
+             "how": "Hosted or self-hosted. Portkey is now part of Palo Alto Networks as Prisma AIRS AI Gateway.",
+             "vs": "No token markup; a flat monthly fee instead of a percentage."},
+            {"id": "vercel-ai-gateway", "name": "Vercel AI Gateway", "url": "https://vercel.com/docs/ai-gateway/pricing",
+             "best": "Apps built with the AI SDK or deployed on Vercel",
+             "pricing": "Provider list price with no token markup or platform fee, paid from prepaid credits (card processing fees may apply). Free monthly credits on a subset of models. Bring-your-own-key is free with fallback on; optional add-ons cost extra.",
+             "how": "Hosted by Vercel; works from any app, not only ones deployed on Vercel.",
+             "vs": "Same token price as buying direct, without OpenRouter's 5.5% credit fee."},
+        ]
+        sg_pct = sg_claude
+        ALT_FAQ = [
+            ("What is the best OpenRouter alternative?",
+             f"It depends on why you're leaving. For the lowest price on Claude and GPT, SayGM is {sg_pct}% below OpenRouter today. To self-host with no fee, LiteLLM. If you're on AWS, Amazon Bedrock. For logging and fallbacks with your own keys, Portkey, Helicone, Vercel AI Gateway or Cloudflare AI Gateway."),
+            ("What's cheaper than OpenRouter?",
+             f"OpenRouter charges the provider's price plus a 5.5% fee on credit. SayGM sells Claude and GPT below list, {sg_pct}% under OpenRouter on {alt['cols'][0]['name']} today. Gateways that pass prices through with your own keys (LiteLLM, Vercel AI Gateway, Cloudflare AI Gateway) save the 5.5%. On some open models, OpenRouter's cheapest provider is still the lowest price."),
+            ("Is there a free OpenRouter alternative?",
+             "LiteLLM is open source and free to self-host, and Cloudflare AI Gateway's core features are free with your own provider keys. You still pay the model providers for tokens. Vercel AI Gateway gives free monthly credits on a subset of models."),
+            ("Is OpenRouter actually cheaper than going direct?",
+             "No. OpenRouter passes through each provider's price and adds a 5.5% fee when you buy credit, so going direct is slightly cheaper. OpenRouter's value is one key for 600+ models, fallbacks and free models for testing."),
         ]
         aourl = domain + "/alternatives/openrouter/"
-        aopage = {"title": f"OpenRouter Alternatives: {len(gws)} Gateways Compared (2026)",
-                  "description": "OpenRouter alternatives compared on price, privacy and models: SayGM, Amazon Bedrock, Requesty, DeepInfra, Together AI, Venice and more, updated daily.",
+        aopage = {"title": f"Best OpenRouter Alternatives ({data['checked'][:4]}): {len(gws) + len(tools)} Gateways Compared",
+                  "description": "OpenRouter alternatives compared on price, privacy and fees: SayGM, LiteLLM, Portkey, Vercel AI Gateway, Cloudflare, Amazon Bedrock, Requesty, DeepInfra and more. Prices updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
-                                     "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
+                                     "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
+                                    faq_ld([{"q": q, "a": a} for q, a in ALT_FAQ])])}
         (out / "alternatives" / "openrouter").mkdir(parents=True)
         (out / "alternatives" / "openrouter" / "index.html").write_text(env.get_template("alt-openrouter.html").render(
-            **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins))
+            **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins, tools=tools, faq=ALT_FAQ))
         aiurl = domain + "/alternatives/"
         aipage = {"title": "Cheaper AI API Alternatives: Real Prices, Updated Twice Daily",
                   "description": f"Same {alt['cols'][0]['name']} workload, {sg_claude}% cheaper than OpenRouter. Compare OpenRouter and Claude API alternatives on real prices, updated twice a day.",
