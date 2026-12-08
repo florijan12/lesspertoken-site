@@ -743,9 +743,11 @@ def main():
         pmonth=pmonth, usd=usd, faq=PRICING_FAQ, op5=op5, sn5=sn5, hk5=hk5, fb5=fb5,
         pjs=json.dumps([{k: r[k] for k in ("slug", "name", "in", "out", "cache", "sg_in", "sg_out", "sg_cache")} for r in prows])))
 
-    # ---- How much does Claude Code cost? (owns "claude code cost") ----
+    # ---- Claude Code pricing (owns "claude code pricing" and "claude code cost") ----
     # Plan prices from claude.com/pricing and the $13/day average from code.claude.com/docs/en/costs, checked 2026-12-08.
     CC_COST_FAQ = [
+        ("What is Claude Code's pricing?",
+         "Claude Code is priced two ways: included in a paid Claude plan (Pro $20 a month or $17 billed yearly, Max $100, Ultra $200, Team from $25 a seat), or pay per token with an API key, where Anthropic's average is about $13 per developer per active day."),
         ("Is Claude Code free?",
          "No. Claude Code isn't included in the Free plan. It comes with every paid plan (Pro at $20 a month, Max at $100, Ultra at $200, Team and Enterprise), or you can pay per token with an API key."),
         ("How much does Claude Code cost per day?",
@@ -758,10 +760,10 @@ def main():
          "For daily use, a subscription is usually cheaper. For occasional use or automation in scripts and CI, an API key is cheaper and has no fixed fee. You can also buy API tokens below list price through gateways such as SayGM."),
     ]
     ccc_url = domain + "/claude-code-cost/"
-    cccpage = {"title": f"How Much Does Claude Code Cost? Plans vs API ({pmonth})",
-               "description": f"Claude Code costs $20 to $200 a month on a Claude plan, or about $13 per active day on the API (Anthropic's average). Plans, per-day costs by model, a calculator, and what makes the bill climb. Checked {checked_human}.",
-               "og_title": "How much does Claude Code cost?", "url": ccc_url,
-               "jsonld": jsonld([{"@type": "WebPage", "name": "How much does Claude Code cost?", "url": ccc_url,
+    cccpage = {"title": f"Claude Code Pricing ({pmonth}): Plans vs API Cost",
+               "description": f"Claude Code pricing: $20 to $200 a month on a Claude plan, or about $13 per active day on the API (Anthropic's average). Plans, per-day costs by model, a calculator, and what makes the bill climb. Checked {checked_human}.",
+               "og_title": "Claude Code pricing: plans vs API", "url": ccc_url,
+               "jsonld": jsonld([{"@type": "WebPage", "name": "Claude Code pricing: plans vs API", "url": ccc_url,
                                   "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
                                  faq_ld([{"q": q, "a": a} for q, a in CC_COST_FAQ])])}
     (out / "claude-code-cost").mkdir()
