@@ -213,9 +213,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 3.6668,
-        "out": 18.334,
-        "cache": 0.18334
+        "in": 3.296,
+        "out": 16.48,
+        "cache": 0.1648
       },
       "openrouter": {
         "in": 8.0,
@@ -316,9 +316,9 @@
         "cache": 0.15
       },
       "saygm": {
-        "in": 1.4214,
-        "out": 7.107,
-        "cache": 0.07107
+        "in": 1.3596,
+        "out": 6.798,
+        "cache": 0.06798
       },
       "openrouter": {
         "in": 3.0,
@@ -355,9 +355,9 @@
         "cache": 0.2
       },
       "saygm": {
-        "in": 0.9476,
-        "out": 4.738,
-        "cache": 0.04738
+        "in": 0.9064,
+        "out": 4.532,
+        "cache": 0.04532
       },
       "openrouter": {
         "in": 4.0,
@@ -397,9 +397,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.363075,
-        "out": 1.815375,
-        "cache": 0.036307
+        "in": 0.347625,
+        "out": 1.738125,
+        "cache": 0.034763
       },
       "openrouter": {
         "in": 0.825,
@@ -512,14 +512,14 @@
         "cache": 0.001421
       },
       "openrouter": {
-        "in": 0.0501,
-        "out": 0.2004,
-        "cache": 0.001002,
+        "in": 0.0498,
+        "out": 0.1992,
+        "cache": 0.000996,
         "provider": "Baidu (83% off)"
       },
       "id_verified": true,
       "saygm_checked": "2026-12-08",
-      "openrouter_checked": "2026-12-07",
+      "openrouter_checked": "2026-12-08",
       "tier": "open",
       "clouds": {
         "google": {
