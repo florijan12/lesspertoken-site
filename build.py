@@ -816,10 +816,10 @@ def main():
 
     # ---- guide: Claude Code feedback drafts ----
     fdurl = domain + "/guides/claude-code-feedback-drafts/"
-    fdpage = {"title": "Claude Code Feedback Drafts: Token Cost and How to Turn Off",
+    fdpage = {"title": "Claude Code Bug Reports Using Your Tokens? Feedback Drafts Explained",
               "description": "Claude Code drafts bug reports for Anthropic with your tokens, on by default since v2.1.238. What a draft costs, what the viral posts get wrong, and the setting that turns it off.",
-              "og_title": "Is Claude Code spending your tokens on bug reports?", "url": fdurl,
-              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Is Claude Code spending your tokens on bug reports? What feedback drafts cost and how to turn them off",
+              "og_title": "Claude Code writing bug reports with your tokens?", "url": fdurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code writing bug reports with your tokens? What feedback drafts cost and how to turn them off",
                                  "url": fdurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
                                  "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                 faq_ld([{"q": q, "a": a} for q, a in FEEDBACK_FAQ])])}
@@ -1037,7 +1037,7 @@ def main():
     guides = [
         {"url": base + "/guides/claude-code-subagents/", "title": "Claude Code subagents: how they work, setup and cost",
          "blurb": "The built-in subagents, how to create your own in .claude/agents/, the settings that matter, forks, and what subagents cost."},
-        {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code feedback drafts: what they cost and how to turn them off",
+        {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code writing bug reports with your tokens? Feedback drafts explained",
          "blurb": "Claude Code writes bug reports for Anthropic with your tokens. What the viral posts get right and wrong, the real cost, and the off switch."},
         {"url": base + "/guides/claude-code-prompt-cache-expired/", "title": "Claude Code \"prompt cache has likely expired\": what to do",
          "blurb": "What the notice means, what the next message costs, when to send, /compact or /clear, and how to get a one-hour cache."},

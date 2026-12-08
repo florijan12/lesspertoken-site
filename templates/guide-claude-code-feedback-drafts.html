@@ -4,7 +4,7 @@
 {% set op = bs['claude-opus-5-5'].list %}{% set sn = bs['claude-sonnet-5-5'].list %}
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
-<h1>Is Claude Code spending your tokens on bug reports? What feedback drafts cost and how to turn them off</h1>
+<h1>Claude Code writing bug reports with your tokens? What feedback drafts cost and how to turn them off</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 8 December 2026.</p>
 <p class="lede"><b>Short answer:</b> yes, but it costs less than the posts going round suggest. Since v2.1.238, Claude Code can write a feedback report about itself when something goes wrong in your session, using your model and your tokens. It's on by default. Each draft is saved on your machine, and nothing goes to Anthropic until you send it. Anthropic doesn't publish what a draft costs, but on our estimate it's a few cents at most on Opus 5.5. To turn it off, add <code>"feedbackDrafts": "off"</code> to <code>~/.claude/settings.json</code>. Setting it to <code>quiet</code> doesn't stop the drafting.</p>
 <p class="series">Looking for the bigger token leaks in Claude Code? See <a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens?</a> and <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">"prompt cache has likely expired"</a>.</p>
