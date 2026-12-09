@@ -252,8 +252,8 @@ footer a:hover{color:var(--ink)}
 <main>
 {% block main %}{% endblock %}
 <section class="band cta"><div class="wrap">
-<div><h2 style="margin-bottom:6px">{% block cta_title %}Pay less for the same models{% endblock %}</h2><p>One URL change. Keep OpenRouter as your backup.</p></div>
-<a class="btn" href="/go/{{ site.gop }}-footer/" rel="sponsored noopener" target="_blank">Try SayGM</a>
+<div><h2 style="margin-bottom:6px">{% block cta_title %}Pay less for the same models{% endblock %}</h2><p>One URL change. {{ site.offer }}</p></div>
+<a class="btn" href="/go/{{ site.gop }}-footer/" rel="sponsored noopener" target="_blank">Try SayGM free</a>
 </div></section>
 </main>
 <footer class="band"><div class="wrap">
@@ -265,7 +265,7 @@ footer a:hover{color:var(--ink)}
 const secs=[...document.querySelectorAll('[data-toc]')];
 if(secs.length>2){
 const nav=document.createElement('nav');nav.className='toc';nav.setAttribute('aria-label','On this page');
-nav.innerHTML='<p>On this page</p>'+secs.map(s=>`<a href="#${s.id}">${s.dataset.toc}</a>`).join('')+`<a class="tbtn" href="/go/{{ site.gop }}-toc/" rel="sponsored noopener" target="_blank">Try SayGM</a>`;
+nav.innerHTML='<p>On this page</p>'+secs.map(s=>`<a href="#${s.id}">${s.dataset.toc}</a>`).join('')+`<a class="tbtn" href="/go/{{ site.gop }}-toc/" rel="sponsored noopener" target="_blank">Try SayGM free</a>`;
 document.body.appendChild(nav);
 const links=[...nav.querySelectorAll('a[href^="#"]')];
 const tocObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+e.target.id)))})},{rootMargin:'-35% 0px -60% 0px'});
