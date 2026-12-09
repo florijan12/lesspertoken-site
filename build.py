@@ -1070,6 +1070,7 @@ def main():
             "svg": svg_chart(dates, totals),
         }
         for r in idx["rows"]:
+            r["down"] = r["move"] is not None and r["move"] < 0
             r["move"] = "" if r["move"] is None else f"{r['move']:+.1f}%"
         pxpage = {"title": "AI API Price Index: Same LLM Workload, Tracked Daily",
                   "description": f"A fixed basket of {len(last)} models, a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One recorded snapshot a day, no backfilled history.",

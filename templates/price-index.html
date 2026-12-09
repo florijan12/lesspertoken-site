@@ -43,7 +43,7 @@
 <div class="scroll"><table>
 <thead><tr><th>Model</th><th class="n">List</th><th class="n">OpenRouter</th><th class="n">SayGM</th><th class="n">Move</th></tr></thead>
 <tbody>
-{% for r in idx.rows %}<tr{% if r.move and r.move < 0 %} class="you"{% endif %}><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a></td><td class="n">{{ r.list }}</td><td class="n">{{ r.or }}</td><td class="n">{{ r.sg }}</td><td class="n">{{ r.move }}</td></tr>
+{% for r in idx.rows %}<tr{% if r.down %} class="you"{% endif %}><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a></td><td class="n">{{ r.list }}</td><td class="n">{{ r.or }}</td><td class="n">{{ r.sg }}</td><td class="n">{{ r.move }}</td></tr>
 {% endfor %}</tbody></table></div>
 </div></section>
 
