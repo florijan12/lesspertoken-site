@@ -31,7 +31,7 @@
 <h2>Before you switch</h2>
 <ul>
 <li><b>The model is the same everywhere.</b> Every route here runs Anthropic's model, so answers don't get worse on a cheaper route. On Claude, Anthropic processes the prompt whichever route you use.</li>
-<li><b>Big clouds bill through your cloud account.</b> If your company has committed spend or credits with AWS, Google or Microsoft, that can matter more than the list price. Their regional endpoints usually cost 10% more than the global ones shown here.</li>
+<li><b>Big clouds bill through your cloud account.</b> If your company has committed spend or credits with AWS, Google or Microsoft, that can matter more than the list price. Their regional endpoints usually cost 10% more than the global ones shown here, and they are the only way to keep Claude in the EU: <a href="{{ base }}/guides/eu-data-residency-llm-api/">EU data residency routes</a>.</li>
 <li><b>Caching saves more than switching.</b> If you resend a long system prompt or document, turn on prompt caching first. On Claude it is off unless you ask for it: see <a href="{{ base }}/guides/claude-prompt-caching-not-working/">why Claude prompt caching isn't working and how to fix it</a>.</li>
 <li><b>Jobs that can wait cost half.</b> Anthropic's batch API halves the price for requests that can take up to a day. Gateways usually don't offer it.</li>
 </ul>
