@@ -64,7 +64,7 @@
 <thead><tr><th>Gateway</th><th class="n">Price per 1M (in / out)</th><th class="n">Workload cost</th><th class="n">vs OpenRouter</th></tr></thead>
 <tbody>
 {% for r in t.rows %}{% set c = r.c %}<tr{% if r.is_or %} style="background:var(--soft)"{% endif %}><td><b>{{ r.name }}</b>{% if r.is_or %}<span class="where">baseline, incl. 5.5% fee</span>{% endif %}</td>
-{% if c.cost is none %}<td class="n" style="color:var(--mute)">{{ c.text }}</td><td class="n"></td><td class="n"></td>{% else %}<td class="n">{{ c.price_f }}{% if c.where %}<span class="pp">{{ c.where }}</span>{% endif %}</td><td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{{ c.cost_f }}{{ c.mark }}{% if c.hand %}‡{% endif %}</td><td class="n">{% if r.is_or %}baseline{% else %}{{ c.vs }}{% endif %}</td>{% endif %}</tr>
+{% if c.cost is none %}<td class="n" style="color:var(--mute)">{{ c.text }}</td><td class="n"></td><td class="n"></td>{% else %}<td class="n">{{ c.price_f }}{% if c.where %} <span class="pp">{{ c.where }}</span>{% endif %}</td><td class="n"{% if c.best %} style="background:color-mix(in srgb,var(--good-bg) 70%,transparent);font-weight:600"{% endif %}>{{ c.cost_f }}{{ c.mark }}{% if c.hand %}‡{% endif %}</td><td class="n">{% if r.is_or %}baseline{% else %}{{ c.vs }}{% endif %}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
 </div>
 {% endfor %}</div>

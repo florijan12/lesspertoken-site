@@ -665,7 +665,7 @@
       "list": {
         "in": 0.15,
         "out": 0.5,
-        "cache": null
+        "cache": 0.03
       },
       "saygm": {
         "in": 0.127463,
