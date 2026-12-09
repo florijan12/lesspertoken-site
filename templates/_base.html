@@ -28,10 +28,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" href="{{ base }}/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ base }}/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{{ page.jsonld|safe }}</script>
 <style>
-@font-face{font-family:Archivo;font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url({{ base }}/archivo-latin.woff2) format("woff2")}
+@font-face{font-family:Geist;font-style:normal;font-display:swap;font-weight:100 900;src:url({{ base }}/geist-latin.woff2) format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-display:swap;font-weight:100 900;src:url({{ base }}/geist-mono-latin.woff2) format("woff2")}
 :root{
   color-scheme:light dark;
   --bg:light-dark(#ffffff,#090d11);
@@ -239,6 +240,76 @@ footer a:hover{color:var(--ink)}
 .steps{padding-left:1.2em;margin:0 0 20px}
 .steps li{margin:0 0 12px;color:var(--text-secondary);line-height:1.6}
 .steps li b{color:var(--ink)}
+/* ---- Blueprint theme: Geist, one blue accent, a ruled content column, hatch dividers ---- */
+:root{
+  --blue:#3167dd;
+  --bg:light-dark(#f4f4f5,#07090d);
+  --panel:light-dark(#fafafa,#0b0e14);
+  --card:light-dark(#ffffff,#10141c);
+  --soft:light-dark(#f4f4f5,#131822);
+  --soft-elevated:light-dark(#ececee,#19202b);
+  --ink:light-dark(#0a0a0a,#f5f5f5);
+  --text-secondary:light-dark(#3f3f46,#c8ccd4);
+  --mute:light-dark(#71717a,#959cab);
+  --rule:light-dark(#e4e4e7,#222a36);
+  --rule-subtle:light-dark(#efeff1,#161c26);
+  --acc:light-dark(#3167dd,#6f97f2);
+  --or:light-dark(#b4b4bc,#4b5363);
+  --hatch:repeating-linear-gradient(135deg,var(--rule) 0 1px,transparent 1px 8px);
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+body{font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg)}
+header{background:color-mix(in srgb,var(--card) 92%,transparent)}
+.brand{font-weight:600}
+nav a:hover{color:var(--acc)}
+main{max-width:1280px;margin:0 auto;background:var(--panel);border-inline:1px solid var(--rule);min-height:60vh}
+main>section.band:first-child{background-image:radial-gradient(color-mix(in srgb,var(--mute) 22%,transparent) 1px,transparent 1.2px);background-size:22px 22px;background-position:-11px -11px;border-bottom:1px solid var(--rule)}
+main>section.band:first-child+section.band.tight{padding-top:clamp(32px,5vw,56px)}
+h1{font-weight:550;letter-spacing:-.03em}
+h2{font-weight:550;letter-spacing:-.025em}
+h3{font-weight:600}
+.byline,.crumb,thead th,tr.grp th,.legend,.toc p,.codehead,.series,.tag,.label-mono{font-family:var(--mono);letter-spacing:-.01em}
+.byline{text-transform:uppercase;font-size:12px;letter-spacing:.01em}
+.crumb{display:inline-flex;align-items:center;gap:8px;background:var(--soft-elevated);border:1px solid var(--rule);border-radius:999px;padding:3px 12px 3px 10px;font-size:12px}
+.crumb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+.btn{background:var(--acc);color:#fff;font-weight:500;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.btn:hover{opacity:1;background:color-mix(in srgb,var(--acc) 88%,#000);transform:none;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.toc a[aria-current=true]{border-left-color:var(--acc)}
+.toc .tbtn{background:var(--acc);color:#fff}
+.chart,.calc,.scroll,.route,.postcard,.audits li,.links li,.gw li{border-radius:12px;box-shadow:none}
+.chart{box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(15,23,42,.12)}
+thead th{font-weight:500;letter-spacing:.02em;font-size:11.5px}
+tr.you td{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.series,.update{border-left-color:var(--acc)}
+.cta{position:relative}
+.cta .wrap{border-top:0;padding-top:0}
+.cta::before,footer::before{content:"";display:block;height:28px;background:var(--hatch);border-block:1px solid var(--rule);margin:0 calc(-1 * max(5vw,20px)) clamp(28px,4vw,40px)}
+footer{border-top:0;padding-top:0;background:var(--bg)}
+footer::before{margin:0 calc(50% - 50vw) 40px}
+pre{background:#0b1020}
+/* Homepage hero: full-bleed blue with original line art */
+.hero{position:relative;isolation:isolate;margin-inline:calc(50% - 50vw);padding-inline:max(5vw,20px);background:var(--blue) !important;color:#fff;border-bottom:0 !important;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:28px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 1px,transparent 1px 8px);border-top:1px solid rgba(255,255,255,.25);z-index:-1}
+.hero .art{position:absolute;top:56px;width:min(24vw,340px);z-index:-1;opacity:.9;pointer-events:none}
+.hero .art.l{left:0}.hero .art.r{right:0}
+@media(max-width:1180px){.hero .art{display:none}}
+.hero>.wrap{position:relative;padding-bottom:20px}
+.hero h1,.hero .byline,.hero .byline a{color:#fff}
+.hero h1{margin-inline:auto;text-align:center;max-width:20ch}
+.hero .byline{text-align:center;opacity:.85;margin-inline:auto}
+.hero .lede{color:rgba(255,255,255,.88);margin-inline:auto;text-align:center;max-width:62ch}
+.hero .lede a{color:#fff}
+.hero .hi-line{flex-direction:column;justify-content:center;text-align:center;gap:12px}
+.hero .hi-line .small{max-width:62ch}
+.hero .hi-line .small,.hero .hi-line .small a{color:rgba(255,255,255,.85)}
+.hero .btn{background:#111;color:#fff;border-color:#111}
+.hero .btn:hover{background:#000}
+.hero .chart{color:var(--ink);max-width:1000px;margin-inline:auto;border-color:transparent;box-shadow:0 20px 50px -20px rgba(0,0,0,.45)}
+.hero .chart .small{color:var(--mute)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:#1d3f8f !important}}
+:root[data-theme=dark] .hero{background:#1d3f8f !important}
 </style>
 {% if site.cf_analytics_token %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_analytics_token }}"}'></script>{% endif %}
 </head>
