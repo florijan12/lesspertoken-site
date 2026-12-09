@@ -912,6 +912,48 @@ def main():
         env.get_template("guide-claude-api-key.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=akpage, faq=KEY_FAQ, prows=prows, usd=usd, sn5=sn5))
 
+    # ---- guide: EU data residency for LLM APIs (EU / GDPR angle) ----
+    # Facts from provider docs checked 2026-12-09: Claude data-residency + Vertex docs, Bedrock regional
+    # availability, OpenAI data residency, OpenRouter in-region routing, Requesty EU routing, SayGM privacy.
+    euurl = domain + "/guides/eu-data-residency-llm-api/"
+    bym = {m["slug"]: m for m in models}
+    eu_rows = []
+    for slug, via in [("claude-sonnet-5-5", "Bedrock EU or Vertex EU"), ("claude-opus-5-5", "Bedrock EU or Vertex EU"),
+                      ("claude-haiku-5-5", "Bedrock EU or Vertex EU"), ("gpt-6-2-sol", "OpenAI EU project")]:
+        mm = bym.get(slug)
+        if not mm:
+            continue
+        base_cost = 10 * mm["list"]["in"] + 2 * mm["list"]["out"]
+        eu_rows.append({"name": mm["name"], "via": via, "base": f"${base_cost:,.2f}",
+                        "eu": f"${base_cost * 1.1:,.2f}", "extra": f"+${base_cost * 0.1:,.2f}"})
+    snm = bym["claude-sonnet-5-5"]
+    sn_sg = f"${10 * snm['saygm']['in'] + 2 * snm['saygm']['out']:,.2f}"
+    EU_FAQ = [
+        ("Does Anthropic offer EU data residency for the Claude API?",
+         "Not on its own API today. The inference_geo setting accepts only global and us, and workspaces store data in the US. To keep Claude in Europe, use AWS Bedrock's EU inference profile or Google Vertex AI's EU endpoints, directly or through an EU gateway."),
+        ("Is Claude GDPR compliant?",
+         "Claude can be used under GDPR: Anthropic, AWS and Google offer data processing agreements, and transfers to the US can rely on recognised mechanisms such as standard contractual clauses. Whether your use is compliant depends on your lawful basis, contracts and data, so check with your data protection officer."),
+        ("Does OpenAI offer EU data residency?",
+         "Yes. Create a new API project with Europe as its region and call eu.api.openai.com with that project's key. Requests are processed in the EU with zero data retention; models released since March 2026 cost 10% more there. Existing projects can't be switched."),
+        ("What is the cheapest way to run Claude in the EU?",
+         "Bedrock's EU profile or Vertex AI's EU endpoint, both about 10% above the global price. Add prompt caching and the Batch API, which work on both and usually save far more than the 10% premium."),
+        ("Do I need EU data residency to comply with GDPR?",
+         "Usually not. GDPR allows transfers outside the EU with safeguards such as the EU-US Data Privacy Framework or standard contractual clauses. Residency becomes necessary when a contract, tender, regulator or internal policy demands it."),
+        ("Does SayGM keep data in the EU?",
+         "SayGM doesn't publish a processing location. It keeps prompts and completions out of all its records and runs requests in Intel TDX enclaves, but if you need a guaranteed EU region, use Bedrock, Vertex AI, an OpenAI EU project or an EU gateway instead."),
+    ]
+    eupage = {"title": "EU Data Residency for Claude, GPT and Gemini APIs (GDPR, 2026)",
+              "description": "Which LLM APIs can keep prompts in the EU: Anthropic, Bedrock, Vertex AI, OpenAI, Azure, OpenRouter, Requesty and more, what EU residency costs per month, and when GDPR actually needs it.",
+              "og_title": "EU data residency for LLM APIs", "url": euurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "EU data residency for Claude, GPT and Gemini APIs: every route and what it costs",
+                                 "url": euurl, "datePublished": "2026-12-09", "dateModified": "2026-12-09",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in EU_FAQ])])}
+    (out / "guides" / "eu-data-residency-llm-api").mkdir(parents=True)
+    (out / "guides" / "eu-data-residency-llm-api" / "index.html").write_text(
+        env.get_template("guide-eu-data-residency.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=eupage, faq=EU_FAQ, eu_rows=eu_rows, sn_sg=sn_sg))
+
     # ---- guide: Claude Code subagents (how-to; owns "claude code subagents") ----
     saurl = domain + "/guides/claude-code-subagents/"
     SUBAGENT_FAQ = [
@@ -1161,6 +1203,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/eu-data-residency-llm-api/", "title": "EU data residency for Claude, GPT and Gemini APIs",
+         "blurb": "Which routes keep prompts in the EU (Bedrock, Vertex AI, OpenAI EU projects, gateways), what it costs, and when GDPR needs it."},
         {"url": base + "/guides/claude-api-key/", "title": "How to get a Claude API key (and what it costs)",
          "blurb": "Create the key in the Claude Console, add the prepaid credits it needs, use it, keep it safe, and what each request costs."},
         {"url": base + "/guides/save-tokens-claude-code/", "title": "How to save tokens in Claude Code: 12 fixes, biggest savings first",
@@ -1354,18 +1398,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     # ---- llms.txt: a plain map of the site for AI agents (llmstxt.org format) ----
