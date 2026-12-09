@@ -1,5 +1,5 @@
 {% extends "_base.html" %}
-{% block nav %}<a href="{{ base }}/">Prices</a><a href="#cost">Cost compared</a><a href="#gateways">Resellers</a><a href="#tools">Gateway tools</a><a href="#faq">FAQ</a><a href="#stay">Stay on OpenRouter</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#cost">Cost compared</a><a href="#gateways">Resellers</a><a href="#tools">Gateway tools</a><a href="#switch">How to switch</a><a href="#faq">FAQ</a><a href="#stay">Stay on OpenRouter</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <style>
 .gw{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px;max-width:860px}
@@ -22,12 +22,24 @@
 <article class="post">
 <section class="band" id="top" data-toc="OpenRouter alternatives"><div class="wrap">
 <p class="small"><a href="{{ base }}/alternatives/">Alternatives</a> › OpenRouter</p>
-<h1>Best OpenRouter alternatives: {{ gws|length + tools|length }} gateways compared on price and privacy</h1>
+<h1>Best OpenRouter alternatives: {{ gws|length + tools|length + more_gws|length }} gateways compared on price and privacy</h1>
 <p class="byline">Prices from {{ alt.auto }} update twice a day, last on {{ checked_human }}.{% if alt.manual_any %} Prices marked ‡ are checked by hand on each provider's own pages, last on {{ alt.source_date }}.{% endif %}</p>
 <p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the 5.5% fee on credit, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
 <ul class="picks">
 {% for p in picks %}<li><b>{{ p.need }}</b>{{ p.pick }}</li>
 {% endfor %}</ul>
+</div></section>
+
+<section class="band tight" id="glance" data-toc="At a glance"><div class="wrap">
+<h2>All {{ gws|length + tools|length + more_gws|length }} at a glance</h2>
+<p><b>Sells tokens</b> means it bills you for the model at its own price, like OpenRouter. <b>Gateway on your keys</b> means you keep your own provider accounts and pay their prices; the gateway adds routing, logs and budgets.</p>
+<div class="scroll"><table>
+<thead><tr><th>Alternative</th><th>Type</th><th>Best for</th></tr></thead>
+<tbody>
+{% for g in gws if not g.is_or and g.name != "OpenRouter" %}<tr><td><a href="#{{ g.id }}">{{ g.name }}</a></td><td>Sells tokens</td><td>{{ g.best }}</td></tr>
+{% endfor %}{% for g in tools %}<tr><td><a href="#{{ g.id }}">{{ g.name }}</a></td><td>Gateway on your keys</td><td>{{ g.best }}</td></tr>
+{% endfor %}{% for g in more_gws %}<tr><td><a href="#{{ g.id }}">{{ g.name }}</a></td><td>{{ g.kind }}</td><td>{{ g.best }}</td></tr>
+{% endfor %}</tbody></table></div>
 </div></section>
 
 <section class="band tight" id="cost" data-toc="Cost compared"><div class="wrap">
@@ -84,6 +96,54 @@
 </li>
 {% endfor %}</ul>
 <p class="small">Checked on each provider's pricing page on 8 December 2026. We don't earn from any of these.</p>
+</div></section>
+
+<section class="band tight" id="more-gateways" data-toc="More alternatives"><div class="wrap">
+<h2>More alternatives teams compare</h2>
+<p>These come up in most OpenRouter comparisons. They aren't in the price table because we don't track their prices daily.</p>
+<ul class="gw">
+{% for g in more_gws %}<li id="{{ g.id }}">
+<h3><a href="{{ g.url }}" rel="noopener" target="_blank">{{ g.name }}</a></h3>
+<p class="for">{{ g.kind }}</p>
+<p style="margin:0;font-size:15px">{{ g.text }}</p>
+</li>
+{% endfor %}</ul>
+<p class="small">Checked on each provider's own pages on 9 December 2026. We don't earn from any of these.</p>
+</div></section>
+
+<section class="band tight" id="open-models" data-toc="Open models only"><div class="wrap">
+<h2>If you only use open models</h2>
+<p>For DeepSeek, Qwen, GLM, Kimi and other open models, you can skip gateways and buy from the hosts that run them. All of these have OpenAI-compatible APIs:</p>
+<ul>
+{% for n, u, d in open_hosts %}<li><a href="{{ u }}" rel="noopener" target="_blank"><b>{{ n }}</b></a>: {{ d }}</li>
+{% endfor %}<li><b>DeepInfra and Together AI</b> (in the table above): usually among the lowest per-token prices on popular open models.</li>
+</ul>
+<p>OpenRouter routes to many of these same hosts, so for a single open model it can still be the cheapest; check the model's page here before you move, e.g. <a href="{{ base }}/models/glm-5-3-flash/">GLM 5.3 Flash</a>.</p>
+</div></section>
+
+<section class="band tight" id="switch" data-toc="How to switch"><div class="wrap">
+<h2>How to switch from OpenRouter</h2>
+<p>OpenRouter and most alternatives speak the OpenAI API, so the code change is usually two lines: the base URL and the key.</p>
+<div class="ex"><pre><code>import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.saygm.com/v1",   # was https://openrouter.ai/api/v1
+    api_key=os.environ["SAYGM_API_KEY"],    # was OPENROUTER_API_KEY
+)
+resp = client.chat.completions.create(
+    model="claude-sonnet-5-5",              # was anthropic/claude-sonnet-5.5
+    messages=[{"role": "user", "content": "Hello"}],
+)</code></pre></div>
+<p>Before you move production traffic, check these on a handful of real requests:</p>
+<ol>
+<li><b>Model IDs.</b> OpenRouter prefixes the maker (<code>anthropic/…</code>, <code>google/…</code>); many gateways don't. Keep a small mapping table.</li>
+<li><b>Prompt caching.</b> Compare cached-token counts in the usage field before and after. On Claude, keep your <code>cache_control</code> markers; see <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude caching not working?</a></li>
+<li><b>Provider routing and fallbacks.</b> If you relied on OpenRouter's <code>provider</code> settings or automatic fallbacks, set up the equivalent, or keep OpenRouter as the backup.</li>
+<li><b>Tools and structured outputs.</b> Run your tool-calling and JSON-schema requests; small format differences show up here first.</li>
+<li><b>Billing.</b> Most are prepaid like OpenRouter; set a low auto top-up while you test.</li>
+</ol>
+<p>Keeping OpenRouter as a fallback costs nothing while your credit sits there, so many teams switch the bulk of traffic and keep it for rare models.</p>
 </div></section>
 
 <section class="band tight" id="stay" data-toc="Stay on OpenRouter"><div class="wrap">

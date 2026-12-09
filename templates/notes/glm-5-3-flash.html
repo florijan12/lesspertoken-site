@@ -1,0 +1,30 @@
+{% set w = m.work %}
+<section class="band tight" id="guide" data-toc="Cost guide"><div class="wrap post">
+<h2>GLM 5.3 pricing: Flash, FlashX and the full GLM-5.3</h2>
+<p>Z.ai sells GLM 5.3 in three sizes, plus GLM-5.4 at the full model's price. Flash is the cheap, fast one this page tracks daily; the full GLM-5.3 costs about nine times as much per token. Z.ai's own API prices per million tokens:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model (Z.ai API)</th><th class="n">Input</th><th class="n">Cached input</th><th class="n">Output</th></tr></thead>
+<tbody>
+<tr class="you"><td>GLM-5.3-Flash</td><td class="n">$0.15</td><td class="n">$0.03</td><td class="n">$0.50</td></tr>
+<tr><td>GLM-5.3-FlashX</td><td class="n">$0.37</td><td class="n">$0.075</td><td class="n">$1.25</td></tr>
+<tr><td>GLM-5.3</td><td class="n">$1.40</td><td class="n">$0.26</td><td class="n">$4.40</td></tr>
+<tr><td>GLM-5.4</td><td class="n">$1.40</td><td class="n">$0.26</td><td class="n">$4.40</td></tr>
+</tbody></table></div>
+<p class="small">Cache storage is free on Z.ai for a limited time. Checked on Z.ai's pricing page, 9 December 2026.</p>
+
+<h3>Why OpenRouter can be so much cheaper on Flash</h3>
+<p>GLM-5.3-Flash is an open model, so 30+ providers serve it on OpenRouter. Most charge Z.ai's $0.15 / $0.50, but a few go far lower: right now the cheapest is {% if m.openrouter.provider %}{{ m.openrouter.provider }}, at {% endif %}{{ m.f.or_in }} / {{ m.f.or_out }} with OpenRouter's fee. Cheap providers can run quantized weights (some list fp4 or fp8), shorter context or tighter rate limits, so test quality on your own prompts and pin the provider you choose. SayGM is {{ m.f.sg_in }} / {{ m.f.sg_out }}, a little under Z.ai's price, and also offers a confidential <code>-tee</code> route.</p>
+
+<h3>What a month costs</h3>
+<ul>
+<li><b>Agent</b> (50M input, 85% from cache, 2M output): {{ w.agent.or_ }} on OpenRouter's cheapest provider, {{ w.agent.sg }} on SayGM.</li>
+<li><b>Chat app</b> (5M input, 1M output): {{ w.chat.list }} at Z.ai's price, {{ w.chat.or_ }} on OpenRouter, {{ w.chat.sg }} on SayGM.</li>
+<li><b>Bulk job</b> (100M input, 10M output): {{ w.volume.list }} at Z.ai's price, {{ w.volume.or_ }} on OpenRouter, {{ w.volume.sg }} on SayGM.</li>
+</ul>
+<p>The same chat app on the full GLM-5.3 would cost about $11.40 a month at Z.ai's price ($1.40 × 5 + $4.40 × 1).</p>
+
+<h3>Coding plan or API?</h3>
+<p>For coding in tools such as Claude Code, Cline or OpenCode, Z.ai's GLM Coding Plan starts at $18 a month and includes GLM-5.4, GLM-5.3 and the Flash models. For an app, an agent or a batch job, pay per token: Flash at these prices is one of the cheapest capable models you can call. It has a 1M-token context window and takes images as well as text.</p>
+<p><b>Verdict:</b> {% if m.cheaper %}SayGM is {{ m.save }}% cheaper than OpenRouter on GLM 5.3 Flash today.{% else %}OpenRouter's cheapest provider beats SayGM on GLM 5.3 Flash right now; use SayGM if you want the confidential route or one key for Claude and GPT as well.{% endif %}</p>
+<p class="small">Sources: <a href="https://docs.z.ai/guides/overview/pricing">Z.ai API pricing</a>, <a href="https://z.ai/subscribe">GLM Coding Plan</a>, <a href="https://openrouter.ai/z-ai/glm-5.3-flash">OpenRouter provider list</a>, checked 9 December 2026.</p>
+</div></section>
