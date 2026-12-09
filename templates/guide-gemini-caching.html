@@ -69,7 +69,7 @@ for question in ["Summarise section 2.", "List the main risks."]:
 <h3>On Firebase AI Logic and the Agent Platform (Vertex AI)</h3>
 <p>The same rule applies outside the Gemini Developer API. Firebase AI Logic's docs list Gemini 4 Hydrogen, Neon, Argon and Carbon as implicit caching only, with explicit caching not supported, so <code>cachedContents</code> code that worked on Gemini 3 won't carry over. Firebase recommends explicit caching only through the Agent Platform Gemini API (formerly Vertex AI), and only on models that still support it.</p>
 <h3>Stay on Gemini 3.8 Flash if you need guaranteed caching</h3>
-<p>Explicit caching still works on Gemini 3 and 2.5 models, and Google's reply on the forum recommends <code>gemini-3.8-flash</code> for predictable caching (a Stable model with no announced shutdown date). If you send the same big corpus to many calls, that can still be cheaper than any Gemini 4 model.</p>
+<p>Explicit caching still works on Gemini 3 and 2.5 models, and Google's reply on the forum recommends <code>gemini-3.8-flash</code> (<a href="{{ base }}/models/gemini-3-8-flash/">its pricing, including the January price rise</a>) for predictable caching (a Stable model with no announced shutdown date). If you send the same big corpus to many calls, that can still be cheaper than any Gemini 4 model.</p>
 </div></section>
 
 <section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">

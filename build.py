@@ -32,10 +32,39 @@ def human_date(iso):
     return f"{d.day} {d.strftime('%B %Y')}"
 
 
+# Hand-picked titles where the search people use differs from our default (SERP checked 2026-12-09).
+SEO_TITLES = {
+    "gemini-3-8-flash": "Gemini 3.8 Flash API Pricing: Price Doubles Jan 2027",
+    "glm-5-3-flash": "GLM 5.3 Pricing: GLM 5.3 Flash vs GLM-5.3 API Costs",
+}
+
+# Extra FAQ per model page, from the makers' own pricing pages (checked 2026-12-09).
+MODEL_FAQ = {
+    "gemini-3-8-flash": [
+        ("How much does Gemini 3.8 Flash cost?",
+         "On Google's paid tier, $0.75 per million input tokens and $3.75 per million output tokens through 31 December 2026, then $1.50 and $7.50 from 1 January 2027. Output includes thinking tokens. Batch costs half."),
+        ("Is Gemini 3.8 Flash free?",
+         "In Google AI Studio's free tier, yes: input, output and context caching are free of charge, with rate limits, and Google may use free-tier data to improve its products. Grounding with Google Search isn't available on the free tier."),
+        ("Does Gemini 3.8 Flash support context caching?",
+         "Yes, both implicit and explicit caching. Cached input costs $0.075 per million tokens until the end of 2026 ($0.15 after), and an explicit cache adds a storage fee of $0.50 per million tokens per hour ($1.00 after)."),
+    ],
+    "glm-5-3-flash": [
+        ("How much does GLM 5.3 cost?",
+         "On Z.ai's API, GLM-5.3 costs $1.40 per million input tokens and $4.40 per million output tokens, and GLM-5.3-Flash $0.15 and $0.50. Cached input is $0.26 and $0.03, and cache storage is free for a limited time."),
+        ("What is the difference between GLM-5.3 and GLM-5.3-Flash?",
+         "GLM-5.3 is Z.ai's larger model, about nine times the price per token. GLM-5.3-Flash is the fast, cheap version for high-volume and agent work. GLM-5.3-FlashX sits between them at $0.37 / $1.25."),
+        ("Is there a GLM coding plan?",
+         "Yes. Z.ai's GLM Coding Plan starts at $18 a month and covers GLM-5.4, GLM-5.3 and the Flash models in tools such as Claude Code, Cline and OpenCode. For an app or an API workload, per-token pricing is the better fit."),
+    ],
+}
+
+
 def model_seo_title(m):
     """Model-page <title>: the model name, the word people search for ("pricing"), and the routes
     compared. It never says "cheapest": on some models OpenRouter or Engy is cheaper, and the
     title shouldn't promise what the table then contradicts. First variant that fits 60 chars wins."""
+    if m["slug"] in SEO_TITLES:
+        return SEO_TITLES[m["slug"]]
     n = m["name"]
     variants = []
     if m.get("engy"):
@@ -559,6 +588,7 @@ def main():
             faq_item(f"What is the cheapest way to use {m['name']} through an API?", q1),
             faq_item(*q2),
             faq_item(f"Is {m['name']} on SayGM private?", tee_txt),
+            *[faq_item(q, a) for q, a in MODEL_FAQ.get(m["slug"], [])],
             faq_item("Do you earn money from this page?", "Yes. SayGM rewards us when someone signs up through our links and adds credit. Your price is the same either way."),
         ]
         murl = f"{domain}/models/{m['slug']}/"
@@ -1247,6 +1277,30 @@ def main():
              "how": "Hosted by Vercel; works from any app, not only ones deployed on Vercel.",
              "vs": "Same token price as buying direct, without OpenRouter's 5.5% credit fee."},
         ]
+        # Also compared in the top results for "openrouter alternatives" (SERP checked 2026-12-09); facts from each vendor's pages.
+        more_gws = [
+            {"id": "braintrust-gateway", "best": "Teams that evaluate prompts in Braintrust", "name": "Braintrust Gateway", "url": "https://www.braintrust.dev/pricing",
+             "kind": "Gateway on your keys",
+             "text": "One endpoint for OpenAI, Anthropic, Google, Bedrock, Vertex AI, Azure and Mistral with your own keys, and every call logged as a trace for Braintrust's evaluations. The gateway is free during beta; the platform has a free Starter plan and Pro at $249 a month. Best if you already evaluate prompts in Braintrust."},
+            {"id": "digitalocean", "best": "Apps already on DigitalOcean", "name": "DigitalOcean Serverless Inference", "url": "https://docs.digitalocean.com/products/inference/details/pricing/",
+             "kind": "Sells tokens",
+             "text": "One OpenAI-compatible API for 70+ models, Claude, GPT and open models included, billed by DigitalOcean at prices that match each provider's published rates. Prepaid. Best if your app already runs on DigitalOcean and you want one bill."},
+            {"id": "kong-ai-gateway", "best": "Teams already running Kong", "name": "Kong AI Gateway", "url": "https://developer.konghq.com/ai-gateway/",
+             "kind": "Gateway on your keys, self-host",
+             "text": "AI plugins for Kong Gateway (open source, Apache 2.0) that route to OpenAI, Anthropic, Gemini, Bedrock, Azure and more, with access control and quotas; managed through Kong Konnect on paid plans. Best for teams already running Kong for their APIs."},
+            {"id": "nanogpt", "best": "Light, occasional use without an account", "name": "NanoGPT", "url": "https://nano-gpt.com/pricing",
+             "kind": "Sells tokens",
+             "text": "Pay-per-prompt access to 600+ text models through one OpenAI-compatible API, with text models at the provider's price, no deposit fee (payment methods can add conversion costs) and no account required. Its optional subscription doesn't cover Claude or GPT. Best for light, occasional use."},
+            {"id": "truefoundry", "best": "Enterprise governance and private deployment", "name": "TrueFoundry AI Gateway", "url": "https://www.truefoundry.com/pricing",
+             "kind": "Gateway on your keys, self-host",
+             "text": "Enterprise gateway with budgets, access control, audit logs and deployment in your own cloud. Developer plan free, Pro $25 per user a month, Enterprise on quote; model costs pass through. Best for companies that need governance before anything else."},
+        ]
+        open_hosts = [
+            ("Groq", "https://groq.com/pricing", "custom chips built for speed; the fastest option on the open models it carries, with a smaller catalogue."),
+            ("Fireworks AI", "https://fireworks.ai/pricing", "a broad open-model catalogue on GPUs, with fine-tuning and dedicated deployments."),
+            ("Baseten", "https://www.baseten.co/pricing/", "per-token Model APIs plus per-minute dedicated GPUs for your own or fine-tuned models."),
+            ("Cerebras", "https://www.cerebras.ai/pricing", "very high tokens per second on a short list of open models."),
+        ]
         sg_pct = sg_claude
         ALT_FAQ = [
             ("What is the best OpenRouter alternative?",
@@ -1255,19 +1309,23 @@ def main():
              f"OpenRouter charges the provider's price plus a 5.5% fee on credit. SayGM sells Claude and GPT below list, {sg_pct}% under OpenRouter on {alt['cols'][0]['name']} today. Gateways that pass prices through with your own keys (LiteLLM, Vercel AI Gateway, Cloudflare AI Gateway) save the 5.5%. On some open models, OpenRouter's cheapest provider is still the lowest price."),
             ("Is there a free OpenRouter alternative?",
              "LiteLLM is open source and free to self-host, and Cloudflare AI Gateway's core features are free with your own provider keys. You still pay the model providers for tokens. Vercel AI Gateway gives free monthly credits on a subset of models."),
+            ("How do I switch from OpenRouter to another gateway?",
+             "Most alternatives are OpenAI-compatible, so you change the base URL and the API key, then map model IDs (OpenRouter uses names like anthropic/claude-sonnet-5.5; other gateways often use bare names). Before switching production traffic, check that prompt caching, structured outputs, tool calls and usage reporting behave the same on a few real requests."),
+            ("What is the best OpenRouter alternative for open models?",
+             "For the lowest price, DeepInfra or Together AI; for speed, Groq or Cerebras; for fine-tuning and dedicated deployments, Fireworks AI or Baseten. OpenRouter itself often has the cheapest provider for a given open model, so compare per model."),
             ("Is OpenRouter actually cheaper than going direct?",
              "No. OpenRouter passes through each provider's price and adds a 5.5% fee when you buy credit, so going direct is slightly cheaper. OpenRouter's value is one key for 600+ models, fallbacks and free models for testing."),
         ]
         aourl = domain + "/alternatives/openrouter/"
-        aopage = {"title": f"Best OpenRouter Alternatives ({data['checked'][:4]}): {len(gws) + len(tools)} Gateways Compared",
-                  "description": "OpenRouter alternatives compared on price, privacy and fees: SayGM, LiteLLM, Portkey, Vercel AI Gateway, Cloudflare, Amazon Bedrock, Requesty, DeepInfra and more. Prices updated daily.",
+        aopage = {"title": f"Best OpenRouter Alternatives ({data['checked'][:4]}): {len(gws) + len(tools) + len(more_gws)} Gateways Compared",
+                  "description": "OpenRouter alternatives compared on price, privacy and fees: SayGM, LiteLLM, Portkey, Vercel, Cloudflare, Bedrock, Requesty, DeepInfra, Kong, TrueFoundry and more, with how to switch. Prices updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
                                     faq_ld([{"q": q, "a": a} for q, a in ALT_FAQ])])}
         (out / "alternatives" / "openrouter").mkdir(parents=True)
         (out / "alternatives" / "openrouter" / "index.html").write_text(env.get_template("alt-openrouter.html").render(
-            **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins, tools=tools, faq=ALT_FAQ))
+            **{**common, "site": tagged("alt"), "calc": False}, page=aopage, alt=alt, gws=gws, picks=picks, or_wins=or_wins, tools=tools, more_gws=more_gws, open_hosts=open_hosts, faq=ALT_FAQ))
         aiurl = domain + "/alternatives/"
         aipage = {"title": "Cheaper AI API Alternatives: Real Prices, Updated Twice Daily",
                   "description": f"Same {alt['cols'][0]['name']} workload, {sg_claude}% cheaper than OpenRouter. Compare OpenRouter and Claude API alternatives on real prices, updated twice a day.",
