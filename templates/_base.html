@@ -295,6 +295,10 @@ pre{background:#0b1020}
 .hero .art{position:absolute;top:56px;width:min(24vw,340px);z-index:-1;opacity:.9;pointer-events:none}
 .hero .art.l{left:0}.hero .art.r{right:0}
 @media(max-width:1180px){.hero .art{display:none}}
+.toc .on-blue{color:rgba(255,255,255,.78);transition:color .15s ease}
+.toc a.on-blue:hover,.toc a.on-blue[aria-current=true]{color:#fff;border-left-color:#fff}
+.toc .tbtn.on-blue{background:#111;color:#fff}
+@media(min-width:1680px){.hero .art.l{display:none}}
 .hero>.wrap{position:relative;padding-bottom:20px}
 .hero h1,.hero .byline,.hero .byline a{color:#fff}
 .hero h1{margin-inline:auto;text-align:center;max-width:20ch}
@@ -341,6 +345,11 @@ document.body.appendChild(nav);
 const links=[...nav.querySelectorAll('a[href^="#"]')];
 const tocObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+e.target.id)))})},{rootMargin:'-35% 0px -60% 0px'});
 secs.forEach(s=>tocObs.observe(s));
+const hero=document.querySelector('.hero');
+if(hero){const items=[...nav.children];let raf=0;
+const paint=()=>{raf=0;const hb=hero.getBoundingClientRect().bottom;items.forEach(el=>{const r=el.getBoundingClientRect();el.classList.toggle('on-blue',r.top+r.height/2<hb)})};
+const ask=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);paint();}
 }
 }
 </script>
