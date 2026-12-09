@@ -264,9 +264,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.824,
-        "out": 4.12,
-        "cache": 0.0412
+        "in": 0.8755,
+        "out": 4.3775,
+        "cache": 0.043775
       },
       "openrouter": {
         "in": 2.0,
@@ -519,7 +519,7 @@
       },
       "id_verified": true,
       "saygm_checked": "2026-12-09",
-      "openrouter_checked": "2026-12-08",
+      "openrouter_checked": "2026-12-09",
       "tier": "open",
       "clouds": {
         "google": {
@@ -564,9 +564,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.05974,
-        "out": 0.35844,
-        "cache": 0.011948
+        "in": 0.059173,
+        "out": 0.355041,
+        "cache": 0.011835
       },
       "openrouter": {
         "in": 0.0234,
