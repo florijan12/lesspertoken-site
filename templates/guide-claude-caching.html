@@ -4,7 +4,7 @@
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>Claude prompt caching not working? 5 causes and how to fix them</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 7 December 2026.</p>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 9 December 2026 with Vertex AI, Foundry and third-party tools.</p>
 <p class="lede"><b>Short answer:</b> if <code>cache_read_input_tokens</code> stays at 0, the request almost certainly never asked for caching. OpenAI, DeepSeek and Gemini cache a repeated prompt on their own; Claude only caches when the request carries a <code>cache_control</code> marker (a <code>cachePoint</code> on Bedrock). The other usual causes are a prompt below the minimum, something changing before the marker, and a cache that expired because calls were more than five minutes apart. Here's how to check, each cause, and the fix for the Anthropic API, OpenRouter and Bedrock.</p>
 <p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it. For minimums and cache prices on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
@@ -99,6 +99,10 @@ print(response.usage.prompt_tokens_details.cached_tokens)</code></pre></div>
 )
 print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
 <p>With InvokeModel and the Anthropic request format, put <code>"cache_control": {"type": "ephemeral"}</code> on a content block, as on the Anthropic API. AWS also documents automatic caching for newer Claude models through Converse, with a top-level <code>cache_control</code> in <code>additionalModelRequestFields</code>; Anthropic's docs still say that field returns an error on <code>bedrock-runtime</code>, so fall back to explicit markers if it does. The <a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock caching guide</a> covers this, the uncached-history bug and Ergo and Nova in detail.</p>
+<h3>Google Vertex AI and Microsoft Foundry</h3>
+<p>Claude on Vertex AI uses the same <code>cache_control</code> markers as the Anthropic API, and reports cache reads in the same <code>usage</code> fields. On Microsoft Foundry, people calling Claude through prompt agents have reported caching not being applied; if your cache reads stay at 0 there, call the model directly with explicit markers and compare.</p>
+<h3>In a tool you don't control (n8n, Cursor, Cline and others)</h3>
+<p>The tool builds the request, so it decides whether <code>cache_control</code> is sent. Caching misses have been reported for n8n's Anthropic nodes, Cursor's Auto mode (choosing a specific Claude model was the workaround) and Cline's Claude Code provider. Check the tool's settings for a prompt caching option, update it, and look at the provider's usage dashboard: if cache reads stay at 0 on long, repeated prompts, the tool isn't asking for caching. In Claude Code itself, caching is automatic; see <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">what "prompt cache has likely expired" means</a>.</p>
 </div></section>
 
 <section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">
@@ -115,6 +119,8 @@ print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
 <p>Five minutes by default, reset on every cache hit. You can ask for one hour with <code>"ttl": "1h"</code> in <code>cache_control</code>; writing that cache costs 2 times the input price instead of 1.25 times.</p>
 <h3>What does "prompt cache expired" mean?</h3>
 <p>The cached prefix was deleted because no request used it within its lifetime. The next request writes it again at the cache-write price and reads nothing. There's no error: you see <code>cache_creation_input_tokens</code> above 0 and <code>cache_read_input_tokens</code> at 0.</p>
+<h3>Why is prompt caching not working in n8n, Cursor or Cline?</h3>
+<p>Because the tool, not you, builds the request, and caching only happens if it adds <code>cache_control</code>. Look for a prompt caching setting, update the tool, and check the provider's usage for cache reads. If they stay at 0 on long repeated prompts, the tool isn't requesting caching.</p>
 <h3>Does Claude cache prompts automatically?</h3>
 <p>Not unless the request asks for it. Add a top-level <code>cache_control</code> on the Anthropic API or OpenRouter, or a <code>cachePoint</code> on Bedrock Converse. OpenAI, DeepSeek and Gemini cache repeated prompts on their own.</p>
 </div></section>

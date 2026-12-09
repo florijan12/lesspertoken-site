@@ -83,7 +83,7 @@
 
 <section class="band tight" id="subscription" data-toc="API vs subscription"><div class="wrap">
 <h2>Claude API or a Claude subscription?</h2>
-<p>Using Claude Code? See <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a>, with per-day costs and a calculator.</p>
+<p>Using Claude Code? See <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a>, with per-day costs and a calculator. Don't have a key yet? <a href="{{ base }}/guides/claude-api-key/">How to get a Claude API key</a>, credits included.</p>
 <div class="scroll"><table>
 <thead><tr><th>Plan</th><th class="n">Price</th><th>Usage</th><th>API credits included</th></tr></thead>
 <tbody>
@@ -96,7 +96,7 @@
 <ul>
 <li><b>Heavy personal use of Claude Code:</b> a subscription is usually cheaper. The coding-agent example above costs about {{ usd((50*0.15)*op5.in + 50*0.85*op5.cache + 2*op5.out) }} a month at API prices; if you'd use more than a plan's price in tokens, the plan wins, within its usage limits.</li>
 <li><b>Light or occasional use:</b> the API is usually cheaper. $20 covers {{ ((20 - sn5.out) / sn5.in)|round|int }}M Sonnet 5.5 input tokens plus 1M output tokens at list price.</li>
-<li><b>Both:</b> Max and Ultra include API credits worth the plan price, which covers a small app or scripts on the side.</li>
+<li><b>Both:</b> Max and Ultra include API credits worth the plan price, which covers a small app or scripts on the side (not Claude Code usage).</li>
 </ul>
 </div></section>
 

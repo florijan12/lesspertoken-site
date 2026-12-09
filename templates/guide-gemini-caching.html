@@ -4,7 +4,7 @@
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>Gemini 4 context caching not working? Explicit caching is gone: how to fix it</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 7 December 2026 for Google's new 12-hour durable cache.</p>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 9 December 2026 (Firebase and Agent Platform; Google's 12-hour durable cache).</p>
 <p class="lede"><b>Short answer:</b> Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support explicit context caching. <code>caches.create</code> returns a 400 error, and the only caching left is implicit, where Google decides what gets cached. It needs a shared prompt start of at least 4,096 tokens, identical on every call, sent again later. Since 4 December 2026 those implicit caches can last up to 12 hours, so the main causes of misses are now short or changing prompts, not timing. On Gemini 3.8 Flash and older you could upload a document once and pay the cached rate on every later call; on Gemini 4 you can't. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
 <p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> To compare minimums and cache prices across all models, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
@@ -66,6 +66,8 @@ for question in ["Summarise section 2.", "List the main risks."]:
 <p>Even set up right, implicit caching is best effort. One team on Google's forum saw only about 4% of input tokens cached on a document pipeline (0.9M of 22.6M), and cost per call went from $0.23 on Gemini 3.8 Flash to $0.88 on Hydrogen.</p>
 <h3>Use the Batch API for work that can wait</h3>
 <p>Batch (<code>batchGenerateContent</code>) costs half the standard price, with a 24-hour target turnaround. On Gemini 4 Neon that's $1.50 input, $0.075 cached input and $7.50 output per million tokens. You get the discount whether or not the cache hits, so it's the safest fix for nightly and bulk jobs.</p>
+<h3>On Firebase AI Logic and the Agent Platform (Vertex AI)</h3>
+<p>The same rule applies outside the Gemini Developer API. Firebase AI Logic's docs list Gemini 4 Hydrogen, Neon, Argon and Carbon as implicit caching only, with explicit caching not supported, so <code>cachedContents</code> code that worked on Gemini 3 won't carry over. Firebase recommends explicit caching only through the Agent Platform Gemini API (formerly Vertex AI), and only on models that still support it.</p>
 <h3>Stay on Gemini 3.8 Flash if you need guaranteed caching</h3>
 <p>Explicit caching still works on Gemini 3 and 2.5 models, and Google's reply on the forum recommends <code>gemini-3.8-flash</code> for predictable caching (a Stable model with no announced shutdown date). If you send the same big corpus to many calls, that can still be cheaper than any Gemini 4 model.</p>
 </div></section>
