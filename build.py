@@ -132,6 +132,8 @@ CLAUDE_CACHE_FAQ = [
      "Five minutes by default, reset on every cache hit. You can ask for one hour with \"ttl\": \"1h\" in cache_control; writing that cache costs 2 times the input price instead of 1.25 times."),
     ("What does \"prompt cache expired\" mean?",
      "The cached prefix was deleted because no request used it within its lifetime. The next request writes it again at the cache-write price and reads nothing. There is no error; you see cache_creation_input_tokens above 0 and cache_read_input_tokens at 0."),
+    ("Why is prompt caching not working in n8n, Cursor or Cline?",
+     "Because the tool, not you, builds the request, and caching only happens if it adds cache_control. Look for a prompt caching setting, update the tool, and check the provider's usage for cache reads. If they stay at 0 on long repeated prompts, the tool isn't requesting caching."),
     ("Does Claude cache prompts automatically?",
      "Not unless the request asks for it. Add a top-level cache_control on the Anthropic API or OpenRouter, or a cachePoint on Bedrock Converse. OpenAI, DeepSeek and Gemini cache repeated prompts on their own."),
 ]
@@ -755,7 +757,7 @@ def main():
         ("Does Claude Pro include Claude Code?",
          "Yes. Pro ($20 a month, or $17 billed yearly) includes Claude Code with usage limits that reset every five hours and weekly, shared with the Claude apps. Max gives 5 times Pro's usage and Ultra 10 times per week."),
         ("Is Claude Max worth it for Claude Code?",
-         "If you use Claude Code most working days, usually yes: Anthropic's average API cost of $150 to $250 a month is above Max's $100, and Max also includes $100 a month in API credits. For occasional use, Pro or the API is cheaper."),
+         "If you use Claude Code most working days, usually yes: Anthropic's average API cost of $150 to $250 a month is above Max's $100, and Max also includes $100 a month in API credits for your own apps (they can't be spent in Claude Code). For occasional use, Pro or the API is cheaper."),
         ("Is it cheaper to use Claude Code with an API key or a subscription?",
          "For daily use, a subscription is usually cheaper. For occasional use or automation in scripts and CI, an API key is cheaper and has no fixed fee. You can also buy API tokens below list price through gateways such as SayGM."),
     ]
@@ -778,7 +780,7 @@ def main():
              "description": "cache_read_input_tokens stuck at 0, or the prompt cache keeps expiring? Why Claude caching fails on the Anthropic API, OpenRouter and Bedrock, and the fix for each.",
              "og_title": "Claude prompt caching not working? 5 causes and fixes", "url": gurl,
              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? 5 causes and how to fix them",
-                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-07",
+                                "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-09",
                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                faq_ld([{"q": q, "a": a} for q, a in CLAUDE_CACHE_FAQ])])}
     (out / "guides" / "claude-prompt-caching-not-working").mkdir(parents=True)
@@ -793,7 +795,7 @@ def main():
               "description": "Gemini 4 doesn't support explicit caching: caches.create returns 400 and cachedContentTokenCount stays at 0. Why, and how to get the 95% cache discount back.",
               "og_title": "Gemini 4 context caching not working? Explicit caching is gone", "url": g4url,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Gemini 4 context caching not working? Explicit caching is gone: how to fix it",
-                                 "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-12-07",
+                                 "url": g4url, "datePublished": "2026-11-30", "dateModified": "2026-12-09",
                                  "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                 faq_ld([{"q": q, "a": a} for q, a in GEMINI_CACHE_FAQ])])}
     (out / "guides" / "gemini-4-context-caching-not-working").mkdir(parents=True)
@@ -840,6 +842,45 @@ def main():
         env.get_template("guide-save-tokens-claude-code.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=stpage, posts=POSTS, faq=SAVE_FAQ,
             bs={m["slug"]: m for m in models}))
+
+    # ---- guide: how to get a Claude API key (owns "claude api key", 22k/mo) ----
+    # Steps from platform.claude.com/docs/en/get-api-key, billing from support.claude.com/en/articles/8977456,
+    # tiers from platform.claude.com/docs/en/api/rate-limits; all checked 2026-12-09.
+    akurl = domain + "/guides/claude-api-key/"
+    KEY_FAQ = [
+        ("Is a Claude API key free?",
+         "Creating the key is free, but it only works once you add prepaid credits in the Claude Console under Settings, Billing. Anthropic's billing docs list no free credits for new accounts. Claude Max, Ultra and Team plans include monthly API credits you can claim by linking a Console organization."),
+        ("Does Claude Pro include API access?",
+         "No. Pro is for the Claude apps and Claude Code. The API is billed separately through prepaid Console credits. Max, Ultra and Team plans include monthly API credits, but those can't be used for Claude Code."),
+        ("What is the minimum to start using the Claude API?",
+         "Buy credits in the Console's Billing page; the purchase dialog offers preset amounts starting at $5. Credits expire one year after purchase and are non-refundable, so a small first top-up is enough to test."),
+        ("Does Claude Code use an API key?",
+         "It can. Claude Code works with a Claude Pro, Max, Ultra or Team plan, or with a Console API key: set ANTHROPIC_API_KEY before starting it, or sign in with your Console account through /login. With a key, usage is billed per token from your prepaid credits."),
+        ("Where do I find my Claude API key again?",
+         "You can't: the Console shows the full key only once, when you create it. If you lost it, create a new key on the API keys page and delete the old one."),
+        ("What does sk-ant- mean?",
+         "It's the prefix of Anthropic API keys. If a key starting with sk-ant- shows up in a public repo or a chat, delete it in the Console right away and create a new one."),
+        ("Is there a cheaper way to use Claude through an API?",
+         "Yes. Anthropic-compatible gateways such as SayGM sell the same Claude models below list price and work with the Anthropic SDK and Claude Code by changing the base URL. Cloud providers (Bedrock, Vertex AI, Foundry) bill Claude through your cloud account."),
+    ]
+    akpage = {"title": "How to Get a Claude API Key (and What It Costs, 2026)",
+              "description": "Step by step: create a Claude API key in the Claude Console, add the prepaid credits it needs, use it, keep it safe, and what requests cost per model. Checked " + checked_human + ".",
+              "og_title": "How to get a Claude API key", "url": akurl,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": "How to get a Claude API key (and what it costs)",
+                                 "url": akurl, "datePublished": "2026-12-09", "dateModified": "2026-12-09",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                {"@type": "HowTo", "name": "How to get a Claude API key",
+                                 "step": [{"@type": "HowToStep", "name": n, "text": t} for n, t in [
+                                     ("Sign in to the Claude Console", "Go to platform.claude.com and sign in or create an account."),
+                                     ("Open API keys", "Open the API keys page in Settings."),
+                                     ("Create the key", "Click Create key, then set its name, expiry, linked account and workspace scope."),
+                                     ("Copy the key", "Copy the key, which starts with sk-ant-, and store it safely. It is shown only once."),
+                                     ("Buy credits", "Open Settings, Billing, click Buy credits and choose an amount. The API is prepaid.")]]},
+                                faq_ld([{"q": q, "a": a} for q, a in KEY_FAQ])])}
+    (out / "guides" / "claude-api-key").mkdir(parents=True)
+    (out / "guides" / "claude-api-key" / "index.html").write_text(
+        env.get_template("guide-claude-api-key.html").render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=akpage, faq=KEY_FAQ, prows=prows, usd=usd, sn5=sn5))
 
     # ---- guide: Claude Code subagents (how-to; owns "claude code subagents") ----
     saurl = domain + "/guides/claude-code-subagents/"
@@ -1090,6 +1131,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/guides/claude-api-key/", "title": "How to get a Claude API key (and what it costs)",
+         "blurb": "Create the key in the Claude Console, add the prepaid credits it needs, use it, keep it safe, and what each request costs."},
         {"url": base + "/guides/save-tokens-claude-code/", "title": "How to save tokens in Claude Code: 12 fixes, biggest savings first",
          "blurb": "Sonnet vs Opus, /clear, warm caches, effort, subagent models, CLAUDE.md, MCP servers and background usage, ranked by how much each saves."},
         {"url": base + "/guides/claude-code-subagents/", "title": "Claude Code subagents: how they work, setup and cost",
@@ -1253,20 +1296,45 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-07", g4url: "2026-12-07", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+    # ---- llms.txt: a plain map of the site for AI agents (llmstxt.org format) ----
+    def absu(u):
+        return u if u.startswith("http") else domain + u[len(base):]
+    L = [f"# {site['brand']}", "",
+         "> Daily-checked prices for Claude, GPT, Gemini and open models on Anthropic/OpenAI/Google list price, "
+         "OpenRouter and SayGM, plus guides to cutting LLM API costs. Every page also has a Markdown copy at "
+         "<page>/index.md, or send Accept: text/markdown.", "",
+         f"Prices last checked {checked_human}. LessPerToken earns a referral reward when someone signs up to SayGM through its links.", "",
+         "## Prices",
+         f"- [Price comparison: SayGM vs OpenRouter]({domain}/): every tracked model, per million tokens",
+         f"- [Claude API pricing]({domain}/claude-api-pricing/): Anthropic list prices, caching, batch, fast mode",
+         f"- [Claude Code pricing]({ccc_url}): plans vs API, cost per day, calculator",
+         f"- [Cheapest Claude API]({domain}/cheapest-claude-api/): every Claude route compared daily",
+         f"- [AI API price index]({domain}/price-index/): one fixed workload priced daily",
+         f"- [OpenRouter alternatives]({domain}/alternatives/openrouter/)", "",
+         "## Models"]
+    L += [f"- [{m['name']} API pricing]({domain}/models/{m['slug']}/)" for m in models]
+    L += ["", "## Guides"] + [f"- [{g['title']}]({absu(g['url'])}): {g['blurb']}" for g in guides]
+    L += ["", "## Blog"] + [f"- [{p['title']}]({p['url']})" for p in POSTS]
+    L += ["", "## Optional",
+          f"- [Free LLM cost audit skill]({domain}/skill/)",
+          f"- [Free cost audit of your repo]({domain}/audit/)",
+          f"- [About]({domain}/about/)", ""]
+    (out / "llms.txt").write_text("\n".join(L))
+
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nDisallow: /stats/\nSitemap: {domain}/sitemap.xml\n")
     md_pages = md.build_all(out, domain)  # Markdown copies for AI agents, served by worker.js
     for f in (ROOT / "static").iterdir():
