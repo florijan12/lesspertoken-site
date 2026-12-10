@@ -4,7 +4,7 @@
 Usage:  python build.py            # writes dist/
         python build.py --out DIR  # writes somewhere else
 """
-import argparse, base64, datetime as dt, html, json, pathlib, shutil, re, statistics
+import argparse, base64, datetime as dt, html, json, pathlib, shutil, re, statistics, subprocess, sys, tempfile, zipfile
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 import md
 
@@ -155,6 +155,9 @@ SITE_NODES = []  # Organization + WebSite, filled in main()
 # Model pages went live with the first build of this repo. A model added later can carry its own
 # "published": "YYYY-MM-DD" in data/models.json.
 MODEL_PAGES_LAUNCHED = "2026-11-24"
+# Bump with each skill release, together with static/llm-cost-audit.skill (its date and prices are read from the file).
+SKILL_VERSION = "1.5"
+SKILL_REPO = "https://github.com/florijan12/llm-cost-audit"
 
 
 CLAUDE_CACHE_FAQ = [
@@ -682,18 +685,38 @@ def main():
         **blog_common, calc=False, page=bpage, posts=POSTS))
 
     # ---- free skill page ----
+    # Everything the page says about the skill's prices comes from the .skill file it offers for download:
+    # the snapshot date from references/prices.json and the example from the skill's own estimator.
+    skill_zip = ROOT / "static" / "llm-cost-audit.skill"
+    with tempfile.TemporaryDirectory() as td:
+        zipfile.ZipFile(skill_zip).extractall(td)
+        sk = pathlib.Path(td) / "llm-cost-audit"
+        skill_checked = json.loads((sk / "references" / "prices.json").read_text())["checked"]
+        def est(*args):
+            r = subprocess.run([sys.executable, "-I", str(sk / "scripts" / "estimate.py"), "--model", "claude-sonnet-5-5",
+                                "--input", "50", "--output", "2", "--json", *args], capture_output=True, text=True, check=True)
+            return json.loads(r.stdout)
+        e_cache = est("--to", "list", "--cache", "0.85")
+        e_short = est("--to", "list", "--cache", "0.85", "--shorter", "0.3")
+        e_gw = est("--to", "saygm", "--cache", "0.85", "--shorter", "0.3")
+    assert e_cache["prices_checked"] == skill_checked
+    skill_ex = {"now": e_cache["monthly_now"], "cache": e_cache["monthly_new"], "cache_pct": e_cache["saving_pct"],
+                "short": e_short["monthly_new"], "short_pct": e_short["saving_pct"], "short_save": round(e_short["monthly_new"] - e_cache["monthly_new"], 2),
+                "gw": e_gw["monthly_new"], "gw_pct": e_gw["saving_pct"], "cache_save": e_cache["monthly_saving"],
+                "total_save": e_short["monthly_saving"], "total_year": round(e_short["monthly_saving"] * 12, 2)}
     surl = domain + "/skill/"
     stitle = "LLM cost audit: free AI skill that finds wasted tokens"
     spage = {"title": f"Free LLM Cost Audit Skill for Claude | {site['brand']}",
              "description": "Free Agent Skill that scans your code's LLM API calls for wasted tokens (caching, routing, batching) and estimates each fix's monthly saving.",
              "og_title": stitle, "url": surl,
              "jsonld": jsonld([{"@type": "SoftwareApplication", "name": "llm-cost-audit", "applicationCategory": "DeveloperApplication",
-                                "operatingSystem": "Any", "softwareVersion": "1.3", "license": "https://opensource.org/licenses/MIT",
+                                "operatingSystem": "Any", "softwareVersion": SKILL_VERSION, "downloadUrl": domain + "/llm-cost-audit.skill",
+                                "codeRepository": SKILL_REPO, "dateModified": skill_checked, "license": "https://opensource.org/licenses/MIT",
                                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
                                 "author": {"@type": "Organization", "name": site["brand"]}, "url": surl}])}
     (out / "skill").mkdir()
     (out / "skill" / "index.html").write_text(env.get_template("skill.html").render(
-        **{**blog_common, "site": tagged("skill")}, calc=False, page=spage, skill_prices_human=human_date("2026-11-26")))
+        **{**blog_common, "site": tagged("skill")}, calc=False, page=spage, skill_prices_human=human_date(skill_checked), skill_version=SKILL_VERSION, skill_repo=SKILL_REPO, ex=skill_ex))
 
     # ---- about page ----
     aurl = domain + "/about/"
@@ -1520,7 +1543,7 @@ def main():
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
-    lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
+    lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
