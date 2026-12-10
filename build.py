@@ -178,25 +178,30 @@ GEMINI_CACHE_FAQ = [
     ("How much is the Gemini 4 cache discount?",
      "Cache hits cost 5% of the normal input price: $0.15 instead of $3 per million tokens on Gemini 4 Neon."),
 ]
+# One list per guide feeds both the visible FAQ and the FAQPage markup, so they can't drift apart.
 FEEDBACK_FAQ = [
     ("Does Claude Code send my code to Anthropic in feedback drafts?",
-     "Not unless you send a draft. Drafts stay in ~/.claude/feedback/drafts/. A sent report includes your text, environment info and request IDs, and the conversation only if you choose to send it with the transcript."),
+     "Not unless you send a draft. Drafts stay in ~/.claude/feedback/drafts/. A sent report includes your text, environment info and request IDs, and the conversation only if you choose to send it with the transcript from the review screen."),
     ("How many tokens does a Claude Code feedback draft use?",
-     "Anthropic doesn't say. On our estimate, a short draft plus the extra turn after it costs a few cents at most on Opus 5.5 with a warm cache."),
-    ("Does feedbackDrafts quiet stop the token use?",
-     "No. quiet only hides the cards; Claude still writes drafts. Use off to stop it."),
+     "Anthropic doesn't say. On our estimate, a short draft plus the extra turn after it costs a few cents at most on Opus 5.5 with a 100k-token conversation and a warm cache."),
+    ("Does feedbackDrafts \"quiet\" stop the token use?",
+     "No. quiet only hides the cards; Claude still writes drafts. Use off to stop Claude drafting."),
     ("Why doesn't my feedbackDrafts setting work?",
-     "Claude Code ignores feedbackDrafts in project and local settings files, and a managed setting from your organisation overrides yours. Put it in ~/.claude/settings.json."),
+     "It's probably in a project or local settings file, where Claude Code ignores it, or your organisation sets it in managed settings, which override yours. Put it in ~/.claude/settings.json and check /status."),
 ]
 CC_EXPIRED_FAQ = [
     ("What does \"the prompt cache has likely expired\" mean in Claude Code?",
      "Your session was idle longer than the prompt cache lasts, so your next message will process the whole conversation again instead of reading it from cache. Nothing is lost; that one turn is just slower and costs more."),
+    ("Does \"prompt cache has likely expired\" mean I lost my conversation?",
+     "No. The history is saved locally and is sent again with your next message. Only the server's cached copy is gone, so that turn is processed from scratch."),
+    ("Why does it say \"re-cache\" so many tokens?",
+     "Because the whole conversation is resent on every turn. The number is the size of your last request, which grows as the session gets longer."),
     ("How long does Claude Code's prompt cache last?",
      "One hour for the main conversation on a Claude subscription within plan usage. Five minutes on an API key, a cloud provider, or after you pass your plan limit, unless you set promptCacheTtl to 1h."),
     ("How do I make Claude Code's cache last an hour?",
      "Set \"promptCacheTtl\": \"1h\" in settings.json or CLAUDE_CODE_PROMPT_CACHE_TTL=1h (Claude Code v2.1.242 or later). Writing the one-hour cache costs 2 times the input price instead of 1.25 times."),
     ("Is it cheaper to /compact or just send after the cache expires?",
-     "After a break, /compact reads the history once at the normal input price, while sending rewrites it to cache at 1.25 or 2 times that price. Compact if you'll keep working; just send for a last question or two."),
+     "After a break, /compact reads the history once at the normal input price, while sending rewrites it to cache at 1.25 or 2 times that price. Compact if you'll keep working in that session; just send if you only have a question or two left."),
 ]
 
 
@@ -671,6 +676,21 @@ def main():
     (out / "about" / "index.html").write_text(env.get_template("about.html").render(
         **{**common, "site": tagged("about"), "calc": False}, page=apage, posts=POSTS, n_models=len(models)))
 
+    # ---- trust pages: contact, privacy, terms (linked from every footer) ----
+    legal_urls = []
+    for slug, tpl, title, desc in [
+        ("contact", "contact.html", f"Contact {site['brand']}", "How to reach LessPerToken about a wrong price, an unfair comparison, the cost-audit skill or a privacy request."),
+        ("privacy", "privacy.html", f"Privacy Policy | {site['brand']}", "What LessPerToken collects (page and click counts without IP addresses or cookies), why, and your rights under the GDPR."),
+        ("terms", "terms.html", f"Terms of Use | {site['brand']}", "Terms for using LessPerToken: information, not advice; referral links; third-party sites; our content; liability."),
+    ]:
+        u = domain + f"/{slug}/"
+        legal_urls.append(u)
+        lp = {"title": title, "description": desc, "og_title": title, "url": u,
+              "jsonld": jsonld([{"@type": "ContactPage" if slug == "contact" else "WebPage", "name": title, "url": u}])}
+        (out / slug).mkdir()
+        (out / slug / "index.html").write_text(env.get_template(tpl).render(
+            **{**common, "site": tagged("about"), "calc": False}, page=lp))
+
     # ---- cheapest Claude API: every route for every Claude model, from the daily price data ----
     def claude_routes(m):
         rows = []
@@ -1056,7 +1076,7 @@ def main():
     (out / "guides" / "claude-code-feedback-drafts").mkdir(parents=True)
     (out / "guides" / "claude-code-feedback-drafts" / "index.html").write_text(
         env.get_template("guide-claude-code-feedback-drafts.html").render(
-            **{**common, "site": tagged("guide"), "calc": False}, page=fdpage, posts=POSTS,
+            **{**common, "site": tagged("guide"), "calc": False}, page=fdpage, posts=POSTS, faq=FEEDBACK_FAQ,
             bs={m["slug"]: m for m in models}))
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
@@ -1071,7 +1091,7 @@ def main():
     (out / "guides" / "claude-code-prompt-cache-expired").mkdir(parents=True)
     (out / "guides" / "claude-code-prompt-cache-expired" / "index.html").write_text(
         env.get_template("guide-claude-code-cache-expired.html").render(
-            **{**common, "site": tagged("guide"), "calc": False}, page=cepage, posts=POSTS,
+            **{**common, "site": tagged("guide"), "calc": False}, page=cepage, posts=POSTS, faq=CC_EXPIRED_FAQ,
             bs={m["slug"]: m for m in models}))
 
     # ---- guide: Bedrock prompt caching ----
@@ -1461,12 +1481,12 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
-    lastmod = {surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
+    lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
@@ -1498,7 +1518,10 @@ def main():
     L += ["", "## Optional",
           f"- [Free LLM cost audit skill]({domain}/skill/)",
           f"- [Free cost audit of your repo]({domain}/audit/)",
-          f"- [About]({domain}/about/)", ""]
+          f"- [About]({domain}/about/)",
+          f"- [Contact]({domain}/contact/)",
+          f"- [Privacy policy]({domain}/privacy/)",
+          f"- [Terms of use]({domain}/terms/)", ""]
     (out / "llms.txt").write_text("\n".join(L))
 
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nDisallow: /stats/\nSitemap: {domain}/sitemap.xml\n")
