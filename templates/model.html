@@ -19,7 +19,7 @@
 <tbody>
 <tr><td>{% if m.or_estimate %}Reference list price{% else %}{{ m.maker }} list price{% endif %}</td><td class="n">{{ m.f.list_in }}</td><td class="n">{{ m.f.list_cache }}</td><td class="n">{{ m.f.list_out }}</td></tr>
 <tr><td>OpenRouter, incl. 5.5% fee{% if m.or_estimate %}†{% endif %}</td><td class="n">{{ m.f.or_in }}</td><td class="n">{{ m.f.or_cache }}</td><td class="n">{{ m.f.or_out }}</td></tr>
-{% if m.engy %}<tr><td><a href="{{ site.referral_urls.engy }}" rel="sponsored nofollow noopener">Engy</a></td><td class="n">{{ m.f.en_in }}</td><td class="n">{{ m.f.en_cache }}</td><td class="n">{{ m.f.en_out }}</td></tr>{% endif %}
+{% if m.engy %}<tr><td><a href="{{ site.referral_urls.engy }}" rel="sponsored noopener">Engy</a></td><td class="n">{{ m.f.en_in }}</td><td class="n">{{ m.f.en_cache }}</td><td class="n">{{ m.f.en_out }}</td></tr>{% endif %}
 {% for c in m.cloud_rows %}<tr><td>{{ c.name }}{% if c.region != "global" %} ({{ c.region }}){% endif %}</td><td class="n">{{ c.in }}</td><td class="n">{{ c.cache }}</td><td class="n">{{ c.out }}</td></tr>
 {% endfor %}<tr class="you"><td>SayGM</td><td class="n">{{ m.f.sg_in }}</td><td class="n">{{ m.f.sg_cache }}</td><td class="n">{{ m.f.sg_out }}</td></tr>
 </tbody>
@@ -71,6 +71,7 @@
 </ul>
 </div></section>
 
+{% set related = ['cheapest', 'index', 'fees', 'hermes'] %}{% include "_related.html" %}
 <section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
 <h2>FAQ</h2>
 <div class="faq">
