@@ -205,6 +205,28 @@ CC_EXPIRED_FAQ = [
 ]
 
 
+def price_ld(m, url, fee):
+    """Product + per-route Offers with per-million-token UnitPriceSpecification, built from the same prices the page shows."""
+    def spec(v, kind):
+        return {"@type": "UnitPriceSpecification", "price": round(v, 4), "priceCurrency": "USD",
+                "unitText": f"per 1M {kind} tokens",
+                "referenceQuantity": {"@type": "QuantitativeValue", "value": 1000000, "unitText": f"{kind} tokens"}}
+    routes = [(m["maker"], "list price", m["list"], 1), ("OpenRouter", "cheapest provider incl. card fee", m["openrouter"], 1 + fee),
+              ("SayGM", "SayGM price", m["saygm"], 1)]
+    if (en := m.get("engy")) and en.get("in") is not None and en.get("out") is not None:
+        routes.append(("Engy", "Engy price", en, 1))
+    offers = [{"@type": "Offer", "name": f"{m['name']} on {n}: {label}", "seller": {"@type": "Organization", "name": n}, "price": round(r["in"] * k, 4),
+               "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": url,
+               "priceSpecification": [spec(r["in"] * k, "input"), spec(r["out"] * k, "output")]}
+              for n, label, r, k in routes]
+    ins = [o["price"] for o in offers]
+    return {"@type": "Product", "name": f"{m['name']} API", "url": url,
+            "brand": {"@type": "Brand", "name": m["maker"]},
+            "description": f"{m['name']} API prices per million input and output tokens, compared across routes and checked daily.",
+            "offers": {"@type": "AggregateOffer", "priceCurrency": "USD", "lowPrice": min(ins), "highPrice": max(ins),
+                       "offerCount": len(offers), "offers": offers}}
+
+
 def jsonld(graph):
     org_id = SITE_NODES[0]["@id"] if SITE_NODES else None
     if org_id:
@@ -562,6 +584,9 @@ def main():
             {"@type": "Article", "headline": title_h, "dateModified": data["checked"], "datePublished": "2026-11-22",
              "author": author_ld(site), "publisher": {"@type": "Organization", "name": site["brand"], "logo": {"@type": "ImageObject", "url": domain + "/logo.svg"}},
              "image": domain + "/og.png", "mainEntityOfPage": url},
+            {"@type": "ItemList", "name": "LLM API prices per million tokens", "numberOfItems": len(models),
+             "itemListElement": [{"@type": "ListItem", "position": i + 1,
+                                  "item": price_ld(m, f"{domain}/models/{m['slug']}/", fee)} for i, m in enumerate(models)]},
             faq_ld(faq)]),
     }
     noted = [m for m in models if m.get("note")]
@@ -610,6 +635,7 @@ def main():
                 {"@type": "BreadcrumbList", "itemListElement": [
                     {"@type": "ListItem", "position": 1, "name": "SayGM vs OpenRouter", "item": domain + "/"},
                     {"@type": "ListItem", "position": 2, "name": m["name"]}]},
+                price_ld(m, murl, fee),
                 faq_ld(mfaq)]),
         }
         brow = next((r for r in brows if r["slug"] == m["slug"]), None)
