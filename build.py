@@ -502,7 +502,7 @@ def main():
         models=models, bench=bench, calc=True,
     )
     refs = site.get("referral_urls", {})
-    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "pricing": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
+    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "llm": "site", "pricing": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
     tagged = lambda gop: dict(site, gop=gop, referral_url=refs.get(go_ref[gop], site["referral_url"]))
     common["site"] = tagged("home")
 
@@ -931,6 +931,69 @@ def main():
     (out / "guides" / "claude-api-key" / "index.html").write_text(
         env.get_template("guide-claude-api-key.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=akpage, faq=KEY_FAQ, prows=prows, usd=usd, sn5=sn5))
+
+    # ---- /cheapest-llm-api/: every tracked model on its cheapest route (owns "cheapest llm api",
+    # "cheap inference api/providers"). Same daily prices as everywhere else; a typical request is
+    # 2,000 input + 500 output tokens, no caching.
+    clurl = domain + "/cheapest-llm-api/"
+    REQ_IN, REQ_OUT = 2000, 500
+    def per_k(p_in, p_out):
+        return (REQ_IN * p_in + REQ_OUT * p_out) / 1e6 * 1000
+    cheap_rows = []
+    for m in models:
+        routes = [("SayGM", m["saygm"]["in"], m["saygm"]["out"])]
+        o = m["openrouter"]
+        orname = "OpenRouter" + (f" ({o['provider'].split(' (')[0]})" if o.get("provider") else "")
+        routes.append((orname, o["in"] * (1 + fee), o["out"] * (1 + fee)))
+        en = m.get("engy")
+        if en and en.get("in") is not None and en.get("out") is not None:
+            routes.append(("Engy", en["in"], en["out"]))
+        maker = {"Anthropic": "Anthropic", "OpenAI": "OpenAI", "Google": "Google"}.get(m["maker"], "Maker's API")
+        routes.append((maker + " (list)", m["list"]["in"], m["list"]["out"]))
+        for c in m.get("cloud_rows") or []:
+            routes.append((c["name"], float(c["in"].strip("$")), float(c["out"].strip("$"))))
+        best = min(routes, key=lambda r: per_k(r[1], r[2]))
+        list_k = per_k(m["list"]["in"], m["list"]["out"])
+        bk = per_k(best[1], best[2])
+        cheap_rows.append({"name": m["name"], "slug": m["slug"], "maker": m["maker"],
+                           "open": m["maker"] == "Open models", "route": best[0],
+                           "is_sg": best[0] == "SayGM", "k": bk, "k_f": f"${bk:,.2f}",
+                           "list_k_f": f"${list_k:,.2f}", "below": round((1 - bk / list_k) * 100) if list_k else 0,
+                           "p_in": money(best[1]), "p_out": money(best[2]),
+                           "sg_k_f": f"${per_k(m['saygm']['in'], m['saygm']['out']):,.2f}"})
+    cheap_rows.sort(key=lambda r: r["k"])
+    frontier = [r for r in cheap_rows if not r["open"]]
+    openm = [r for r in cheap_rows if r["open"]]
+    cpick = {"overall": cheap_rows[0], "frontier": frontier[0], "open": openm[0],
+             "open2": openm[1] if len(openm) > 1 else openm[0],
+             "claude": next(r for r in cheap_rows if r["maker"] == "Anthropic"),
+             "sonnet": next(r for r in cheap_rows if r["slug"] == "claude-sonnet-5-5"),
+             "gpt": next(r for r in cheap_rows if r["maker"] == "OpenAI"),
+             "gemini": next(r for r in cheap_rows if r["maker"] == "Google")}
+    sg_wins = sum(1 for r in cheap_rows if r["is_sg"])
+    CL_FAQ = [
+        ("What is the cheapest LLM API?",
+         f"Per request, {cpick['overall']['name']} via {cpick['overall']['route']} is the cheapest model we track today: about {cpick['overall']['k_f']} per 1,000 typical requests (2,000 input and 500 output tokens). The cheapest of the Claude, GPT and Gemini models is {cpick['frontier']['name']} via {cpick['frontier']['route']}, at {cpick['frontier']['k_f']} per 1,000 requests."),
+        ("What is the cheapest inference provider?",
+         "It depends on the model. For Claude, GPT and Gemini, gateways such as SayGM sell below the makers' list prices, while the makers and the big clouds charge list. For open models such as DeepSeek, GLM and Qwen, the cheapest providers on OpenRouter are often far below the maker's own API, but some run quantized weights, so test quality first."),
+        ("What is the cheapest LLM API for coding?",
+         f"For coding agents like Claude Code, the cheapest Claude route today is {cpick['sonnet']['route']} for Sonnet 5.5 ({cpick['sonnet']['p_in']} / {cpick['sonnet']['p_out']} per million tokens) and {cpick['claude']['route']} for {cpick['claude']['name']}. Open models such as GLM 5.3 Flash and DeepSeek V4.1 Flash cost far less per token; whether they're good enough depends on your codebase."),
+        ("Are cheap inference providers worse?",
+         "For Claude, GPT and Gemini, no: every route runs the maker's model, so the answers are the same. For open models, cheap providers can run fp8 or fp4 weights, a shorter context or tighter rate limits. Run your own prompts on two or three providers and pin the one you choose."),
+        ("How do I pay less on any model?",
+         "Turn on prompt caching for repeated prompts, use batch APIs (half price) for work that can wait, cap output length, and send easy requests to a smaller model. These often save more than switching providers."),
+    ]
+    clpage = {"title": f"Cheapest LLM API ({pmonth}): Every Model's Cheapest Route",
+              "description": f"The cheapest way to call Claude, GPT, Gemini, DeepSeek, GLM, Qwen and Kimi today: every model ranked by cost per request on its cheapest route (SayGM, OpenRouter, makers, clouds). Updated daily, checked {checked_human}.",
+              "og_title": "Cheapest LLM API, updated daily", "url": clurl,
+              "jsonld": jsonld([{"@type": "WebPage", "name": "Cheapest LLM API and inference providers", "url": clurl,
+                                 "dateModified": data["checked"][:10]},
+                                faq_ld([{"q": q, "a": a} for q, a in CL_FAQ])])}
+    (out / "cheapest-llm-api").mkdir()
+    (out / "cheapest-llm-api" / "index.html").write_text(
+        env.get_template("cheapest-llm.html").render(
+            **{**common, "site": tagged("llm"), "calc": False}, page=clpage, rows=cheap_rows, pick=cpick,
+            sg_wins=sg_wins, n_models=len(cheap_rows), faq=CL_FAQ))
 
     # ---- guide: EU data residency for LLM APIs (EU / GDPR angle) ----
     # Facts from provider docs checked 2026-12-09: Claude data-residency + Vertex docs, Bedrock regional
@@ -1418,13 +1481,13 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + [surl, aurl, qurl, curl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-11-27", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-07", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
@@ -1444,6 +1507,7 @@ def main():
          f"- [Price comparison: SayGM vs OpenRouter]({domain}/): every tracked model, per million tokens",
          f"- [Claude API pricing]({domain}/claude-api-pricing/): Anthropic list prices, caching, batch, fast mode",
          f"- [Claude Code pricing]({ccc_url}): plans vs API, cost per day, calculator",
+         f"- [Cheapest LLM API]({domain}/cheapest-llm-api/): every model ranked by cost per request on its cheapest route",
          f"- [Cheapest Claude API]({domain}/cheapest-claude-api/): every Claude route compared daily",
          f"- [AI API price index]({domain}/price-index/): one fixed workload priced daily",
          f"- [OpenRouter alternatives]({domain}/alternatives/openrouter/)", "",
