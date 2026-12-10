@@ -38,5 +38,6 @@
 <p>Not sure where your bill goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
 <p class="small">How we check: SayGM and OpenRouter prices come from their price APIs, cloud prices from OpenRouter's per-provider list, spot-checked against the AWS and Google pricing pages. Standard tier only. We earn a reward if you sign up to SayGM through our links; your price is the same.</p>
 </div></section>
+{% set related = ['cheapest', 'index', 'fees', 'hermes'] %}{% include "_related.html" %}
 </article>
 {% endblock %}

@@ -169,5 +169,6 @@ resp = client.chat.completions.create(
 <p><span class="soon">Coming soon:</span> Claude Code, the Anthropic API, Cursor, OpenAI API.</p>
 <p class="small">How we check: SayGM and OpenRouter prices come from their price APIs, and Amazon Bedrock, DeepInfra and Together AI prices from OpenRouter's per-provider list, which passes each provider's own price through; all refresh twice a day. Other prices, and every catalogue and privacy claim, come from each provider's own pages, rechecked by hand. Sponsored listings are labelled and never affect the table or the order.</p>
 </div></section>
+{% set related = ['fees', 'hermes', 'cheapest', 'index'] %}{% include "_related.html" %}
 </article>
 {% endblock %}

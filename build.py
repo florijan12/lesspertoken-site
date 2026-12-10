@@ -4,7 +4,7 @@
 Usage:  python build.py            # writes dist/
         python build.py --out DIR  # writes somewhere else
 """
-import argparse, base64, datetime as dt, html, json, pathlib, shutil, statistics
+import argparse, base64, datetime as dt, html, json, pathlib, shutil, re, statistics
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 import md
 
@@ -152,6 +152,9 @@ def stale_notes(models, checked):
 
 
 SITE_NODES = []  # Organization + WebSite, filled in main()
+# Model pages went live with the first build of this repo. A model added later can carry its own
+# "published": "YYYY-MM-DD" in data/models.json.
+MODEL_PAGES_LAUNCHED = "2026-11-24"
 
 
 CLAUDE_CACHE_FAQ = [
@@ -220,7 +223,7 @@ def price_ld(m, url, fee):
                "priceSpecification": [spec(r["in"] * k, "input"), spec(r["out"] * k, "output")]}
               for n, label, r, k in routes]
     ins = [o["price"] for o in offers]
-    return {"@type": "Product", "name": f"{m['name']} API", "url": url,
+    return {"@type": "Product", "@id": url + "#product", "name": f"{m['name']} API", "url": url, "sku": m["slug"],
             "brand": {"@type": "Brand", "name": m["maker"]},
             "description": f"{m['name']} API prices per million input and output tokens, compared across routes and checked daily.",
             "offers": {"@type": "AggregateOffer", "priceCurrency": "USD", "lowPrice": min(ins), "highPrice": max(ins),
@@ -455,7 +458,7 @@ POSTS = [
      "title": "We audited Firecrawl: a security UUID quietly defeats prompt caching",
      "short": "Auditing Firecrawl's token use",
      "seo_title": "Firecrawl Cost Audit: A UUID That Breaks Prompt Caching",
-     "description": "Firecrawl's injection guard puts a fresh UUID in every chunk's system prompt, so OpenAI's automatic caching never hits. Plus uncapped outputs and a stale price table.",
+     "description": "Firecrawl puts a fresh UUID in every chunk's system prompt, so OpenAI's automatic caching never hits. Plus uncapped outputs and a stale price table.",
      "og_head": "We audited Firecrawl's LLM calls", "og_stat": "A UUID per call: the prompt cache never hits"},
     {"slug": "open-source-llm-cost-audits", "template": "posts/roundup-audits.html", "part": 7,
      "date": "2026-12-02",
@@ -630,7 +633,8 @@ def main():
                             + (f"{m['save']}% less." if m["cheaper"] else "OpenRouter is cheaper now.")),
             "og_title": mtitle, "url": murl,
             "jsonld": jsonld([
-                {"@type": "Article", "headline": mtitle, "dateModified": data["checked"], "author": author_ld(site),
+                {"@type": "Article", "headline": mtitle, "datePublished": m.get("published", MODEL_PAGES_LAUNCHED),
+                 "dateModified": data["checked"], "author": author_ld(site),
                  "publisher": {"@type": "Organization", "name": site["brand"]}, "image": domain + "/og.png", "mainEntityOfPage": murl},
                 {"@type": "BreadcrumbList", "itemListElement": [
                     {"@type": "ListItem", "position": 1, "name": "SayGM vs OpenRouter", "item": domain + "/"},
@@ -810,7 +814,7 @@ def main():
     ]
     purl = domain + "/claude-api-pricing/"
     ppage = {"title": f"Claude API Pricing ({pmonth}): Every Model, Checked Daily",
-             "description": f"Claude API prices per million tokens for Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5: input, output, cache writes and reads, batch, fast mode and long prompts. Checked {checked_human}, with a cost calculator.",
+             "description": f"Claude API prices per 1M tokens for Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5: input, output, caching, batch and fast mode. Checked {checked_human}.",
              "og_title": f"Claude API pricing, {pmonth}", "url": purl,
              "jsonld": jsonld([{"@type": "WebPage", "name": "Claude API pricing", "url": purl,
                                 "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
@@ -839,7 +843,7 @@ def main():
     ]
     ccc_url = domain + "/claude-code-cost/"
     cccpage = {"title": f"Claude Code Pricing ({pmonth}): Plans vs API Cost",
-               "description": f"Claude Code pricing: $20 to $200 a month on a Claude plan, or about $13 per active day on the API (Anthropic's average). Plans, per-day costs by model, a calculator, and what makes the bill climb. Checked {checked_human}.",
+               "description": f"Claude Code costs $20 to $200 a month on a plan, or about $13 per active day on the API. Plans, costs by model and a calculator. Checked {checked_human}.",
                "og_title": "Claude Code pricing: plans vs API", "url": ccc_url,
                "jsonld": jsonld([{"@type": "WebPage", "name": "Claude Code pricing: plans vs API", "url": ccc_url,
                                   "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
@@ -853,7 +857,7 @@ def main():
     # ---- guide: Claude prompt caching not working ----
     gurl = domain + "/guides/claude-prompt-caching-not-working/"
     gpage = {"title": "Claude Prompt Caching Not Working? 5 Causes and Fixes",
-             "description": "cache_read_input_tokens stuck at 0, or the prompt cache keeps expiring? Why Claude caching fails on the Anthropic API, OpenRouter and Bedrock, and the fix for each.",
+             "description": "cache_read_input_tokens stuck at 0 or the cache keeps expiring? Why Claude caching fails on the Anthropic API, OpenRouter and Bedrock, and each fix.",
              "og_title": "Claude prompt caching not working? 5 causes and fixes", "url": gurl,
              "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude prompt caching not working? 5 causes and how to fix them",
                                 "url": gurl, "datePublished": "2026-11-29", "dateModified": "2026-12-09",
@@ -907,7 +911,7 @@ def main():
          "/clear costs nothing and is best between unrelated tasks. /compact reads the whole conversation to summarise it, so it's a large request itself; use it when you need to keep working on the same task, ideally before a break while the cache is warm."),
     ]
     stpage = {"title": "How to Save Tokens in Claude Code: 12 Fixes Ranked",
-              "description": "12 ways to cut Claude Code token usage, biggest savings first: Sonnet vs Opus, /clear, warm caches, effort, subagent models, CLAUDE.md, MCP, hooks, background usage. With /usage checks and dollar figures.",
+              "description": "12 ways to cut Claude Code token usage, biggest savings first: Sonnet vs Opus, /clear, warm caches, effort, subagents, CLAUDE.md and MCP, with dollar figures.",
               "og_title": "How to save tokens in Claude Code", "url": sturl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "How to save tokens in Claude Code: 12 fixes, biggest savings first",
                                  "url": sturl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
@@ -940,7 +944,7 @@ def main():
          "Yes. Anthropic-compatible gateways such as SayGM sell the same Claude models below list price and work with the Anthropic SDK and Claude Code by changing the base URL. Cloud providers (Bedrock, Vertex AI, Foundry) bill Claude through your cloud account."),
     ]
     akpage = {"title": "How to Get a Claude API Key (and What It Costs, 2026)",
-              "description": "Step by step: create a Claude API key in the Claude Console, add the prepaid credits it needs, use it, keep it safe, and what requests cost per model. Checked " + checked_human + ".",
+              "description": "Create a Claude API key in the Claude Console, add the prepaid credits it needs, keep it safe, and see what requests cost. Checked " + checked_human + ".",
               "og_title": "How to get a Claude API key", "url": akurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "How to get a Claude API key (and what it costs)",
                                  "url": akurl, "datePublished": "2026-12-09", "dateModified": "2026-12-09",
@@ -1010,7 +1014,7 @@ def main():
          "Turn on prompt caching for repeated prompts, use batch APIs (half price) for work that can wait, cap output length, and send easy requests to a smaller model. These often save more than switching providers."),
     ]
     clpage = {"title": f"Cheapest LLM API ({pmonth}): Every Model's Cheapest Route",
-              "description": f"The cheapest way to call Claude, GPT, Gemini, DeepSeek, GLM, Qwen and Kimi today: every model ranked by cost per request on its cheapest route (SayGM, OpenRouter, makers, clouds). Updated daily, checked {checked_human}.",
+              "description": f"Claude, GPT, Gemini, DeepSeek, GLM, Qwen and Kimi ranked by cost per request on their cheapest route: SayGM, OpenRouter, makers or clouds. Checked daily.",
               "og_title": "Cheapest LLM API, updated daily", "url": clurl,
               "jsonld": jsonld([{"@type": "WebPage", "name": "Cheapest LLM API and inference providers", "url": clurl,
                                  "dateModified": data["checked"][:10]},
@@ -1052,7 +1056,7 @@ def main():
          "SayGM doesn't publish a processing location. It keeps prompts and completions out of all its records and runs requests in Intel TDX enclaves, but if you need a guaranteed EU region, use Bedrock, Vertex AI, an OpenAI EU project or an EU gateway instead."),
     ]
     eupage = {"title": "EU Data Residency for Claude, GPT and Gemini APIs (GDPR, 2026)",
-              "description": "Which LLM APIs can keep prompts in the EU: Anthropic, Bedrock, Vertex AI, OpenAI, Azure, OpenRouter, Requesty and more, what EU residency costs per month, and when GDPR actually needs it.",
+              "description": "Which LLM APIs keep prompts in the EU (Anthropic, Bedrock, Vertex AI, OpenAI, Azure, OpenRouter and more), what it costs, and when GDPR needs it.",
               "og_title": "EU data residency for LLM APIs", "url": euurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "EU data residency for Claude, GPT and Gemini APIs: every route and what it costs",
                                  "url": euurl, "datePublished": "2026-12-09", "dateModified": "2026-12-09",
@@ -1078,7 +1082,7 @@ def main():
          "Each subagent spends its own tokens and has its own prompt cache, so a subagent for a tiny task costs more than doing it in the main conversation. For large searches or long logs, they usually save tokens by keeping that output out of your main conversation."),
     ]
     sapage = {"title": "Claude Code Subagents: How They Work, Setup and Cost",
-              "description": "What Claude Code subagents are, the built-in ones (Explore, Plan, general-purpose), how to create your own in .claude/agents/, every setting that matters, and what subagents cost in tokens.",
+              "description": "Claude Code subagents explained: the built-in ones (Explore, Plan, general-purpose), how to make your own in .claude/agents/, and what they cost in tokens.",
               "og_title": "Claude Code subagents: how they work and what they cost", "url": saurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code subagents: how they work, how to make one, and what they cost",
                                  "url": saurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
@@ -1092,8 +1096,8 @@ def main():
 
     # ---- guide: Claude Code feedback drafts ----
     fdurl = domain + "/guides/claude-code-feedback-drafts/"
-    fdpage = {"title": "Claude Code Bug Reports Using Your Tokens? Feedback Drafts Explained",
-              "description": "Claude Code drafts bug reports for Anthropic with your tokens, on by default since v2.1.238. What a draft costs, what the viral posts get wrong, and the setting that turns it off.",
+    fdpage = {"title": "Claude Code Feedback Drafts: Why They Use Your Tokens",
+              "description": "Claude Code drafts bug reports with your tokens, on by default since v2.1.238. What a draft costs, what viral posts get wrong, and how to turn it off.",
               "og_title": "Claude Code writing bug reports with your tokens?", "url": fdurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code writing bug reports with your tokens? What feedback drafts cost and how to turn them off",
                                  "url": fdurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
@@ -1107,8 +1111,8 @@ def main():
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
-    cepage = {"title": "\"Prompt Cache Has Likely Expired\" in Claude Code: What It Costs, Fix",
-              "description": "It means you were idle over 5 minutes (1 hour on a plan), so your next message re-reads the whole chat at full price. When to send anyway, /compact or /clear, and how to get a 1-hour cache.",
+    cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": Cost and Fix",
+              "description": "You were idle over 5 minutes (1 hour on a plan), so your next message re-reads the whole chat at full price. Send, /compact or /clear, and the 1-hour fix.",
               "og_title": "Claude Code: \"prompt cache has likely expired\" explained", "url": ceurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code \"prompt cache has likely expired\": what it means and what to do",
                                  "url": ceurl, "datePublished": "2026-12-07", "dateModified": "2026-12-07",
@@ -1225,7 +1229,11 @@ def main():
     hpage = {"title": "How to Use SayGM with Hermes Agent (Setup + Screenshots)",
              "description": "Add SayGM as a custom endpoint in Hermes Agent: the exact settings, a working test and real screenshots. Claude at about half OpenRouter's price.",
              "og_title": "How to use SayGM with Hermes Agent", "url": hurl,
-             "jsonld": jsonld([{"@type": "HowTo", "name": "How to use SayGM with Hermes Agent", "url": hurl,
+             "jsonld": jsonld([{"@type": "Article", "headline": "How to use SayGM with Hermes Agent", "url": hurl,
+                                "mainEntityOfPage": hurl, "image": domain + "/og.png",
+                                "datePublished": "2026-11-29", "dateModified": "2026-11-29",
+                                "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                               {"@type": "HowTo", "name": "How to use SayGM with Hermes Agent", "url": hurl,
                                 "datePublished": "2026-11-29", "dateModified": "2026-11-29",
                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}}])}
     hdir = out / "guides" / "saygm-hermes-agent"
@@ -1295,7 +1303,7 @@ def main():
             r["down"] = r["move"] is not None and r["move"] < 0
             r["move"] = "" if r["move"] is None else f"{r['move']:+.1f}%"
         pxpage = {"title": "AI API Price Index: Same LLM Workload, Tracked Daily",
-                  "description": f"A fixed basket of {len(last)} models, a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One recorded snapshot a day, no backfilled history.",
+                  "description": f"A fixed basket of {len(last)} models and a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One snapshot a day, no backfill.",
                   "og_title": "The AI API price index", "url": pxurl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "AI API price index", "url": pxurl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
@@ -1471,7 +1479,7 @@ def main():
         ]
         aourl = domain + "/alternatives/openrouter/"
         aopage = {"title": f"Best OpenRouter Alternatives ({data['checked'][:4]}): {len(gws) + len(tools) + len(more_gws)} Gateways Compared",
-                  "description": "OpenRouter alternatives compared on price, privacy and fees: SayGM, LiteLLM, Portkey, Vercel, Cloudflare, Bedrock, Requesty, DeepInfra, Kong, TrueFoundry and more, with how to switch. Prices updated daily.",
+                  "description": "OpenRouter alternatives compared on price, privacy and fees: SayGM, LiteLLM, Portkey, Vercel, Cloudflare, Bedrock, Requesty and more. Prices updated daily.",
                   "og_title": "OpenRouter alternatives compared", "url": aourl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "OpenRouter alternatives", "url": aourl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
@@ -1521,6 +1529,19 @@ def main():
     lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+    # One modified date per page: the sitemap's lastmod also goes into article:modified_time and every
+    # JSON-LD dateModified on that page, so search engines and assistants never see two different dates.
+    for u in urls:
+        when = lastmod.get(u, data["checked"])
+        f = out / u[len(domain):].lstrip("/") / "index.html"
+        if not f.exists():
+            continue
+        h = f.read_text()
+        h2 = re.sub(r'(<meta property="article:modified_time" content=")[^"]*', lambda x: x.group(1) + when, h)
+        h2 = re.sub(r'("dateModified": ")[^"]*', lambda x: x.group(1) + when, h2)
+        if h2 != h:
+            f.write_text(h2)
+
     # ---- llms.txt: a plain map of the site for AI agents (llmstxt.org format) ----
     def absu(u):
         return u if u.startswith("http") else domain + u[len(base):]
