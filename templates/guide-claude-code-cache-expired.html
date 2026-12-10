@@ -81,15 +81,9 @@
 
 <section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
 <h2>FAQ</h2>
-<h3>Does "prompt cache has likely expired" mean I lost my conversation?</h3>
-<p>No. The history is saved locally and is sent again with your next message. Only the server's cached copy is gone, so that turn is processed from scratch.</p>
-<h3>Why does it say "re-cache" so many tokens?</h3>
-<p>Because the whole conversation is resent on every turn. The number is the size of your last request, which grows as the session gets longer.</p>
-<h3>How long does Claude Code's prompt cache last?</h3>
-<p>One hour for the main conversation on a subscription within plan usage. Five minutes on an API key, a cloud provider, or after you pass your plan limit, unless you set <code>promptCacheTtl</code> to <code>1h</code>.</p>
-<h3>Is it cheaper to /compact or just send?</h3>
-<p>After a break, <code>/compact</code> reads the history once at the normal input price, while sending rewrites it at 1.25 or 2 times that price. Compact if you'll keep working in that session; just send if you only have a question or two left.</p>
-</div></section>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}</div></section>
 
 <section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
 <h2>Checklist</h2>

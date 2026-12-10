@@ -10,6 +10,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // One canonical copy of the site: send plain-http requests to https with a permanent redirect.
+    // (Local dev on localhost / workers.dev previews is left alone.)
+    if (url.protocol === "http:" && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(url.host)) {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
     const countView = (format) => {
       if (env.CLICKS && request.method === "GET") ctx.waitUntil(recordView(request, env, url, format).catch(() => {}));

@@ -1,0 +1,40 @@
+{% extends "_base.html" %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/about/">About</a> › Privacy</p>
+<h1>Privacy policy</h1>
+<p class="byline">Last updated 10 December 2026</p>
+<p class="lede"><b>Short version:</b> no accounts, no ads, no tracking cookies, no data sold. We count page views and button clicks without storing your IP address or anything that identifies you.</p>
+</div></section>
+
+<section class="band tight" id="who"><div class="wrap">
+<h2>Who is responsible</h2>
+<p>LessPerToken ({{ site.domain }}) is run by {{ site.author.name }}, an independent developer based in the European Union, who is the controller for the processing described here. Contact: {% if site.contact_email %}<a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>, or {% endif %}<a href="{{ base }}/contact/">the contact page</a>.</p>
+</div></section>
+
+<section class="band tight" id="what"><div class="wrap">
+<h2>What we collect, and why</h2>
+<ul>
+<li><b>Page views.</b> Our own server code counts requests per page and day, split by type of visitor (person, AI assistant, crawler or bot, guessed from the browser's user agent) and by HTML or Markdown. Only those counts are stored: no IP address, no user agent, no cookie. Purpose: knowing which pages are useful (legitimate interest).</li>
+<li><b>Clicks on our SayGM and Engy buttons.</b> When you click one, we store the time, which button and page it was on, the referring page, your country (as Cloudflare reports it) and the visitor type. No IP address or identifier. Purpose: knowing which pages send visitors to our partners (legitimate interest).</li>
+<li><b>Cloudflare Web Analytics.</b> A privacy-first analytics script from Cloudflare that sets no cookies and doesn't track you across sites. It reports page views, referrers, country and browser type in aggregate.</li>
+<li><b>Hosting and security.</b> The site runs on Cloudflare, which processes your IP address and request data to deliver pages and block attacks. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+<li><b>Your theme choice.</b> If you switch light or dark mode, the choice is saved in your own browser (local storage) and never sent to us.</li>
+</ul>
+<p>We don't use advertising, social media pixels, fingerprinting or third-party fonts, and we don't sell or share data for marketing.</p>
+</div></section>
+
+<section class="band tight" id="partners"><div class="wrap">
+<h2>Referral links</h2>
+<p>Our SayGM and Engy buttons first go through a short <code>/go/</code> address on this site (counted as above) and then to the partner with our referral code, so the partner can credit us if you sign up. From then on, the partner's own privacy policy applies (SayGM or Engy, linked on their sites). We don't receive your name, email or what you do there, only totals of sign-ups and rewards.</p>
+</div></section>
+
+<section class="band tight" id="rights"><div class="wrap">
+<h2>Retention and your rights</h2>
+<p>Counts and click records contain no personal data and are kept as long as the site runs. Messages you send us are kept only as long as needed to answer them.</p>
+<p>Under the GDPR you can ask for access to, correction or deletion of personal data, object to processing based on legitimate interest, and complain to your data protection authority (in Slovenia, the Information Commissioner). Since we don't store identifiers, we usually hold nothing that can be linked to you, but ask and we'll check.</p>
+<p>If this policy changes, the date at the top changes with it.</p>
+</div></section>
+</article>
+{% endblock %}

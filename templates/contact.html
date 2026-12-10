@@ -1,0 +1,18 @@
+{% extends "_base.html" %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/about/">About</a> › Contact</p>
+<h1>Contact LessPerToken</h1>
+<p class="lede">LessPerToken is run by {{ site.author.name }}, an independent developer in the EU. We read every message about prices, comparisons and audits.</p>
+<ul>
+{% if site.contact_email %}<li><b>Email:</b> <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>. Best for privacy requests and anything private.</li>{% endif %}
+<li><b>X:</b> <a href="https://x.com/lesspertoken" rel="me">@lesspertoken</a>. Best for a wrong price, a broken link or an unfair comparison.</li>
+<li><b>GitHub:</b> issues on <a href="https://github.com/florijan12/llm-cost-audit/issues">llm-cost-audit</a> for the free cost-audit skill, and <a href="{{ site.author.url }}">{{ site.author.name }}</a> for everything else.</li>
+</ul>
+<p>We correct confirmed price errors as soon as we can, and note larger corrections on the page.</p>
+<p><b>Companies on this site:</b> if you run a provider we compare and a price or fact about you is wrong, send us the source and we'll fix it. We don't sell placements or change rankings for money; we earn a referral reward from SayGM and Engy, as every page says.</p>
+<p class="small">See also: <a href="{{ base }}/about/">how we check prices and earn money</a>, <a href="{{ base }}/privacy/">privacy</a> and <a href="{{ base }}/terms/">terms</a>.</p>
+</div></section>
+</article>
+{% endblock %}
