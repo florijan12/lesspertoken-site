@@ -998,8 +998,8 @@ def main():
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
-    cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": What to Do",
-              "description": "Why Claude Code says the prompt cache has likely expired, what that turn costs, whether to send, /compact or /clear, and how to set a 1-hour cache.",
+    cepage = {"title": "\"Prompt Cache Has Likely Expired\" in Claude Code: What It Costs, Fix",
+              "description": "It means you were idle over 5 minutes (1 hour on a plan), so your next message re-reads the whole chat at full price. When to send anyway, /compact or /clear, and how to get a 1-hour cache.",
               "og_title": "Claude Code: \"prompt cache has likely expired\" explained", "url": ceurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code \"prompt cache has likely expired\": what it means and what to do",
                                  "url": ceurl, "datePublished": "2026-12-07", "dateModified": "2026-12-07",
