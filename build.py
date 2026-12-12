@@ -213,6 +213,28 @@ FEEDBACK_FAQ = [
     ("Why doesn't my feedbackDrafts setting work?",
      "It's probably in a project or local settings file, where Claude Code ignores it, or your organisation sets it in managed settings, which override yours. Put it in ~/.claude/settings.json and check /status."),
 ]
+CC_1M_FAQ = [
+    ("What does \"Usage credits required for 1M context\" mean in Claude Code?",
+     "You selected a [1m] model variant, such as sonnet[1m] or opus[1m], and your plan only includes that 1M-token context window through paid usage credits. It is an entitlement check, not a usage limit, so it appears even when your session and weekly allowance have room left."),
+    ("How do I fix it without paying?",
+     "Run /model and choose the model without the [1m] suffix, or a current model such as Sonnet 5.5 or Opus 5.5, which run with a 1M window by default and don't need the [1m] variant. If the error persists, a [1m] model ID is set in --model, ANTHROPIC_MODEL or your settings."),
+    ("Which plans include 1M context on Opus 4.6 and Sonnet 4.6?",
+     "On Max, Ultra, Team and Enterprise, Opus 4.6 with 1M is included and Sonnet 4.6 with 1M needs usage credits. On Pro, both need usage credits. With an API key, both are fully available."),
+    ("Does the 1M context window cost more per token?",
+     "Not on the Anthropic API: 1M-context requests use the model's standard per-token price, except Haiku 5.5, which costs more on prompts over 100K tokens. The cost comes from volume, because Claude Code resends the whole conversation with every request."),
+]
+
+CC_400K_FAQ = [
+    ("What does \"autocompacts near 400k tokens instead of 1m\" mean?",
+     "On models with a 1M-token window, Claude Code's default auto setting now summarises older conversation history at about 367K tokens instead of about 967K. Smaller conversations make every later request cheaper, because Claude Code resends the whole conversation each time."),
+    ("How do I opt out and keep the full 1M context?",
+     "Run /autocompact 1m to save a 1M window for the current model, or start Claude Code with claude --autocompact 1m for one launch. To go back, run /autocompact auto."),
+    ("Should I opt out?",
+     "For normal coding work, no. Keep auto unless one task needs more than about 370K tokens of live context, such as a large refactor you want Claude to keep in view at once."),
+    ("Why is my session still running past 400K tokens?",
+     "Claude Code uses a larger window when you send more than about 180K tokens of system prompt, tools and instructions per request, when you resume a conversation already past 400K, in scheduled tasks and self-hosted environments, and on versions before v2.1.334."),
+]
+
 CC_EXPIRED_FAQ = [
     ("What does \"the prompt cache has likely expired\" mean in Claude Code?",
      "Your session was idle longer than the prompt cache lasts, so your next message will process the whole conversation again instead of reading it from cache. Nothing is lost; that one turn is just slower and costs more."),
@@ -1151,6 +1173,7 @@ def main():
             bs={m["slug"]: m for m in models}))
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
+    new_guide_urls = []
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
     cepage = {"title": "\"Prompt Cache Has Likely Expired\": Claude Code Fix",
               "description": "Claude Code shows it after 5 idle minutes (1 hour on a plan): your next message re-reads the chat at full price. When to send, /compact or /clear.",
@@ -1163,6 +1186,31 @@ def main():
     (out / "guides" / "claude-code-prompt-cache-expired" / "index.html").write_text(
         env.get_template("guide-claude-code-cache-expired.html").render(
             **{**common, "site": tagged("guide"), "calc": False}, page=cepage, posts=POSTS, faq=CC_EXPIRED_FAQ,
+            bs={m["slug"]: m for m in models}))
+
+    # ---- guides: Claude Code 1M usage credits, and autocompact near 400K ----
+    for slug, tpl, title, desc, og, head, faqlist in [
+        ("claude-code-1m-usage-credits", "guide-claude-code-1m-usage-credits.html",
+         "\"Usage Credits Required for 1M Context\": Claude Code Fix",
+         "It means you picked a [1m] model your plan only covers with paid usage credits. Fix it free with /model, or turn credits on with /usage-credits.",
+         "Claude Code: \"Usage credits required for 1M context\" explained",
+         "Claude Code \"Usage credits required for 1M context\": what it means and how to fix it", CC_1M_FAQ),
+        ("claude-code-autocompact-400k", "guide-claude-code-autocompact-400k.html",
+         "Claude Code Autocompact Near 400K Instead of 1M: Opt Out?",
+         "Claude Code now compacts 1M-context sessions at about 367K tokens to cut costs. What it saves, when to keep it, and how /autocompact 1m opts out.",
+         "Claude Code now autocompacts near 400K tokens: should you opt out?",
+         "Claude Code \"autocompacts near 400k tokens instead of 1m\": should you opt out?", CC_400K_FAQ),
+    ]:
+        u = domain + f"/guides/{slug}/"
+        new_guide_urls.append(u)
+        pg = {"title": title, "description": desc, "og_title": og, "url": u,
+              "jsonld": jsonld([{"@type": "TechArticle", "headline": head, "url": u,
+                                 "datePublished": "2026-12-12", "dateModified": "2026-12-12",
+                                 "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
+                                faq_ld([{"q": q, "a": a} for q, a in faqlist])])}
+        (out / "guides" / slug).mkdir(parents=True)
+        (out / "guides" / slug / "index.html").write_text(env.get_template(tpl).render(
+            **{**common, "site": tagged("guide"), "calc": False}, page=pg, posts=POSTS, faq=faqlist,
             bs={m["slug"]: m for m in models}))
 
     # ---- guide: Bedrock prompt caching ----
@@ -1375,6 +1423,10 @@ def main():
          "blurb": "The built-in subagents, how to create your own in .claude/agents/, the settings that matter, forks, and what subagents cost."},
         {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code writing bug reports with your tokens? Feedback drafts explained",
          "blurb": "Claude Code writes bug reports for Anthropic with your tokens. What the viral posts get right and wrong, the real cost, and the off switch."},
+        {"url": base + "/guides/claude-code-autocompact-400k/", "title": "Claude Code \"autocompacts near 400k tokens instead of 1m\": should you opt out?",
+         "blurb": "What the new 400K default saves on 1M-context models, when to keep it, and how /autocompact 1m opts out."},
+        {"url": base + "/guides/claude-code-1m-usage-credits/", "title": "Claude Code \"Usage credits required for 1M context\": how to fix it",
+         "blurb": "Why [1m] models trigger it, the free fix with /model, which plans include 1M, and what usage credits cost."},
         {"url": base + "/guides/claude-code-prompt-cache-expired/", "title": "Claude Code \"prompt cache has likely expired\": what to do",
          "blurb": "What the notice means, what the next message costs, when to send, /compact or /clear, and how to get a one-hour cache."},
         {"url": base + "/guides/saygm-hermes-agent/", "title": "How to use SayGM with Hermes Agent",
@@ -1560,18 +1612,18 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
-    lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
+    lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: "2026-12-12" for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
-    lastmod[giurl] = max(lastmod[u] for u in (gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl, gpurl, hurl, c429url, cburl, orurl))
+    lastmod[giurl] = max(lastmod[u] for u in (*new_guide_urls, gurl, g4url, ccurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl, gpurl, hurl, c429url, cburl, orurl))
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod.get(u, data['checked'])}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     # One modified date per page: the sitemap's lastmod also goes into article:modified_time and every
