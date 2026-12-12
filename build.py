@@ -1544,7 +1544,7 @@ def main():
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-09", g4url: "2026-12-09", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
