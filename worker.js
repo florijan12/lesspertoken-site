@@ -87,8 +87,15 @@ function kindOf(request) {
   return v === "person" ? "human" : v === "ai_agent" ? "agent" : "bot";
 }
 
+// The owner's browser carries lpt_owner (set when /stats/ is opened with the key): its visits
+// aren't counted and its clicks are stored as "owner", so they don't inflate the numbers.
+async function isOwner(request, env) {
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lpt_owner=([a-f0-9]{64})/);
+  return !!(m && env.STATS_KEY && m[1] === await sha256(env.STATS_KEY));
+}
+
 async function recordView(request, env, url, format) {
-  if (isPrefetch(request)) return;
+  if (isPrefetch(request) || await isOwner(request, env)) return;
   const path = url.pathname.replace(/index\.md$/, "").slice(0, 200) || "/";
   const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
   await stub.view(new Date().toISOString().slice(0, 10), path, visitorType(request), format);
@@ -112,7 +119,7 @@ async function recordClick(request, env, url) {
     placement, spot,
     source: source.slice(0, 200),
     country: (request.cf && request.cf.country) || "",
-    kind: kindOf(request),
+    kind: (await isOwner(request, env)) ? "owner" : kindOf(request),
   });
 }
 
@@ -137,6 +144,12 @@ export class ClickCounter extends DurableObject {
 
   record(c) {
     const day = new Date(c.ts).toISOString().slice(0, 10);
+    // A third "human" click from the same country within a minute is almost always automated.
+    if (c.kind === "human" && c.country) {
+      const recent = this.sql.exec("SELECT COUNT(*) AS n FROM clicks WHERE kind='human' AND country=? AND ts>?",
+        c.country, c.ts - 60000).toArray()[0].n;
+      if (recent >= 2) c.kind = "burst";
+    }
     this.sql.exec("INSERT INTO clicks VALUES (?,?,?,?,?,?,?,?)",
       c.ts, day, c.target, c.placement, c.spot, c.source, c.country, c.kind);
   }
@@ -151,13 +164,14 @@ export class ClickCounter extends DurableObject {
       totals: all(`SELECT
           SUM(kind='human' AND day=?) AS today, SUM(kind='human' AND day>=?) AS week,
           SUM(kind='human' AND day>=?) AS period, SUM(kind='human') AS ever,
-          SUM(kind='agent' AND day>=?) AS agents, SUM(kind='bot' AND day>=?) AS bots
-        FROM clicks WHERE target='saygm'`, today, week, since, since, since)[0],
-      engy: all("SELECT COUNT(*) AS n FROM clicks WHERE target='engy' AND kind!='bot' AND day>=?", since)[0],
+          SUM(kind='agent' AND day>=?) AS agents, SUM(kind='bot' AND day>=?) AS bots,
+          SUM(kind IN ('owner','burst') AND day>=?) AS skipped
+        FROM clicks WHERE target='saygm'`, today, week, since, since, since, since)[0],
+      engy: all("SELECT COUNT(*) AS n FROM clicks WHERE target='engy' AND kind IN ('human','agent') AND day>=?", since)[0],
       byDay: all("SELECT day, SUM(kind='human') AS human, SUM(kind='agent') AS agent FROM clicks WHERE day>=? AND target='saygm' GROUP BY day ORDER BY day", since),
-      byButton: all("SELECT target, placement, spot, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY target, placement, spot ORDER BY n DESC LIMIT 30", since),
-      bySource: all("SELECT source, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY source ORDER BY n DESC LIMIT 30", since),
-      byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind!='bot' GROUP BY country ORDER BY n DESC LIMIT 15", since),
+      byButton: all("SELECT target, placement, spot, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY target, placement, spot ORDER BY n DESC LIMIT 30", since),
+      bySource: all("SELECT source, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY source ORDER BY n DESC LIMIT 30", since),
+      byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY country ORDER BY n DESC LIMIT 15", since),
       byTarget: all("SELECT target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY target, kind ORDER BY target, kind", since),
       recent: all("SELECT ts, target, placement, spot, source, country, kind FROM clicks ORDER BY ts DESC LIMIT 25"),
       viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? GROUP BY vtype", since),
@@ -199,10 +213,11 @@ async function stats(request, env, url) {
   if (given) {
     if ((await sha256(given)) !== want) return noStore("Wrong key.", 403);
     // Swap the key in the address bar for a cookie, so it doesn't sit in browser history.
-    return new Response(null, { status: 303, headers: {
-      Location: "/stats/" + (url.searchParams.get("days") ? "?days=" + url.searchParams.get("days") : ""),
-      "Set-Cookie": `lpt_stats=${want}; Path=/stats; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict`,
-      "Cache-Control": "no-store" } });
+    const h = new Headers({ "Cache-Control": "no-store" });
+    h.append("Set-Cookie", `lpt_stats=${want}; Path=/stats; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict`);
+    h.append("Set-Cookie", `lpt_owner=${want}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`);
+    h.set("Location", "/stats/" + (url.searchParams.get("days") ? "?days=" + url.searchParams.get("days") : ""));
+    return new Response(null, { status: 303, headers: h });
   }
   if (!cookie || cookie[1] !== want) {
     return noStore(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +227,9 @@ async function stats(request, env, url) {
   }
   const days = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 365);
   const s = await env.CLICKS.get(env.CLICKS.idFromName("all")).summary(days);
-  return noStore(render(s, days));
+  const owner = (request.headers.get("Cookie") || "").includes("lpt_owner=" + want);
+  return noStore(render(s, days), 200, owner ? {} :
+    { "Set-Cookie": `lpt_owner=${want}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax` });
 }
 
 const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -284,9 +301,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 <div class="tile">All time<b>${n(t.ever)}</b></div>
 <div class="tile">AI agents, ${days} days<b>${n(t.agents)}</b></div>
 <div class="tile">Bots ignored<b>${n(t.bots)}</b></div>
+<div class="tile">Yours and bursts ignored<b>${n(t.skipped)}</b></div>
 <div class="tile">Engy, ${days} days<b>${n((s.engy || {}).n)}</b></div>
 </div>
-<p class="muted">The first four tiles and the chart count people clicking through to SayGM. Times are UTC.</p>
+<p class="muted">The first four tiles and the chart count people clicking through to SayGM. Your own clicks (this browser) and a third click from one country within a minute are left out. Your own page visits aren't counted. Times are UTC.</p>
 <h2>Per day</h2><p class="key muted"><i></i>people<i class="a"></i>AI agents</p>
 <div class="chart">${bars || '<p class="muted">No clicks yet.</p>'}</div>
 <div class="cols">

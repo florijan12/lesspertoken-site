@@ -4,8 +4,14 @@
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>Claude prompt caching not working? 5 causes and how to fix them</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 9 December 2026 with Vertex AI, Foundry and third-party tools.</p>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 12 December 2026.</p>
 <p class="lede"><b>Short answer:</b> if <code>cache_read_input_tokens</code> stays at 0, the request almost certainly never asked for caching. OpenAI, DeepSeek and Gemini cache a repeated prompt on their own; Claude only caches when the request carries a <code>cache_control</code> marker (a <code>cachePoint</code> on Bedrock). The other usual causes are a prompt below the minimum, something changing before the marker, and a cache that expired because calls were more than five minutes apart. Here's how to check, each cause, and the fix for the Anthropic API, OpenRouter and Bedrock.</p>
+<div class="quickfix"><b>Fix it in 30 seconds (Anthropic API).</b> Add one top-level <code>cache_control</code>, send the same request twice, and check the second response:
+<pre><code>r = client.messages.create(model="claude-sonnet-5-5", max_tokens=1024,
+    cache_control={"type": "ephemeral"},      # the one line most code is missing
+    system=LONG_SYSTEM_PROMPT, messages=messages)
+print(r.usage.cache_read_input_tokens)       # above 0 on the second call = working</code></pre>
+Still 0? The prompt may be under the minimum, something before the marker changes each call, or calls are more than 5 minutes apart. <a href="#causes">The 5 causes</a> · <a href="#fix">OpenRouter and Bedrock fixes</a></div>
 <p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it. For minimums and cache prices on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 

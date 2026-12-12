@@ -4,8 +4,13 @@
 <article class="post">
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>Gemini 4 context caching not working? Explicit caching is gone: how to fix it</h1>
-<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 9 December 2026 (Firebase and Agent Platform; Google's 12-hour durable cache).</p>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 30 November 2026. Updated 12 December 2026.</p>
 <p class="lede"><b>Short answer:</b> Gemini 4 Argon and newer (Neon, Carbon, Hydrogen) don't support explicit context caching. <code>caches.create</code> returns a 400 error, and the only caching left is implicit, where Google decides what gets cached. It needs a shared prompt start of at least 4,096 tokens, identical on every call, sent again later. Since 4 December 2026 those implicit caches can last up to 12 hours, so the main causes of misses are now short or changing prompts, not timing. On Gemini 3.8 Flash and older you could upload a document once and pay the cached rate on every later call; on Gemini 4 you can't. If your bill went up after switching, or <code>cachedContentTokenCount</code> stays at 0, here's how to check, the five usual causes, and what to do about each.</p>
+<div class="quickfix"><b>Fix it in 30 seconds.</b> Stop calling <code>caches.create</code> on Gemini 4. Put the long, unchanging part first (at least 4,096 tokens, byte-for-byte the same on every call) and the question last, then check the second response:
+<pre><code>r = client.models.generate_content(model="gemini-4-neon",
+    contents=[corpus, question])               # shared part first, changing part last
+print(r.usage_metadata.cached_content_token_count)   # above 0 = implicit cache hit</code></pre>
+Still 0? A timestamp or ID near the top, a prompt under 4,096 tokens, or the next call came too late. <a href="#causes">The 5 causes</a> · <a href="#fix">What to do about each</a></div>
 <p class="series">Using Claude instead? It has the opposite problem: nothing is cached unless you ask. See <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working?</a> To compare minimums and cache prices across all models, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
 
