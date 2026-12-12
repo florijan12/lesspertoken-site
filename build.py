@@ -36,6 +36,14 @@ def human_date(iso):
 SEO_TITLES = {
     "gemini-3-8-flash": "Gemini 3.8 Flash API Pricing: Price Doubles Jan 2027",
     "glm-5-3-flash": "GLM 5.3 Pricing: GLM 5.3 Flash vs GLM-5.3 API Costs",
+    "ergo-1-0": "Amazon Ergo Pricing: SayGM vs Bedrock vs OpenRouter",
+}
+
+# Hand-written descriptions, still built from live prices.
+SEO_DESC = {
+    "ergo-1-0": lambda m: (f"Amazon Ergo 1.0 costs $1.00 / $3.00 per 1M tokens on Bedrock, {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM"
+                           + (f", {m['f']['en_in']} / {m['f']['en_out']} on Engy" if m['f'].get('en_in') else "")
+                           + ". Plus the sealed -tee route and monthly costs."),
 }
 
 # Extra FAQ per model page, from the makers' own pricing pages (checked 2026-12-09).
@@ -55,6 +63,14 @@ MODEL_FAQ = {
          "GLM-5.3 is Z.ai's larger model, about nine times the price per token. GLM-5.3-Flash is the fast, cheap version for high-volume and agent work. GLM-5.3-FlashX sits between them at $0.37 / $1.25."),
         ("Is there a GLM coding plan?",
          "Yes. Z.ai's GLM Coding Plan starts at $18 a month and covers GLM-5.4, GLM-5.3 and the Flash models in tools such as Claude Code, Cline and OpenCode. For an app or an API workload, per-token pricing is the better fit."),
+    ],
+    "ergo-1-0": [
+        ("How much does Amazon Ergo cost?",
+         "On Amazon Bedrock's global endpoint, Ergo 1.0 costs $1.00 per million input tokens, $3.00 per million output tokens and $0.03 for cached input; a cache write is $1.25. US cross-region inference costs 10% more. Batch is priced the same as standard."),
+        ("Is Amazon Ergo on SayGM?",
+         "Yes, as ergo-1.0 on SayGM's OpenAI-compatible endpoint, below Bedrock's price, and as ergo-1.0-tee, a confidential version that stays sealed through inference, at Bedrock's price."),
+        ("Is Amazon Ergo open source?",
+         "Ergo 1.0 is an open-weight model, which is why many providers serve it on OpenRouter. It is a mixture-of-experts model with 1.1 trillion total and 55 billion active parameters, a 1M-token context window and up to 131K output tokens."),
     ],
 }
 
@@ -128,10 +144,12 @@ def model_work(m, fee):
         return (i * (1 - hit) * p["in"] + i * hit * (c or 0) + o * p["out"]) * f
 
     pct = lambda new, old: round((1 - new / old) * 100) if old else 0
-    a = {"or_": cost(O, 50, 2, .85, 1 + fee), "sg": cost(S, 50, 2, .85), "sg_nocache": cost(S, 50, 2)}
+    a = {"or_": cost(O, 50, 2, .85, 1 + fee), "sg": cost(S, 50, 2, .85), "sg_nocache": cost(S, 50, 2), "list": cost(L, 50, 2, .85)}
     c = {"list": cost(L, 5, 1), "or_": cost(O, 5, 1, 0, 1 + fee), "sg": cost(S, 5, 1)}
     b = {"batch": cost(L, 20, 5) / 2, "or_": cost(O, 20, 5, 0, 1 + fee), "sg": cost(S, 20, 5)}
     v = {"list": cost(L, 100, 10), "or_": cost(O, 100, 10, 0, 1 + fee), "sg": cost(S, 100, 10)}
+    if (E := m.get("engy")) and E.get("in") is not None and E.get("out") is not None:
+        a["en"], c["en"], v["en"] = cost(E, 50, 2, .85), cost(E, 5, 1), cost(E, 100, 10)
     fmt = lambda d: {k: money(x) for k, x in d.items()} | {"raw": d}
     tidy = lambda r: int(r) if r == int(r) else r
     cache_of = lambda p: None if p.get("cache") is None else tidy(round(p["cache"] / p["in"] * 100, 1))
@@ -227,7 +245,7 @@ def price_ld(m, url, fee):
               for n, label, r, k in routes]
     ins = [o["price"] for o in offers]
     return {"@type": "Product", "@id": url + "#product", "name": f"{m['name']} API", "url": url, "sku": m["slug"],
-            "brand": {"@type": "Brand", "name": m["maker"]},
+            "brand": {"@type": "Brand", "name": m.get("brand", m["maker"])},
             "description": f"{m['name']} API prices per million input and output tokens, compared across routes and checked daily.",
             "offers": {"@type": "AggregateOffer", "priceCurrency": "USD", "lowPrice": min(ins), "highPrice": max(ins),
                        "offerCount": len(offers), "offers": offers}}
@@ -603,7 +621,7 @@ def main():
     # ---- one page per model ----
     for m in models:
         o, s = m["or_blend"], m["sg_blend"]
-        tee_txt = (f"The standard route is sealed through SayGM's gateway, then the serving provider reads the prompt. A confidential -tee version of {m['name']} stays sealed through inference too, at a smaller discount."
+        tee_txt = (f"The standard route is sealed through SayGM's gateway, then the serving provider reads the prompt. A confidential -tee version of {m['name']} stays sealed through inference too, at a higher price than the standard route."
                    if m.get("tee") else
                    f"SayGM's gateway can't read your prompt. The provider that runs {m['name']} processes it under its own API terms, as with any gateway. Optional guardrails can replace the personal data and secrets they recognise first.")
         below_list = ""
@@ -632,7 +650,7 @@ def main():
                   else f"{m['name']} API prices: SayGM vs OpenRouter")
         mpage = {
             "title": model_seo_title(m),
-            "description": (f"{m['name']} costs {m['f']['sg_in']} / {m['f']['sg_out']} per 1M tokens on SayGM vs {m['f']['or_in']} / {m['f']['or_out']} on OpenRouter with fees: "
+            "description": SEO_DESC[m["slug"]](m) if m["slug"] in SEO_DESC else (f"{m['name']} costs {m['f']['sg_in']} / {m['f']['sg_out']} per 1M tokens on SayGM vs {m['f']['or_in']} / {m['f']['or_out']} on OpenRouter with fees: "
                             + (f"{m['save']}% less." if m["cheaper"] else "OpenRouter is cheaper now.")),
             "og_title": mtitle, "url": murl,
             "jsonld": jsonld([
@@ -1279,6 +1297,10 @@ def main():
             hist = {}
     if hist:
         dates = sorted(hist)
+        # The basket is the models in the first snapshot. Models added to the site later are recorded
+        # but left out, so a new model never moves the index.
+        basket = set(hist[dates[0]])
+        hist = {d: {k: v for k, v in hist[d].items() if k in basket} for d in dates}
         routes = ("list", "or", "sg")
         totals = {r: [round(sum(v[r] for v in hist[d].values()), 2) for d in dates] for r in routes}
         first, last = hist[dates[0]], hist[dates[-1]]
@@ -1362,7 +1384,7 @@ def main():
         {"url": base + "/guides/gpt-6-2-prompt-caching-not-working/", "title": "GPT-6.2 prompt caching not working? Move your instructions",
          "blurb": "Why GPT-6.2 bills the Responses instructions field at full price every call, and the one-line fix."},
         {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
-         "blurb": "Minimum prompt length, cache read and write prices and cache lifetime for all 14 models, in one table."},
+         "blurb": "Minimum prompt length, cache read and write prices and cache lifetime for every model we track, in one table."},
         {"url": base + "/guides/claude-prompt-caching-not-working/", "title": "Claude prompt caching not working? 5 causes and fixes",
          "blurb": "Why cache reads stay at zero on OpenRouter, Bedrock or the Anthropic API, how to ask the API why it missed, and the fix for each."},
         {"url": base + "/guides/gemini-4-context-caching-not-working/", "title": "Gemini 4 context caching not working? Explicit caching is gone",

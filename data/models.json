@@ -491,7 +491,8 @@
         "out": 0.24,
         "cache": 0.006
       },
-      "engy_checked": "2026-12-12"
+      "engy_checked": "2026-12-12",
+      "brand": "DeepSeek"
     },
     {
       "slug": "deepseek-v4-1-flash",
@@ -549,7 +550,8 @@
         "out": 0.24,
         "cache": 0.006
       },
-      "engy_checked": "2026-12-12"
+      "engy_checked": "2026-12-12",
+      "brand": "DeepSeek"
     },
     {
       "slug": "qwen3-8-27b",
@@ -595,7 +597,8 @@
         "out": 0.32,
         "cache": 0.015
       },
-      "engy_checked": "2026-12-12"
+      "engy_checked": "2026-12-12",
+      "brand": "Alibaba Qwen"
     },
     {
       "slug": "kimi-k3",
@@ -653,7 +656,8 @@
         "out": 8.25,
         "cache": 0.165
       },
-      "engy_checked": "2026-12-12"
+      "engy_checked": "2026-12-12",
+      "brand": "Moonshot AI"
     },
     {
       "slug": "glm-5-3-flash",
@@ -704,7 +708,57 @@
         "out": 0.45,
         "cache": 0.027
       },
-      "engy_checked": "2026-12-12"
+      "engy_checked": "2026-12-12",
+      "brand": "Z.ai"
+    },
+    {
+      "slug": "ergo-1-0",
+      "name": "Amazon Ergo 1.0",
+      "maker": "Open models",
+      "brand": "Amazon",
+      "published": "2026-12-11",
+      "or_estimate": true,
+      "saygm_id": "ergo-1.0",
+      "openrouter_id": "amazon/ergo-1.0",
+      "list": {
+        "in": 1.0,
+        "out": 3.0,
+        "cache": 0.03
+      },
+      "saygm": {
+        "in": 0.8137,
+        "out": 2.4411,
+        "cache": 0.024411
+      },
+      "openrouter": {
+        "in": 0.765,
+        "out": 2.385,
+        "cache": 0.0256275,
+        "provider": "Chutes"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-11",
+      "openrouter_checked": "2026-12-11",
+      "tier": "open",
+      "clouds": {
+        "aws": {
+          "in": 1.0,
+          "out": 3.0,
+          "cache": 0.03,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-11",
+      "hosts": {},
+      "hosts_checked": "2026-12-11",
+      "engy_id": "ergo-1.0",
+      "engy": {
+        "in": 0.65,
+        "out": 1.95,
+        "cache": 0.02
+      },
+      "engy_checked": "2026-12-11"
     }
   ]
 }
