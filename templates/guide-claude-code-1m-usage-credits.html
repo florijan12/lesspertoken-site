@@ -1,0 +1,75 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#means">Meaning</a><a href="#fix">Fix</a><a href="#plans">Plans</a><a href="#cost">Cost</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code "Usage credits required for 1M context": what it means and how to fix it</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 12 December 2026.</p>
+<p class="lede"><b>Short answer:</b> you picked a <code>[1m]</code> model, such as <code>sonnet[1m]</code> or <code>opus[1m]</code>, and your plan only gives that 1M-token context window through paid usage credits. It's an entitlement check, not a usage limit: it appears even when your session and weekly allowance have room left. The quickest fix is <code>/model</code> and picking the same model <b>without</b> <code>[1m]</code>. Even better, switch to a current model: Sonnet 5.5, Opus 5.5, Haiku 5.5 and the Fable models run with a 1M window by default, so you never see this check.</p>
+<div class="quickfix"><b>Fix it in 30 seconds.</b> Run <code>/model</code> and choose a model without the <code>[1m]</code> suffix, or a current model such as Sonnet 5.5. Still seeing it? A <code>[1m]</code> model ID is set somewhere else (see <a href="#fix">step 3</a>). Want the 1M window on Opus 4.6 or Sonnet 4.6 anyway? Run <code>/usage-credits</code>, turn credits on, then restart Claude Code.</div>
+<p>The full message reads:</p>
+<pre style="white-space:pre-wrap"><code>API Error: Usage credits required for 1M context · run /usage-credits to turn them on (they take effect after you restart Claude Code), or /model to switch to standard context</code></pre>
+<p class="small">Before v2.1.268 the message ended "run /usage-credits to turn them on, or /model to switch to standard context", with no mention of a restart. In the Claude Desktop app it names no commands and points to your claude.ai usage settings instead.</p>
+</div></section>
+
+<section class="band tight" id="means" data-toc="1. What it means"><div class="wrap">
+<h2>1. What the message means</h2>
+<p>Only two models in Claude Code reach the 1M-token context window through a separate <code>[1m]</code> variant: <b>Opus 4.6</b> and <b>Sonnet 4.6</b>. Whether your plan includes that variant decides whether the request goes through. When it doesn't, Claude Code stops before sending the request and shows this error.</p>
+<ul>
+<li><b>It's not a rate limit.</b> Waiting doesn't help, and your usage bars can be nearly empty.</li>
+<li><b>It's not about your conversation's size.</b> It fires on the first request with a <code>[1m]</code> model, short prompt or not.</li>
+<li><b>Current models don't have it.</b> Fable models, Sonnet 5 and later, Haiku 5.5 and Opus 4.7 and later use 1M by default with no <code>[1m]</code> suffix, on the Anthropic API, Bedrock, Google Cloud and Foundry.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="2. How to fix it"><div class="wrap">
+<h2>2. How to fix it</h2>
+<ol>
+<li><b>Switch to a standard model.</b> Run <code>/model</code> and pick the variant without <code>[1m]</code>, which uses the 200K window, or a current model with a native 1M window. This is free and takes effect on the next message.</li>
+<li><b>Or pay for the 1M variant.</b> Run <code>/usage-credits</code>. On Pro, Max and Ultra it opens <b>Settings &gt; Usage</b> on claude.ai, where you turn usage credits on and can set a monthly spend limit. On Team and Enterprise it opens the organization's usage settings if you have billing access, or sends a request to your admins if you don't. Then restart Claude Code or start a new session, as the message says; until then the session stays at the standard window.</li>
+<li><b>Still there after <code>/model</code>?</b> A <code>[1m]</code> model ID is set elsewhere and wins: check the <code>--model</code> flag, the <code>ANTHROPIC_MODEL</code> and <code>ANTHROPIC_DEFAULT_*_MODEL</code> environment variables, and the <code>model</code> setting in your settings files.</li>
+<li><b>Never want 1M variants?</b> Set <code>CLAUDE_CODE_DISABLE_1M_CONTEXT=1</code> in your shell or settings. The <code>[1m]</code> rows disappear from <code>/model</code>, and current 1M models are held to 200K too, compacting at that boundary.</li>
+<li><b>On a version before v2.1.172?</b> The error repeated on every later request, even <code>/compact</code>. Run <code>/clear</code> to recover, then update.</li>
+</ol>
+<p><b>Behind an LLM gateway</b> (<code>ANTHROPIC_BASE_URL</code> set while your claude.ai login is the active credential), Claude Code doesn't check usage credits at all; the gateway decides. Since v2.1.229 the <code>[1m]</code> options stay selectable there.</p>
+</div></section>
+
+<section class="band tight" id="plans" data-toc="3. Which plans include it"><div class="wrap">
+<h2>3. Which plans include the 1M variants</h2>
+<div class="scroll"><table>
+<thead><tr><th>Plan</th><th>Opus 4.6 with 1M</th><th>Sonnet 4.6 with 1M</th></tr></thead>
+<tbody>
+<tr><td>Max, Ultra, Team, Enterprise</td><td>Included</td><td>Usage credits</td></tr>
+<tr><td>Pro</td><td>Usage credits</td><td>Usage credits</td></tr>
+<tr><td>API key / pay-as-you-go</td><td>Full access</td><td>Full access</td></tr>
+</tbody></table></div>
+<p>So the error is most common in two cases: anyone on Pro choosing a <code>[1m]</code> model, and Max or Team users choosing <code>sonnet[1m]</code> on Sonnet 4.6, which needs usage credits on every subscription.</p>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="4. What 1M costs"><div class="wrap">
+<h2>4. What the 1M window costs with usage credits</h2>
+<p>On the Anthropic API there's no premium for tokens beyond 200K: a 1M-context request is billed at the model's standard per-token price (Haiku 5.5 is the exception and costs more past 100K). With usage credits, those tokens are billed to your credits at that rate.</p>
+<p>The catch is volume, not rate. Claude Code resends the whole conversation with every request, so a session allowed to grow towards 1M tokens makes every later turn much larger than one that compacts at 200K. Cached tokens are cheap, but a single cache miss on a 700K-token conversation is billed at the full input price. Before turning credits on, ask whether you need one huge conversation or a fresh session per task; <code>/clear</code> between tasks is free.</p>
+<p>Current 1M models face the same trade-off, which is why Claude Code now compacts them near 400K by default. See <a href="{{ base }}/guides/claude-code-autocompact-400k/">"autocompacts near 400k tokens"</a> for what that changes.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Don't need 1M? <code>/model</code> and drop the <code>[1m]</code> suffix, or use Sonnet 5.5 or Opus 5.5.</li>
+<li>Need 1M on Opus 4.6 or Sonnet 4.6? <code>/usage-credits</code>, set a monthly spend limit, restart.</li>
+<li>Error won't go away? Look for a <code>[1m]</code> ID in <code>--model</code>, <code>ANTHROPIC_MODEL</code> or your settings.</li>
+<li>Keep sessions small: <a href="{{ base }}/guides/save-tokens-claude-code/">12 ways to save tokens in Claude Code</a>.</li>
+<li>Coming back after a break? See <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">"prompt cache has likely expired"</a>.</li>
+</ul>
+<p>What does Claude Code cost overall? See <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a>. Paying per token? <a href="{{ base }}/cheapest-claude-api/">Compare where Claude is cheapest</a>.</p>
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/errors#usage-credits-required-for-1m-context">Claude Code error reference</a>, <a href="https://code.claude.com/docs/en/model-config#extended-context">Claude Code model configuration: extended context</a>, <a href="https://code.claude.com/docs/en/costs#add-usage-credits-to-your-subscription">Claude Code costs: usage credits</a>, read 12 December 2026.</p>
+</div></section>
+</article>
+{% endblock %}
