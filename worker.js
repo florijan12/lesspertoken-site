@@ -187,6 +187,15 @@ async function stats(request, env, url) {
   const want = await sha256(env.STATS_KEY);
   const cookie = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lpt_stats=([a-f0-9]{64})/);
   const given = url.searchParams.get("key");
+  // Machine access for the private lesspertoken-stats repo: the key goes in a header, never the URL.
+  const bearer = (request.headers.get("Authorization") || "").match(/^Bearer (.+)$/);
+  if (bearer) {
+    if ((await sha256(bearer[1])) !== want) return new Response("Forbidden", { status: 403 });
+    const d = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 365);
+    const s = await env.CLICKS.get(env.CLICKS.idFromName("all")).summary(d);
+    return new Response(JSON.stringify({ days: d, generated: new Date().toISOString(), ...s }), { headers: {
+      "Content-Type": "application/json", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  }
   if (given) {
     if ((await sha256(given)) !== want) return noStore("Wrong key.", 403);
     // Swap the key in the address bar for a cookie, so it doesn't sit in browser history.
