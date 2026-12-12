@@ -1137,8 +1137,8 @@ def main():
 
     # ---- guide: Claude Code feedback drafts ----
     fdurl = domain + "/guides/claude-code-feedback-drafts/"
-    fdpage = {"title": "Claude Code Feedback Drafts: Why They Use Your Tokens",
-              "description": "Claude Code drafts bug reports with your tokens, on by default since v2.1.238. What a draft costs, what viral posts get wrong, and how to turn it off.",
+    fdpage = {"title": "Claude Code Feedback Drafts: What They Cost, How to Turn Off",
+              "description": "Turn them off with \"feedbackDrafts\": \"off\" in settings.json. Since v2.1.238 Claude Code drafts bug reports with your tokens; each costs a few cents.",
               "og_title": "Claude Code writing bug reports with your tokens?", "url": fdurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code writing bug reports with your tokens? What feedback drafts cost and how to turn them off",
                                  "url": fdurl, "datePublished": "2026-12-08", "dateModified": "2026-12-08",
@@ -1152,8 +1152,8 @@ def main():
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
-    cepage = {"title": "Claude Code \"Prompt Cache Has Likely Expired\": Cost and Fix",
-              "description": "You were idle over 5 minutes (1 hour on a plan), so your next message re-reads the whole chat at full price. Send, /compact or /clear, and the 1-hour fix.",
+    cepage = {"title": "\"Prompt Cache Has Likely Expired\": Claude Code Fix",
+              "description": "Claude Code shows it after 5 idle minutes (1 hour on a plan): your next message re-reads the chat at full price. When to send, /compact or /clear.",
               "og_title": "Claude Code: \"prompt cache has likely expired\" explained", "url": ceurl,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": "Claude Code \"prompt cache has likely expired\": what it means and what to do",
                                  "url": ceurl, "datePublished": "2026-12-07", "dateModified": "2026-12-07",
@@ -1566,7 +1566,7 @@ def main():
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
-               gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-10", fdurl: "2026-12-08", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
+               gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
