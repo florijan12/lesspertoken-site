@@ -448,9 +448,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.085593,
-        "out": 0.342372,
-        "cache": 0.001712
+        "in": 0.084975,
+        "out": 0.3399,
+        "cache": 0.0017
       },
       "openrouter": {
         "in": 0.026,
@@ -672,9 +672,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.134261,
-        "out": 0.447535,
-        "cache": 0.026852
+        "in": 0.133967,
+        "out": 0.446557,
+        "cache": 0.026793
       },
       "openrouter": {
         "in": 0.0356,
@@ -731,10 +731,10 @@
         "cache": 0.020394
       },
       "openrouter": {
-        "in": 0.765,
-        "out": 2.385,
-        "cache": 0.025627,
-        "provider": "Chutes (10% off)"
+        "in": 0.6375,
+        "out": 1.9875,
+        "cache": 0.021356,
+        "provider": "Chutes (25% off)"
       },
       "id_verified": true,
       "tee": true,
