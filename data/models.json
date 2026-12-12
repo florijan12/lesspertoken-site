@@ -726,20 +726,20 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.8137,
-        "out": 2.4411,
-        "cache": 0.024411
+        "in": 0.6798,
+        "out": 2.0394,
+        "cache": 0.020394
       },
       "openrouter": {
         "in": 0.765,
         "out": 2.385,
-        "cache": 0.0256275,
-        "provider": "Chutes"
+        "cache": 0.025627,
+        "provider": "Chutes (10% off)"
       },
       "id_verified": true,
       "tee": true,
-      "saygm_checked": "2026-12-11",
-      "openrouter_checked": "2026-12-11",
+      "saygm_checked": "2026-12-12",
+      "openrouter_checked": "2026-12-12",
       "tier": "open",
       "clouds": {
         "aws": {
@@ -749,16 +749,16 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-11",
+      "clouds_checked": "2026-12-12",
       "hosts": {},
-      "hosts_checked": "2026-12-11",
+      "hosts_checked": "2026-12-12",
       "engy_id": "ergo-1.0",
       "engy": {
         "in": 0.65,
         "out": 1.95,
         "cache": 0.02
       },
-      "engy_checked": "2026-12-11"
+      "engy_checked": "2026-12-12"
     }
   ]
 }
