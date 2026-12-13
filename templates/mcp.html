@@ -1,0 +1,37 @@
+{% extends "_base.html" %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/">Prices</a> › MCP server</p>
+<h1>LLM price MCP server</h1>
+<p class="lede">Ask Claude, Cursor or any MCP client what a model costs, where it's cheapest and what your workload would cost per month. Answers come from the same twice-daily price checks as this site, for {{ n_models }} models. Free, no API key, nothing to install.</p>
+<pre><code>https://lesspertoken.com/mcp</code></pre>
+
+<h2>Add it</h2>
+<p><b>Claude Code</b></p>
+<pre><code>claude mcp add --transport http lesspertoken https://lesspertoken.com/mcp</code></pre>
+<p><b>Claude app</b>: add a custom connector and paste the URL above.</p>
+<p><b>Cursor</b> (<code>~/.cursor/mcp.json</code>)</p>
+<pre><code>{ "mcpServers": { "lesspertoken": { "url": "https://lesspertoken.com/mcp" } } }</code></pre>
+<p><b>VS Code</b> (<code>.vscode/mcp.json</code>)</p>
+<pre><code>{ "servers": { "lesspertoken": { "type": "http", "url": "https://lesspertoken.com/mcp" } } }</code></pre>
+
+<h2>Tools</h2>
+<ul>
+<li><b>list_models</b>: every tracked model, cheapest first, with its cheapest route. Filter by frontier or open models.</li>
+<li><b>get_model_prices</b>: every route for one model: SayGM, Engy, OpenRouter (with its card fee), list price, AWS, Google, Azure and direct hosts.</li>
+<li><b>estimate_cost</b>: the cost of a workload (input, output and cached tokens, per day or per month) on every route, cheapest first.</li>
+</ul>
+
+<h2>Example</h2>
+<p><i>"What's the cheapest way to run {{ ex.name }}?"</i></p>
+<p>The server returns every route per million input / output tokens: Engy {{ ex.f.en_in }} / {{ ex.f.en_out }}, SayGM {{ ex.f.sg_in }} / {{ ex.f.sg_out }}, OpenRouter {{ ex.f.or_in }} / {{ ex.f.or_out }} and list price {{ ex.f.list_in }} / {{ ex.f.list_out }}, with the date of the check. Your assistant does the rest.</p>
+
+<h2>Raw data</h2>
+<p>The same numbers are at <a href="{{ base }}/prices.json">/prices.json</a>: every model and route in USD per 1M tokens. OpenRouter prices include its {{ (fee * 100)|round(1) }}% card fee.</p>
+
+<h2>Disclosure and privacy</h2>
+<p>Answers show every route, including ones cheaper than our partners. Each answer includes one signup link: SayGM for Claude, GPT and Gemini, Engy for open models. We earn a referral reward if you sign up through it. The server counts which tool was called and stores nothing from your prompts. See <a href="{{ base }}/privacy/">privacy</a>.</p>
+</div></section>
+</article>
+{% endblock %}

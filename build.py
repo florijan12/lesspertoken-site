@@ -816,6 +816,56 @@ def main():
     (out / "about" / "index.html").write_text(env.get_template("about.html").render(
         **{**common, "site": tagged("about"), "calc": False}, page=apage, posts=POSTS, n_models=len(models)))
 
+    # ---- public price data (/prices.json) and the MCP server page (/mcp/) ----
+    # worker.js answers MCP requests at /mcp from prices.json, so the server always matches the site.
+    host_names = {"deepinfra": "DeepInfra", "together": "Together AI", "fireworks": "Fireworks AI", "groq": "Groq"}
+    cloud_names = {"aws": "AWS Bedrock", "google": "Google Vertex AI", "azure": "Azure"}
+    def api_routes(m):
+        r, o = [], m["openrouter"]
+        r.append({"route": "SayGM", "in": m["saygm"]["in"], "out": m["saygm"]["out"], "cache": m["saygm"].get("cache"),
+                  "note": "SayGM gateway, one API key for every model"})
+        if (en := m.get("engy")) and en.get("in") is not None:
+            r.append({"route": "Engy", "in": en["in"], "out": en["out"], "cache": en.get("cache"),
+                      "note": "Engy gateway, prices from engy.ai/pricing"})
+        eff = lambda v: None if v is None else round(v * (1 + fee), 6)
+        r.append({"route": "OpenRouter", "in": eff(o["in"]), "out": eff(o["out"]), "cache": eff(o.get("cache")),
+                  "note": (f"cheapest provider {o['provider']}, " if o.get("provider") else "") + f"including OpenRouter's {fee * 100:g}% card fee"})
+        l = m["list"]
+        if l.get("in") is not None:
+            r.append({"route": "List price", "in": l["in"], "out": l["out"], "cache": l.get("cache"),
+                      "note": f"{m.get('brand') or m['maker']} list price"})
+        for k, c in (m.get("clouds") or {}).items():
+            if c.get("in") is not None:
+                r.append({"route": cloud_names.get(k, k), "in": c["in"], "out": c["out"], "cache": c.get("cache"),
+                          "note": f"standard tier, region {c.get('region', 'n/a')}"})
+        for k, h in (m.get("hosts") or {}).items():
+            if h.get("in") is not None:
+                r.append({"route": host_names.get(k, k.title()), "in": h["in"], "out": h["out"], "cache": h.get("cache"), "note": "direct host"})
+        return r
+    api = {"checked": data["checked"], "units": "USD per 1M tokens", "source": domain + "/",
+           "mix": {"input": MIX_IN, "output": MIX_OUT, "note": "blend = cost of 10M input + 2M output tokens"},
+           "disclosure": "LessPerToken earns a referral reward when someone signs up to SayGM or Engy through its links.",
+           "models": [{"slug": m["slug"], "name": m["name"], "maker": m.get("brand") or m["maker"], "tier": m.get("tier"),
+                       "page": f"{domain}/models/{m['slug']}/",
+                       "featured": {"gateway": "Engy" if m["feature_engy"] else "SayGM",
+                                    "link": domain + ("/go/engy-mcp-tool/" if m["feature_engy"] else "/go/mcp-tool/"),
+                                    "blend": m["pick_blend"], "save_vs_openrouter_pct": m["pick_save"]},
+                       "openrouter_blend": m["or_blend"], "routes": api_routes(m)} for m in models]}
+    (out / "prices.json").write_text(json.dumps(api, indent=1))
+
+    mcp_url = domain + "/mcp/"
+    mcp_title = "LLM Price MCP Server: Live API Prices in Claude & Cursor"
+    mcp_page = {"title": mcp_title,
+             "description": "Free remote MCP server: ask Claude, Cursor or any MCP client for live LLM API prices, the cheapest route for a model and the monthly cost of a workload.",
+             "og_title": mcp_title, "url": mcp_url,
+             "jsonld": jsonld([{"@type": "SoftwareApplication", "name": "LessPerToken MCP server", "applicationCategory": "DeveloperApplication",
+                                "operatingSystem": "Any", "url": mcp_url, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                                "author": {"@type": "Organization", "name": site["brand"]}}])}
+    (out / "mcp").mkdir()
+    (out / "mcp" / "index.html").write_text(env.get_template("mcp.html").render(
+        **{**common, "site": tagged("about"), "calc": False}, page=mcp_page, n_models=len(models), fee=fee,
+        ex=next(m for m in models if m["slug"] == "kimi-k3-1-pro")))
+
     # ---- trust pages: contact, privacy, terms (linked from every footer) ----
     legal_urls = []
     for slug, tpl, title, desc in [
@@ -1672,16 +1722,21 @@ def main():
             d.mkdir(parents=True)
             (d / "index.html").write_text(go_tpl.format(u=u, name=name))
 
+    for gop, name, key in (("mcp", "SayGM", "site"), ("engy-mcp", "Engy", "engy")):
+        d = out / "go" / f"{gop}-tool"
+        d.mkdir(parents=True)
+        (d / "index.html").write_text(go_tpl.format(u=html.escape(refs.get(key, site["referral_url"]), quote=True), name=name))
+
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl] + ([pxurl] if pxurl else []))
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: ("2026-12-13" if ("spend-limit" in u or "429-request" in u) else "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-03", hurl: "2026-11-29",
+               gpurl: "2026-12-03", hurl: "2026-11-29", mcp_url: "2026-12-13",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
@@ -1705,12 +1760,16 @@ def main():
     def absu(u):
         return u if u.startswith("http") else domain + u[len(base):]
     L = [f"# {site['brand']}", "",
-         "> Daily-checked prices for Claude, GPT, Gemini and open models on Anthropic/OpenAI/Google list price, "
-         "OpenRouter and SayGM, plus guides to cutting LLM API costs. Every page also has a Markdown copy at "
+         "> Daily-checked prices for Claude, GPT, Gemini and open models on list price, OpenRouter, the big clouds, "
+         "SayGM and Engy, plus guides to cutting LLM API costs. Every page also has a Markdown copy at "
          "<page>/index.md, or send Accept: text/markdown.", "",
-         f"Prices last checked {checked_human}. LessPerToken earns a referral reward when someone signs up to SayGM through its links.", "",
+         f"Prices last checked {checked_human}. LessPerToken features SayGM for Claude, GPT and Gemini and Engy for open models, "
+         "and earns a referral reward when someone signs up through its links.", "",
+         "## Data and tools",
+         f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices and estimate_cost",
+         f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens", "",
          "## Prices",
-         f"- [Price comparison: SayGM vs OpenRouter]({domain}/): every tracked model, per million tokens",
+         f"- [LLM API price comparison]({domain}/): every tracked model on every route, per million tokens",
          f"- [Claude API pricing]({domain}/claude-api-pricing/): Anthropic list prices, caching, batch, fast mode",
          f"- [Claude Code pricing]({ccc_url}): plans vs API, cost per day, calculator",
          f"- [Cheapest LLM API]({domain}/cheapest-llm-api/): every model ranked by cost per request on its cheapest route",

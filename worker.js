@@ -4,7 +4,9 @@
 // It also counts SayGM / Engy clicks: every /go/<page>-<spot>/ request is recorded in the ClickCounter
 // Durable Object (time, button, source page, country, human/agent/bot; no IP, no cookies), and
 // /stats/ shows the totals to whoever holds STATS_KEY (a Worker secret set in the Cloudflare dashboard).
+// /mcp is a read-only MCP server for LLM prices (see mcp.js).
 import { DurableObject } from "cloudflare:workers";
+import { mcp } from "./mcp.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -18,6 +20,15 @@ export default {
     }
 
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
+
+    // Remote MCP server (mcp.js). Browsers opening /mcp get the setup page at /mcp/ instead.
+    const accept = request.headers.get("Accept") || "";
+    if (url.pathname === "/mcp" && request.method === "GET" && /text\/html/.test(accept)) return Response.redirect(url.origin + "/mcp/", 302);
+    if (url.pathname === "/mcp" || (url.pathname === "/mcp/" && request.method !== "GET" && request.method !== "HEAD")) {
+      return mcp(request, env, url, (tool) => {
+        if (env.CLICKS) ctx.waitUntil(recordView(request, env, new URL("/mcp/" + tool, url.origin), "mcp").catch(() => {}));
+      });
+    }
     const countView = (format) => {
       if (env.CLICKS && request.method === "GET") ctx.waitUntil(recordView(request, env, url, format).catch(() => {}));
     };
