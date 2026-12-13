@@ -30,7 +30,7 @@
 </tbody>
 </table>
 </div>
-<p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. “Not published” means the gateway lists no separate cache price.{% if m.engy %} Engy applies its cached rate automatically — no cache marker is needed; its row is an affiliate link, and it earns us a reward if you sign up.{% endif %}{% if m.cloud_rows %} Cloud prices are each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %}{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
+<p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. “Not published” means the gateway lists no separate cache price.{% if m.engy %} Engy prices are from <a href="https://engy.ai/pricing" rel="nofollow noopener">engy.ai/pricing</a> (the same list as its models API), checked {{ checked_human }}. Engy applies its cached rate automatically — no cache marker is needed; its row is an affiliate link, and it earns us a reward if you sign up.{% endif %}{% if m.cloud_rows %} Cloud prices are each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %}{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
 </div></section>
 
 {% include "notes/" ~ m.slug ~ ".html" ignore missing with context %}
