@@ -660,6 +660,55 @@
       "brand": "Moonshot AI"
     },
     {
+      "slug": "kimi-k3-1-pro",
+      "name": "Kimi K3.1 Pro",
+      "maker": "Open models",
+      "brand": "Moonshot AI",
+      "published": "2026-12-13",
+      "or_estimate": true,
+      "saygm_id": "kimi-k3.1-pro",
+      "openrouter_id": "moonshotai/kimi-k3.1-pro",
+      "list": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 1.11858,
+        "out": 5.5929,
+        "cache": 0.111858
+      },
+      "openrouter": {
+        "in": 0.2403,
+        "out": 8.1523,
+        "cache": 0.2,
+        "provider": "Relace"
+      },
+      "id_verified": true,
+      "tee": false,
+      "saygm_checked": "2026-12-13",
+      "openrouter_checked": "2026-12-13",
+      "tier": "open",
+      "clouds": {
+        "aws": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "us-east-2"
+        }
+      },
+      "clouds_checked": "2026-12-13",
+      "hosts": {},
+      "hosts_checked": "2026-12-13",
+      "engy_id": "kimi-k3.1-pro",
+      "engy": {
+        "in": 0.24,
+        "out": 6.0,
+        "cache": 0.12
+      },
+      "engy_checked": "2026-12-13"
+    },
+    {
       "slug": "glm-5-3-flash",
       "name": "GLM 5.3 Flash",
       "maker": "Open models",

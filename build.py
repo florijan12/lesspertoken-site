@@ -37,10 +37,13 @@ SEO_TITLES = {
     "gemini-3-8-flash": "Gemini 3.8 Flash API Pricing: Price Doubles Jan 2027",
     "glm-5-3-flash": "GLM 5.3 Pricing: GLM 5.3 Flash vs GLM-5.3 API Costs",
     "ergo-1-0": "Amazon Ergo Pricing: SayGM vs Bedrock vs OpenRouter",
+    "kimi-k3-1-pro": "Kimi K3.1 Pro Pricing: Engy vs SayGM vs OpenRouter",
 }
 
 # Hand-written descriptions, still built from live prices.
 SEO_DESC = {
+    "kimi-k3-1-pro": lambda m: (f"Kimi K3.1 Pro costs {m['f']['en_in']} / {m['f']['en_out']} per 1M tokens on Engy, {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM "
+                                f"and $2.00 / $10.00 at Moonshot's list price. Every route compared, checked daily."),
     "ergo-1-0": lambda m: (f"Amazon Ergo 1.0 costs $1.00 / $3.00 per 1M tokens on Bedrock, {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM"
                            + (f", {m['f']['en_in']} / {m['f']['en_out']} on Engy" if m['f'].get('en_in') else "")
                            + ". Plus the sealed -tee route and monthly costs."),
@@ -71,6 +74,14 @@ MODEL_FAQ = {
          "Yes, as ergo-1.0 on SayGM's OpenAI-compatible endpoint, below Bedrock's price, and as ergo-1.0-tee, a confidential version that stays sealed through inference, at Bedrock's price."),
         ("Is Amazon Ergo open source?",
          "Ergo 1.0 is an open-weight model, which is why many providers serve it on OpenRouter. It is a mixture-of-experts model with 1.1 trillion total and 55 billion active parameters, a 1M-token context window and up to 131K output tokens."),
+    ],
+    "kimi-k3-1-pro": [
+        ("How much does Kimi K3.1 Pro cost?",
+         "Moonshot's list price is $2.00 per million input tokens, $10.00 per million output tokens and $0.20 for cached input. Gateways sell it for much less: see the table above for Engy, SayGM and OpenRouter's cheapest provider, checked daily."),
+        ("What is the cheapest way to use Kimi K3.1 Pro?",
+         "On a typical 5:1 input-to-output mix, Engy is the cheapest route we track today, well below Moonshot's own API. OpenRouter's cheapest providers have a lower input price but a higher output price, and several run fp4 or mxfp4 weights, so test quality first."),
+        ("How is Kimi K3.1 Pro different from Kimi K3?",
+         "Kimi K3.1 Pro is Moonshot AI's post-trained successor to Kimi K3, released in October 2026, with a 1M-token context window and a focus on long-horizon coding. Its list price is lower than Kimi K3's ($2.00 / $10.00 against $3.00 / $15.00)."),
     ],
 }
 
