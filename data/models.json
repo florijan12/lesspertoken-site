@@ -698,7 +698,18 @@
         }
       },
       "clouds_checked": "2026-12-13",
-      "hosts": {},
+      "hosts": {
+        "deepinfra": {
+          "in": 1.9,
+          "out": 9.5,
+          "cache": 0.19
+        },
+        "together": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.2
+        }
+      },
       "hosts_checked": "2026-12-13",
       "engy_id": "kimi-k3.1-pro",
       "engy": {
