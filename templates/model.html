@@ -1,21 +1,20 @@
 {% extends "_base.html" %}
 {% import "_macros.html" as mx %}
 {% block nav %}<a href="{{ base }}/#prices">All models</a><a href="#calculator">Calculator</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="{{ base }}/blog/">Blog</a><a href="{{ base }}/skill/">Free skill</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
-{% block cta_title %}{% if m.cheaper %}Use {{ m.name }} for {{ m.save }}% less{% else %}Compare {{ m.name }} prices before you switch{% endif %}{% endblock %}
+{% block cta_title %}{% if m.feature_engy %}Use {{ m.name }} on Engy{% elif m.cheaper %}Use {{ m.name }} for {{ m.save }}% less{% else %}Compare {{ m.name }} prices before you switch{% endif %}{% endblock %}
 {% block main %}
 <section class="band" id="overview" data-toc="Prices"><div class="wrap">
 <p class="crumb"><a href="{{ base }}/">SayGM vs OpenRouter</a> › {{ m.name }}</p>
-<h1>{% if m.cheaper %}{{ m.name }} API: {{ m.save }}% cheaper on SayGM than OpenRouter{% else %}{{ m.name }} API: OpenRouter is currently cheaper{% endif %}</h1>
+<h1>{% if m.feature_engy %}{{ m.name }} API pricing: Engy vs SayGM vs OpenRouter{% elif m.cheaper %}{{ m.name }} API: {{ m.save }}% cheaper on SayGM than OpenRouter{% else %}{{ m.name }} API: OpenRouter is currently cheaper{% endif %}</h1>
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}</p>
-<p class="lede">{{ m.name }} costs {{ m.f.sg_in }} input and {{ m.f.sg_out }} output per million tokens on SayGM, against {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.</p>
-{% if m.en_beats_sg %}<div class="hi-line">
+<p class="lede">{% if m.feature_engy %}{{ m.name }} costs {{ m.f.en_in }} input and {{ m.f.en_out }} output per million tokens on Engy, {{ m.f.sg_in }} and {{ m.f.sg_out }} on SayGM, and {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.{% else %}{{ m.name }} costs {{ m.f.sg_in }} input and {{ m.f.sg_out }} output per million tokens on SayGM, against {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.{% endif %}</p>
+{% if m.feature_engy %}<div class="hi-line">
 <a class="btn" href="/go/engy-model-hero/" rel="sponsored noopener" target="_blank">Try {{ m.name }} on Engy</a>
 <a class="btn ghost" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Or on SayGM</a>
 </div>
-<p class="small" style="margin-top:10px">On {{ m.name }}, Engy is {{ m.en_vs_sg }}% cheaper than SayGM ({{ m.f.en_in }} input, {{ m.f.en_out }} output){% if m.en_best %} and the cheapest route we track{% endif %}. We earn a reward from both.</p>
+<p class="small" style="margin-top:10px">{% if m.en_beats_sg %}On {{ m.name }}, Engy is {{ m.en_vs_sg }}% cheaper than SayGM{% if m.en_best %} and the cheapest route we track{% endif %}.{% elif m.en_vs_sg == 0 %}On {{ m.name }}, Engy and SayGM cost about the same.{% else %}On {{ m.name }}, SayGM is currently {{ -m.en_vs_sg }}% cheaper than Engy; pick whichever you already use.{% endif %} We earn a reward from both.</p>
 {% else %}<div class="hi-line">
 <a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try {{ m.name }} on SayGM</a>
-{% if m.f.en_in %}<a class="btn ghost" href="/go/engy-model-hero/" rel="sponsored noopener" target="_blank">Or on Engy</a>{% endif %}
 <span class="small">{{ site.offer }} No subscription.</span>
 </div>{% endif %}
 
@@ -25,9 +24,9 @@
 <tbody>
 <tr><td>{% if m.or_estimate %}Reference list price{% else %}{{ m.maker }} list price{% endif %}</td><td class="n">{{ m.f.list_in }}</td><td class="n">{{ m.f.list_cache }}</td><td class="n">{{ m.f.list_out }}</td></tr>
 <tr><td>OpenRouter, incl. 5.5% fee{% if m.or_estimate %}†{% endif %}</td><td class="n">{{ m.f.or_in }}</td><td class="n">{{ m.f.or_cache }}</td><td class="n">{{ m.f.or_out }}</td></tr>
-{% if m.engy %}<tr{% if m.en_best %} class="you"{% endif %}><td><a href="/go/engy-model-table/" rel="sponsored noopener" target="_blank">Engy</a></td><td class="n">{{ m.f.en_in }}</td><td class="n">{{ m.f.en_cache }}</td><td class="n">{{ m.f.en_out }}</td></tr>{% endif %}
+{% if m.engy %}<tr{% if m.feature_engy %} class="you"{% endif %}><td><a href="/go/engy-model-table/" rel="sponsored noopener" target="_blank">Engy</a></td><td class="n">{{ m.f.en_in }}</td><td class="n">{{ m.f.en_cache }}</td><td class="n">{{ m.f.en_out }}</td></tr>{% endif %}
 {% for c in m.cloud_rows %}<tr><td>{{ c.name }}{% if c.region != "global" %} ({{ c.region }}){% endif %}</td><td class="n">{{ c.in }}</td><td class="n">{{ c.cache }}</td><td class="n">{{ c.out }}</td></tr>
-{% endfor %}<tr class="you"><td>SayGM</td><td class="n">{{ m.f.sg_in }}</td><td class="n">{{ m.f.sg_cache }}</td><td class="n">{{ m.f.sg_out }}</td></tr>
+{% endfor %}<tr{% if not m.feature_engy %} class="you"{% endif %}><td>SayGM</td><td class="n">{{ m.f.sg_in }}</td><td class="n">{{ m.f.sg_cache }}</td><td class="n">{{ m.f.sg_out }}</td></tr>
 </tbody>
 </table>
 </div>

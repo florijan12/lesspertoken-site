@@ -109,8 +109,13 @@ def enrich(m, fee):
         m["en_vs_sg"] = round((1 - en_blend / sg_blend) * 100)
         m["en_beats_sg"] = m["en_vs_sg"] > 0
         m["en_best"] = en_blend < sg_blend and en_blend < or_blend
+        m["en_save"] = round((1 - en_blend / or_blend) * 100)
     else:
-        m["en_vs_sg"], m["en_beats_sg"], m["en_best"] = None, False, False
+        m["en_vs_sg"], m["en_beats_sg"], m["en_best"], m["en_save"] = None, False, False, None
+    # Featured gateway: SayGM for Claude, GPT and Gemini; Engy for open models it serves
+    m["feature_engy"] = m.get("tier") == "open" and m["en_save"] is not None
+    m["pick_blend"] = round(en_blend, 4) if m["feature_engy"] else round(sg_blend, 4)
+    m["pick_save"] = m["en_save"] if m["feature_engy"] else m["save"]
     m["f"] = {
         "list_in": money(l["in"]), "list_out": money(l["out"]), "list_cache": money(l.get("cache")),
         "or_in": money(eff(o["in"])), "or_out": money(eff(o["out"])), "or_cache": money(eff(o.get("cache"))),
@@ -700,7 +705,8 @@ def main():
         d = out / "models" / m["slug"]
         d.mkdir(parents=True)
         (d / "index.html").write_text(env.get_template("model.html").render(
-            **{**common, "site": tagged("model")}, page=mpage, m=m, faq=mfaq, bench_row=brow, js_data=js_data(m["slug"]), bs=by_slug))
+            **{**common, "site": (dict(tagged("model"), pgop="engy-model", pname="Engy", poffer="Pay-as-you-go access to open models.")
+                                  if m["feature_engy"] else tagged("model"))}, page=mpage, m=m, faq=mfaq, bench_row=brow, js_data=js_data(m["slug"]), bs=by_slug))
 
     # ---- blog ----
     ex = token_examples(by_slug, fee)
