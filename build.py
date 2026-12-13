@@ -260,6 +260,24 @@ CC_400K_FAQ = [
      "Claude Code uses a larger window when you send more than about 180K tokens of system prompt, tools and instructions per request, when you resume a conversation already past 400K, in scheduled tasks and self-hosted environments, and on versions before v2.1.334."),
 ]
 
+CC_SPEND_FAQ = [
+    ("What does \"You've hit your org's monthly spend limit\" mean in Claude Code?",
+     "Your plan's included usage couldn't cover the request, and the usage credits that would pay for it have reached the spend limit your organization set. The words after the dot say who can raise it; if the message names a reset time, access returns then on its own."),
+    ("How do I raise my Claude Code spend limit?",
+     "On Pro, Max or Ultra, run /usage-credits or open Settings > Usage on claude.ai and raise or remove the monthly spend limit. On Team or Enterprise, /usage-credits sends a request to your admins, who change it in Organization settings > Usage."),
+    ("What is \"spend limit reached\" in lowercase?",
+     "That message comes from a Claude apps gateway, not claude.ai: your gateway operator's spend cap. With a date it resets at 00:00 UTC that day; without one, ask the operator to raise it."),
+]
+
+CC_429_FAQ = [
+    ("What does \"API Error: Request rejected (429)\" mean in Claude Code?",
+     "Claude Code hit the rate limit of the credential it is using: your Anthropic API key, Amazon Bedrock project or Google Cloud project. It is not your Claude plan's usage limit, and Claude Code has already retried short throttles before showing it."),
+    ("Why do I get 429 errors on a Claude subscription?",
+     "Often because an ANTHROPIC_API_KEY environment variable is set, so Claude Code uses that API key instead of your subscription. Run /status to see the active credential, unset the variable and restart."),
+    ("What is \"Server is temporarily limiting requests\"?",
+     "A short-lived throttle on Anthropic's side, unrelated to your usage limit. Since v2.1.199 Claude Code retries it automatically; if it persists, check status.claude.com."),
+]
+
 CC_EXPIRED_FAQ = [
     ("What does \"the prompt cache has likely expired\" mean in Claude Code?",
      "Your session was idle longer than the prompt cache lasts, so your next message will process the whole conversation again instead of reading it from cache. Nothing is lost; that one turn is just slower and costs more."),
@@ -1229,12 +1247,23 @@ def main():
          "Claude Code now compacts 1M-context sessions at about 367K tokens to cut costs. What it saves, when to keep it, and how /autocompact 1m opts out.",
          "Claude Code now autocompacts near 400K tokens: should you opt out?",
          "Claude Code \"autocompacts near 400k tokens instead of 1m\": should you opt out?", CC_400K_FAQ),
+        ("claude-code-spend-limit", "guide-claude-code-spend-limit.html",
+         "\"You've Hit Your Org's Monthly Spend Limit\": Claude Code Fix",
+         "Your usage credits hit a spend limit. Which limit it is (yours, your org's, your team's), who can raise it, when waiting is enough, and /usage-credits.",
+         "Claude Code: \"You've hit your org's monthly spend limit\" explained",
+         "Claude Code \"You've hit your org's monthly spend limit\": what it means and how to fix it", CC_SPEND_FAQ),
+        ("claude-code-429-request-rejected", "guide-claude-code-429.html",
+         "Claude Code \"Request rejected (429)\": Causes and Fix",
+         "Claude Code hit your API key's or cloud project's rate limit, often via a stray ANTHROPIC_API_KEY. Check /status, raise the tier, lower concurrency.",
+         "Claude Code: \"API Error: Request rejected (429)\" explained",
+         "Claude Code \"API Error: Request rejected (429)\": what it means and how to fix it", CC_429_FAQ),
     ]:
         u = domain + f"/guides/{slug}/"
         new_guide_urls.append(u)
+        gday = "2026-12-13" if slug in ("claude-code-spend-limit", "claude-code-429-request-rejected") else "2026-12-12"
         pg = {"title": title, "description": desc, "og_title": og, "url": u,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": head, "url": u,
-                                 "datePublished": "2026-12-12", "dateModified": "2026-12-12",
+                                 "datePublished": gday, "dateModified": gday,
                                  "author": author_ld(site), "publisher": {"@id": domain + "/#org"}},
                                 faq_ld([{"q": q, "a": a} for q, a in faqlist])])}
         (out / "guides" / slug).mkdir(parents=True)
@@ -1452,6 +1481,10 @@ def main():
          "blurb": "The built-in subagents, how to create your own in .claude/agents/, the settings that matter, forks, and what subagents cost."},
         {"url": base + "/guides/claude-code-feedback-drafts/", "title": "Claude Code writing bug reports with your tokens? Feedback drafts explained",
          "blurb": "Claude Code writes bug reports for Anthropic with your tokens. What the viral posts get right and wrong, the real cost, and the off switch."},
+        {"url": base + "/guides/claude-code-spend-limit/", "title": "Claude Code \"You've hit your org's monthly spend limit\": how to fix it",
+         "blurb": "Which spend limit you hit, who can raise it, when waiting is enough, and the gateway's lowercase version."},
+        {"url": base + "/guides/claude-code-429-request-rejected/", "title": "Claude Code \"API Error: Request rejected (429)\": causes and fix",
+         "blurb": "Your API key's or cloud project's rate limit, the stray ANTHROPIC_API_KEY trap, and the server-side throttle."},
         {"url": base + "/guides/claude-code-autocompact-400k/", "title": "Claude Code \"autocompacts near 400k tokens instead of 1m\": should you opt out?",
          "blurb": "What the new 400K default saves on 1M-context models, when to keep it, and how /autocompact 1m opts out."},
         {"url": base + "/guides/claude-code-1m-usage-credits/", "title": "Claude Code \"Usage credits required for 1M context\": how to fix it",
@@ -1646,7 +1679,7 @@ def main():
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
-    lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: "2026-12-12" for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
+    lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: ("2026-12-13" if ("spend-limit" in u or "429-request" in u) else "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
                gpurl: "2026-12-03", hurl: "2026-11-29",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",

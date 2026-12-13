@@ -6,6 +6,7 @@
 <h1>Claude API 429 error: rate limit or spend cap? How to tell and fix it</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 6 December 2026. Checked against Anthropic's docs on 6 December 2026.</p>
 <p class="lede">A 429 from the Claude API can mean two very different things. Either you sent too much too fast and a retry will work, or your organization hit its monthly spend cap and every retry will fail until the 1st of next month. The error type is <code>rate_limit_error</code> in both cases, so you have to look one level deeper to tell them apart.</p>
+<p class="series">Seeing this in Claude Code? See <a href="{{ base }}/guides/claude-code-429-request-rejected/">"API Error: Request rejected (429)"</a> or <a href="{{ base }}/guides/claude-code-spend-limit/">"You've hit your org's monthly spend limit"</a>.</p>
 <p class="series">Also getting a bigger bill than expected? See <a href="{{ base }}/guides/why-is-my-claude-api-bill-so-high/">why your Claude API bill is so high</a>.</p>
 </div></section>
 

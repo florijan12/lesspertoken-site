@@ -1,0 +1,75 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#means">Meaning</a><a href="#which">Which limit</a><a href="#fix">Fix</a><a href="#gateway">Gateway</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code "You've hit your org's monthly spend limit": what it means and how to fix it</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 13 December 2026.</p>
+<p class="lede"><b>Short answer:</b> your plan's included usage couldn't cover the request, and the usage credits that would have paid for it have reached a spend limit. The words before the <code>·</code> tell you whose limit it is (yours, your org's, your team's or a Slack channel's), and the words after it tell you who can raise it. If the message also names a reset time, you can simply wait: access comes back then without anyone changing a limit.</p>
+<div class="quickfix"><b>Fix it in 30 seconds.</b> On Pro, Max or Ultra: run <code>/usage-credits</code> (or open claude.ai <b>Settings &gt; Usage</b>) and raise your monthly spend limit. On Team or Enterprise: run <code>/usage-credits</code> to send your admin a request, or raise the limit in <b>Organization settings &gt; Usage</b> if you manage billing. Run <code>/usage</code> to see when your plan's windows reset.</div>
+</div></section>
+
+<section class="band tight" id="means" data-toc="1. What it means"><div class="wrap">
+<h2>1. What the message means</h2>
+<p>A Claude subscription covers Claude Code up to the plan's usage windows (a rolling five-hour session window and a weekly one). Past that, or for requests only usage credits can pay for, Claude Code bills <b>usage credits</b>: metered usage you pay for on top of the plan. Usage credits can carry a monthly spend limit. When the window has run out <i>and</i> the credits have hit their limit, Claude Code stops with this message.</p>
+<ul>
+<li><b>It isn't an API rate limit.</b> Retrying won't help until a limit is raised or a window resets.</li>
+<li><b>It can appear with usage left in your plan,</b> when the request is one only usage credits pay for, such as a model that bills to usage credits.</li>
+<li><b>On usage-based billing</b> the same message says "usage limit" instead of "spend limit", as in "You've hit your individual usage limit".</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="which" data-toc="2. Which limit"><div class="wrap">
+<h2>2. Which limit you hit</h2>
+<div class="scroll"><table>
+<thead><tr><th>Message starts with</th><th>Whose limit</th><th>Who can raise it</th></tr></thead>
+<tbody>
+<tr><td>You've hit your monthly spend limit</td><td>Yours (Pro, Max, Ultra)</td><td>You, in Settings &gt; Usage or <code>/usage-credits</code></td></tr>
+<tr><td>You've hit your individual spend limit</td><td>A cap your admin set for you</td><td>Your admin</td></tr>
+<tr><td>You've hit your org's monthly spend limit</td><td>The whole organization's budget</td><td>A billing admin, in Organization settings &gt; Usage</td></tr>
+<tr><td>You've hit your team's shared budget</td><td>A pooled budget for a group you're in (the group isn't named)</td><td>Your admin</td></tr>
+<tr><td>You've hit your channel's monthly spend limit</td><td>One Slack channel's budget (Claude Tag)</td><td>An org owner or the channel's manager</td></tr>
+</tbody></table></div>
+<p class="small">In a cloud session or under Remote Control the message gives no URL, and the personal "monthly spend limit" version doesn't say how to raise it.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="3. How to fix it"><div class="wrap">
+<h2>3. How to fix it</h2>
+<ol>
+<li><b>Check whether waiting is enough.</b> If the message ends with something like <code>· your session limit resets 3:45pm</code>, access returns at that time. Run <code>/usage</code> to see each window and its reset.</li>
+<li><b>Raise your own limit</b> (Pro, Max, Ultra): <code>/usage-credits</code> opens claude.ai Settings &gt; Usage, where you can raise or remove the monthly spend limit. When you hit the limit with credits left, Claude Code can also prompt you to raise it without leaving the terminal.</li>
+<li><b>Ask your admin</b> (Team, Enterprise): <code>/usage-credits</code> asks you to confirm, then sends the request to your organization's admins; running it again while one is pending doesn't send a duplicate. Admins raise org, group or member limits in Organization settings &gt; Usage.</li>
+<li><b>"Could not update your spend limit"?</b> The server rejected the change you made from that prompt. If it gives a reason, pick a limit that satisfies it; if not, retry or change it on claude.ai instead.</li>
+</ol>
+<p><b>Hitting it often?</b> The limit is doing its job; the usage behind it is the thing to fix. Long sessions resend the whole conversation on every request, cache misses after a break reprocess it at full price, and Opus costs more than Sonnet. Run <code>/usage</code> for the breakdown, then see <a href="{{ base }}/guides/save-tokens-claude-code/">12 ways to save tokens in Claude Code</a>.</p>
+</div></section>
+
+<section class="band tight" id="gateway" data-toc="4. Lowercase version"><div class="wrap">
+<h2>4. Lowercase "spend limit reached" is different</h2>
+<p>If you connect through a Claude apps gateway and see <code>spend limit reached · resets Dec 1</code>, that's a cap your <b>gateway operator</b> set, not a claude.ai limit. With a date, it resets at 00:00 UTC that day; with no date, the cap is $0 (or the gateway is older than v2.1.225), so ask the operator. Two related gateway messages:</p>
+<ul>
+<li><code>This request exceeds your group's budget</code>: your group's pooled budget is used up; the message says when it resets.</li>
+<li><code>spend limit unavailable</code>: the gateway couldn't read its spend records and blocked the request as a precaution. It usually clears on its own.</li>
+</ul>
+<p>Calling the API with a key and getting HTTP 429 instead? See <a href="{{ base }}/guides/claude-api-429-rate-limit-or-spend-cap/">Claude API 429: rate limit or spend cap?</a> In Claude Code, see <a href="{{ base }}/guides/claude-code-429-request-rejected/">"Request rejected (429)"</a>.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Message names a reset time? Wait, or check <code>/usage</code>.</li>
+<li>Your own limit? <code>/usage-credits</code> and raise it.</li>
+<li>Org, team or channel limit? <code>/usage-credits</code> sends your admin a request.</li>
+<li>Lowercase <code>spend limit reached</code>? Ask your gateway operator.</li>
+<li>Hitting limits every week? <a href="{{ base }}/guides/save-tokens-claude-code/">Cut usage first</a>, and see <a href="{{ base }}/claude-code-cost/">what Claude Code costs</a> on each plan.</li>
+</ul>
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/errors#youve-hit-your-monthly-spend-limit">Claude Code error reference: usage limits</a>, <a href="https://code.claude.com/docs/en/costs#add-usage-credits-to-your-subscription">Claude Code costs: usage credits</a>, read 13 December 2026.</p>
+</div></section>
+</article>
+{% endblock %}
