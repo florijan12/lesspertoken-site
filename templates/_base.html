@@ -397,11 +397,12 @@ $('calc-note').textContent=share>0&&!c.hasC?`${m.n} has no published cache price
 }
 [sel,cIn,cOut,cCache].forEach(el=>el.addEventListener('input',()=>{document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed','false'));update()}));
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{cIn.value=b.dataset.in;cOut.value=b.dataset.out;cCache.value=b.dataset.cache;update();document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
-const tb=$('tbl-body');
-if(tb){
-const all=[...tb.children];
-const q=$('tbl-search'),so=$('tbl-sort'),emp=$('tbl-empty');
+const tbs=[...document.querySelectorAll('.tbl-body')];
+if(tbs.length){
+const q=$('tbl-search'),so=$('tbl-sort');
+const sets=tbs.map(tb=>({tb,all:[...tb.children],emp:tb.querySelector('.tbl-empty')}));
 const apply=()=>{const t=q.value.trim().toLowerCase(),mode=so.value;
+sets.forEach(({tb,all,emp})=>{
 const data=all.filter(r=>r.dataset.name);
 const hit=r=>!t||r.dataset.name.toLowerCase().includes(t);
 let order;
@@ -412,7 +413,7 @@ if(mode==='save')order.sort((a,b)=>b.dataset.save-a.dataset.save);
 if(mode==='cheap')order.sort((a,b)=>a.dataset.sg-b.dataset.sg);
 data.forEach(r=>r.style.display=hit(r)?'':'none');}
 order.forEach(r=>tb.appendChild(r));
-emp.style.display=data.some(hit)?'none':'';};
+if(emp){emp.style.display=data.some(hit)?'none':'';tb.appendChild(emp);}});};
 q.addEventListener('input',apply);so.addEventListener('change',apply);
 }
 const cp=$('copy');
