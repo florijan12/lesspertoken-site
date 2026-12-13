@@ -866,6 +866,20 @@ def main():
         **{**common, "site": tagged("about"), "calc": False}, page=mcp_page, n_models=len(models), fee=fee,
         ex=next(m for m in models if m["slug"] == "kimi-k3-1-pro")))
 
+    # ---- quick LLM cost check (/check/): scans a public repo in the visitor's browser (static/llm-check.js) ----
+    check_url = domain + "/check/"
+    check_title = "LLM Cost Check: Scan a GitHub Repo for Wasted Tokens"
+    check_page = {"title": check_title,
+                  "description": "Free instant check of a public GitHub repo's Claude, OpenAI and Gemini calls: missing prompt caching, broken caches, no output limits and more, with the fix for each.",
+                  "og_title": check_title, "url": check_url,
+                  "jsonld": jsonld([{"@type": "WebApplication", "name": "LLM cost check", "applicationCategory": "DeveloperApplication",
+                                     "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "url": check_url,
+                                     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                                     "author": {"@type": "Organization", "name": site["brand"]}}])}
+    (out / "check").mkdir()
+    (out / "check" / "index.html").write_text(env.get_template("check.html").render(
+        **{**common, "site": tagged("audit"), "calc": False}, page=check_page, max_files=400))
+
     # ---- trust pages: contact, privacy, terms (linked from every footer) ----
     legal_urls = []
     for slug, tpl, title, desc in [
@@ -1730,13 +1744,13 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url] + ([pxurl] if pxurl else []))
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url, check_url] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: ("2026-12-13" if ("spend-limit" in u or "429-request" in u) else "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-03", hurl: "2026-11-29", mcp_url: "2026-12-13",
+               gpurl: "2026-12-03", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-13",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
@@ -1767,7 +1781,8 @@ def main():
          "and earns a referral reward when someone signs up through its links.", "",
          "## Data and tools",
          f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices and estimate_cost",
-         f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens", "",
+         f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens",
+         f"- [LLM cost check]({check_url}): instant scan of a public GitHub repo for wasted LLM tokens", "",
          "## Prices",
          f"- [LLM API price comparison]({domain}/): every tracked model on every route, per million tokens",
          f"- [Claude API pricing]({domain}/claude-api-pricing/): Anthropic list prices, caching, batch, fast mode",
