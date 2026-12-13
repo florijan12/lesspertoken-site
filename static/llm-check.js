@@ -60,8 +60,10 @@
     aisdk: /\b(generateText|generateObject|streamText|streamObject)\s*\(/
   };
   var LIMIT = /max_tokens|max_completion_tokens|max_output_tokens|maxOutputTokens|max_new_tokens|maxTokens|max_tokens_to_sample/;
-  var VOLATILE = /datetime\.(now|utcnow)\s*\(|date\.today\s*\(|time\.time\s*\(|uuid\.?uuid4\s*\(|uuid4\s*\(|randomUUID\s*\(|uuidv4\s*\(|Date\.now\s*\(|new Date\s*\(\s*\)|Math\.random\s*\(|random\.(random|randint|choice)\s*\(|nanoid\s*\(|strftime\s*\(/;
-  var SYSTEMISH = /\bsystem\b|system_prompt|SYSTEM_PROMPT|systemPrompt|\binstructions\b|system_instruction|systemInstruction/i;
+  var VOLATILE = /datetime\.(now|utcnow)\s*\(|time\.time\s*\(|uuid\.?uuid4\s*\(|uuid4\s*\(|randomUUID\s*\(|uuidv4\s*\(|Date\.now\s*\(|new Date\s*\(\s*\)|Math\.random\s*\(|random\.(random|randint|choice)\s*\(|nanoid\s*\(/;
+  // A value that only changes once a day still lets the cache work within the day.
+  var DAILY = /\.slice\(\s*0\s*,\s*10\s*\)|\.date\s*\(\s*\)|toDateString|toLocaleDateString|%Y-%m-%d(?![^"']*%H)|%B %d|%A/;
+  var SYSTEMISH = /system_prompt|SYSTEM_PROMPT|systemPrompt|system_instruction|systemInstruction|system_message|systemMessage|["']system["']|\bsystem\s*[:=]|role\W{0,4}system|\binstructions\s*[:=]/;
   var HISTORY_GROW = /\b(messages|history|conversation|chat_history|chatHistory|turns)\s*(\.append\s*\(|\.push\s*\(|\+=|\.extend\s*\(|=\s*\[\s*\.\.\.\s*\1)/;
   var HISTORY_TRIM = /\[\s*-\s*\w+\s*:\s*\]|\.slice\s*\(\s*-|truncat|trim_|trimMessages|trim_messages|summar|compact|max_history|MAX_HISTORY|maxHistory|context_window|prune|\.pop\s*\(\s*0\s*\)|\.shift\s*\(\s*\)/i;
   var BATCH_USED = /messages\.batches|\.batches\.create|batch_create|\/v1\/batches|BatchPredictionJob|batches\.create|create_batch|createBatch/;
@@ -146,7 +148,7 @@
 
       // 2. Something that changes every call sits in the system prompt / instructions
       lines.forEach(function (ln, i) {
-        if (!VOLATILE.test(ln)) return;
+        if (!VOLATILE.test(ln) || DAILY.test(ln) || /telemetry|logger\.|log\(|print\(|console\./i.test(ln)) return;
         var hit = [i + 1], win = lines.slice(Math.max(0, i - 3), i + 4).join("\n");
         if (!SYSTEMISH.test(win)) {
           var v = ln.match(/(?:const|let|var)?\s*([A-Za-z_$][\w$]*)\s*=[^=]/);
