@@ -102,6 +102,15 @@ def enrich(m, fee):
     m["cheaper"] = m["save"] > 0
     m["save_badge"] = f"−{m['save']}%" if m["save"] > 0 else ("same" if m["save"] == 0 else f"+{-m['save']}%")
     m["or_blend"], m["sg_blend"] = round(or_blend, 4), round(sg_blend, 4)
+    # Engy on open models: how it compares with SayGM and OpenRouter on the same 5:1 mix
+    en0 = m.get("engy") or {}
+    if en0.get("in") is not None and en0.get("out") is not None:
+        en_blend = MIX_IN * en0["in"] + MIX_OUT * en0["out"]
+        m["en_vs_sg"] = round((1 - en_blend / sg_blend) * 100)
+        m["en_beats_sg"] = m["en_vs_sg"] > 0
+        m["en_best"] = en_blend < sg_blend and en_blend < or_blend
+    else:
+        m["en_vs_sg"], m["en_beats_sg"], m["en_best"] = None, False, False
     m["f"] = {
         "list_in": money(l["in"]), "list_out": money(l["out"]), "list_cache": money(l.get("cache")),
         "or_in": money(eff(o["in"])), "or_out": money(eff(o["out"])), "or_cache": money(eff(o.get("cache"))),
@@ -590,6 +599,8 @@ def main():
     son = by_slug.get("claude-sonnet-5-5")
     newest = [by_slug[s]["save"] for s in ("gpt-6-2-sol", "gemini-4-neon") if s in by_slug]
     pricier = [m["name"] for m in models if not m["cheaper"]]
+    en_wins = [{"name": m["name"], "slug": m["slug"], "pct": m["en_vs_sg"], "best": m["en_best"]}
+               for m in models if m.get("en_beats_sg")]
     or_wins = [{"name": m["name"], "slug": m["slug"], "pct": round((1 - m["or_blend"] / m["sg_blend"]) * 100)}
                for m in models if not m["cheaper"] and m["sg_blend"]]
     cheaper = ("Yes, for every model we track. " if not pricier else "For most models we track. ") + (
@@ -637,7 +648,7 @@ def main():
     }
     noted = [m for m in models if m.get("note")]
     (out / "index.html").write_text(env.get_template("compare.html").render(
-        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins,
+        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins, en_wins=en_wins,
         bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
@@ -1594,7 +1605,7 @@ def main():
             **{**common, "site": tagged("alt"), "calc": False}, page=aipage, alt=alt, n_or=len(gws), save_pct=sg_claude, save_model=alt["cols"][0]["name"]))
 
     # ---- /go/ links: one tiny page per button, so analytics counts clicks per placement ----
-    spots = ["hero", "switch", "calc", "footer", "toc"]
+    spots = ["hero", "switch", "calc", "footer", "toc", "table"]
     go_tpl = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
               '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening {name}</title>'
               '<meta http-equiv="refresh" content="3;url={u}"></head>'
@@ -1602,7 +1613,7 @@ def main():
               '<p>Opening {name}…</p><p><a href="{u}" rel="sponsored nofollow">Continue to {name}</a></p>'
               '<script>addEventListener("load",function(){{setTimeout(function(){{location.replace("{u}")}},400)}})</script>'
               '</body></html>')
-    for gop, key in {**go_ref, "engy": "engy"}.items():
+    for gop, key in {**go_ref, "engy": "engy", "engy-model": "engy", "engy-home": "engy", "engy-llm": "engy"}.items():
         u = html.escape(refs.get(key, site["referral_url"]), quote=True)
         name = "Engy" if key == "engy" else "SayGM"
         for spot in spots:
