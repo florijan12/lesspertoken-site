@@ -13,8 +13,8 @@
 <h2>All {{ n_models }} models, cheapest first</h2>
 <div class="scroll"><table>
 <thead><tr><th>Model</th><th>Cheapest route</th><th class="n">Input / output per 1M</th><th class="n">Per 1,000 requests</th><th class="n">At list price</th></tr></thead>
-<tbody>{% for r in rows %}<tr{% if loop.first %} class="you"{% endif %}><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a> <span class="small">{{ r.maker }}</span></td><td>{{ r.route }}{% if r.below > 0 %} <span class="small">−{{ r.below }}% vs list</span>{% endif %}</td><td class="n">{{ r.p_in }} / {{ r.p_out }}</td><td class="n"><b>{{ r.k_f }}</b></td><td class="n">{{ r.list_k_f }}</td></tr>{% endfor %}</tbody></table></div>
-<p class="small">SayGM is the cheapest route for {{ sg_wins }} of {{ n_models }} models today; OpenRouter's cheapest provider wins most open models. We earn a referral reward from SayGM, so when another route is cheaper, this table says so. Prices come from SayGM's and OpenRouter's price APIs and the makers' and clouds' price pages.</p>
+<tbody>{% for r in rows %}<tr{% if loop.first %} class="you"{% endif %}><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a> <span class="small">{{ r.maker }}</span></td><td>{% if r.route == "Engy" %}<a href="/go/engy-llm-table/" rel="sponsored noopener" target="_blank">Engy</a>{% else %}{{ r.route }}{% endif %}{% if r.below > 0 %} <span class="small">−{{ r.below }}% vs list</span>{% endif %}</td><td class="n">{{ r.p_in }} / {{ r.p_out }}</td><td class="n"><b>{{ r.k_f }}</b></td><td class="n">{{ r.list_k_f }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small">SayGM is the cheapest route for {{ sg_wins }} of {{ n_models }} models today; OpenRouter's cheapest provider wins most open models, and Engy wins some of the rest. We earn a referral reward from SayGM, so when another route is cheaper, this table says so. Prices come from SayGM's and OpenRouter's price APIs and the makers' and clouds' price pages.</p>
 </div></section>
 
 <section class="band tight" id="picks" data-toc="Cheapest by need"><div class="wrap">

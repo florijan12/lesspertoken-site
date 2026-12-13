@@ -42,7 +42,7 @@
 <li><b>OpenRouter</b> charges the provider's list price plus a 5.5% fee when you buy credits (8% on Business).</li>
 <li><b>The big clouds</b> usually bill list price, and their regional endpoints about 10% more.</li>
 </ul>
-<p>It is not half price on everything, and we don't hide that: on some open models OpenRouter is currently cheaper ({% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}), and the tables show those cases as plainly as the savings. Check the model's page before you switch — every price is checked twice a day.</p>
+<p>It is not half price on everything, and we don't hide that: on some open models OpenRouter is currently cheaper ({% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}), and the tables show those cases as plainly as the savings.{% if en_wins %} For open models, also check <a href="/go/engy-home-hero/" rel="sponsored noopener" target="_blank">Engy</a>: it's cheaper than SayGM on {% for w in en_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a> ({{ w.pct }}% less{% if w.best %}, cheapest we track{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %} Check the model's page before you switch — every price is checked twice a day.</p>
 </div></section>
 
 <section class="band tight" id="prices" data-toc="Prices"><div class="wrap">
@@ -59,7 +59,7 @@
 {% for g in groups %}
 <tr class="grp"><th colspan="5">{{ g.name }}{% if g.name == "Open models" %}†{% endif %}</th></tr>
 {% for m in g.models %}
-<tr data-name="{{ m.name }}" data-save="{{ m.save }}" data-sg="{{ m.sg_blend }}"><td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a>{% if m.note %}*{% endif %}{% if m.tag %} <span class="tag">{{ m.tag }}</span>{% endif %}</td><td class="n">{{ m.f.or_in }} / {{ m.f.or_out }}</td><td class="n cloud">{% if m.cloud %}{{ m.cloud.in }} / {{ m.cloud.out }}<span class="where">{{ m.cloud.where }}</span>{% else %}<span class="na" title="Not found on AWS Bedrock, Google Vertex AI or Azure">—</span>{% endif %}</td><td class="n">{{ m.f.sg_in }} / {{ m.f.sg_out }}</td><td class="n save{% if not m.cheaper %} worse{% endif %}">{% if m.cheaper %}{{ m.save }}%{% else %}none{% endif %}</td></tr>
+<tr data-name="{{ m.name }}" data-save="{{ m.save }}" data-sg="{{ m.sg_blend }}"><td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a>{% if m.note %}*{% endif %}{% if m.tag %} <span class="tag">{{ m.tag }}</span>{% endif %}</td><td class="n">{{ m.f.or_in }} / {{ m.f.or_out }}</td><td class="n cloud">{% if m.cloud %}{{ m.cloud.in }} / {{ m.cloud.out }}<span class="where">{{ m.cloud.where }}</span>{% else %}<span class="na" title="Not found on AWS Bedrock, Google Vertex AI or Azure">—</span>{% endif %}</td><td class="n">{{ m.f.sg_in }} / {{ m.f.sg_out }}{% if m.en_beats_sg %}<a class="pp" href="/go/engy-home-table/" rel="sponsored noopener" target="_blank">Engy {{ m.f.en_in }} / {{ m.f.en_out }}</a>{% endif %}</td><td class="n save{% if not m.cheaper %} worse{% endif %}">{% if m.cheaper %}{{ m.save }}%{% else %}none{% endif %}</td></tr>
 {% endfor %}
 {% endfor %}
 <tr id="tbl-empty" style="display:none"><td colspan="5" class="empty">No model matches. Try “Claude” or “Gemini”.</td></tr>
