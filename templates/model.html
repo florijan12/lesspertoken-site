@@ -4,10 +4,10 @@
 {% block cta_title %}{% if m.feature_engy %}Use {{ m.name }} on Engy{% elif m.cheaper %}Use {{ m.name }} for {{ m.save }}% less{% else %}Compare {{ m.name }} prices before you switch{% endif %}{% endblock %}
 {% block main %}
 <section class="band" id="overview" data-toc="Prices"><div class="wrap">
-<p class="crumb"><a href="{{ base }}/">SayGM vs OpenRouter</a> › {{ m.name }}</p>
+<p class="crumb"><a href="{{ base }}/">{% if m.feature_engy %}LLM API prices{% else %}SayGM vs OpenRouter{% endif %}</a> › {{ m.name }}</p>
 <h1>{% if m.feature_engy %}{{ m.name }} API pricing: Engy vs SayGM vs OpenRouter{% elif m.cheaper %}{{ m.name }} API: {{ m.save }}% cheaper on SayGM than OpenRouter{% else %}{{ m.name }} API: OpenRouter is currently cheaper{% endif %}</h1>
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}</p>
-<p class="lede">{% if m.feature_engy %}{{ m.name }} costs {{ m.f.en_in }} input and {{ m.f.en_out }} output per million tokens on Engy, {{ m.f.sg_in }} and {{ m.f.sg_out }} on SayGM, and {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.{% else %}{{ m.name }} costs {{ m.f.sg_in }} input and {{ m.f.sg_out }} output per million tokens on SayGM, against {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.{% endif %}</p>
+<p class="lede">{% if m.feature_engy %}{{ m.name }} costs {{ m.f.en_in }} input and {{ m.f.en_out }} output per million tokens on Engy. The table below compares it with SayGM, OpenRouter (including its card fee){% if m.cloud_rows %} and the big clouds{% endif %}.{% else %}{{ m.name }} costs {{ m.f.sg_in }} input and {{ m.f.sg_out }} output per million tokens on SayGM, against {{ m.f.or_in }} and {{ m.f.or_out }} on OpenRouter once its card fee is added.{% endif %}</p>
 {% if m.feature_engy %}<div class="hi-line">
 <a class="btn" href="/go/engy-model-hero/" rel="sponsored noopener" target="_blank">Try {{ m.name }} on Engy</a>
 <a class="btn ghost" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Or on SayGM</a>
