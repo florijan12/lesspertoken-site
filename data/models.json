@@ -520,7 +520,7 @@
       },
       "id_verified": true,
       "saygm_checked": "2026-12-13",
-      "openrouter_checked": "2026-12-11",
+      "openrouter_checked": "2026-12-13",
       "tier": "open",
       "clouds": {
         "google": {
@@ -679,10 +679,10 @@
         "cache": 0.111858
       },
       "openrouter": {
-        "in": 0.2403,
-        "out": 8.1523,
-        "cache": 0.2,
-        "provider": "Relace"
+        "in": 0.253,
+        "out": 8.1,
+        "cache": 0.18,
+        "provider": "Wafer"
       },
       "id_verified": true,
       "tee": false,
@@ -738,7 +738,7 @@
       },
       "openrouter": {
         "in": 0.0356,
-        "out": 0.0784,
+        "out": 0.0815,
         "cache": 0.03,
         "provider": "Relace"
       },
