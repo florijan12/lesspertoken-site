@@ -5,10 +5,11 @@
 <section class="band hero" id="overview" data-toc="Savings overview"><img class="art l" src="{{ base }}/hero-left.svg" alt="" width="400" height="480"><img class="art r" src="{{ base }}/hero-right.svg" alt="" width="400" height="480"><div class="wrap">
 <h1>SayGM vs OpenRouter: prices, privacy and models compared</h1>
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}. <a href="#method">How we test</a></p>
-<p class="lede">Both are pay-as-you-go gateways: one API key for Claude, GPT, Gemini and open models. SayGM is cheaper on Claude, {{ claude_save }}% below OpenRouter on every Claude model today, with the same models from Anthropic. OpenRouter has the bigger catalogue, with 600+ models and free ones for testing{% if or_wins %}, and is cheaper on {{ or_wins|length }} open model{{ "s" if or_wins|length != 1 }} right now{% endif %}. <a href="#not-saygm">When to pick OpenRouter</a></p>
+<p class="lede">Two pay-as-you-go gateways we recommend: <b>SayGM for Claude, GPT and Gemini</b>, {{ claude_save }}% below OpenRouter on every Claude model today, and <b>Engy for open models</b> such as DeepSeek, Qwen and Kimi. Every price is checked twice a day against OpenRouter and the big clouds, including where our picks lose. <a href="#not-saygm">When to pick something else</a></p>
 <div class="hi-line">
 <a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try SayGM free</a>
-<span class="small">{{ site.offer }} No subscription, no top-up fee. Or <a href="{{ base }}/audit/">get a free cost audit of your code</a>.</span>
+<a class="btn ghost" href="/go/engy-home-hero/" rel="sponsored noopener" target="_blank">Open models on Engy</a>
+<span class="small">{{ site.offer }} No subscription. Or <a href="{{ base }}/audit/">get a free cost audit of your code</a>.</span>
 </div>
 <div class="chart">
 <div class="chart-head">
@@ -20,34 +21,9 @@
 </div>
 </div></section>
 
-<section class="band tight" id="fixes" data-toc="Popular fixes"><div class="wrap">
-<h2>Popular fixes</h2>
-<ul class="fixlinks">
-<li><a href="{{ base }}/guides/claude-code-prompt-cache-expired/">Claude Code "prompt cache has likely expired"</a></li>
-<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working</a></li>
-<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini 4 context caching not working</a></li>
-<li><a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock prompt caching not working</a></li>
-<li><a href="{{ base }}/guides/save-tokens-claude-code/">Save tokens in Claude Code: 12 fixes</a></li>
-<li><a href="{{ base }}/guides/claude-code-feedback-drafts/">Turn off Claude Code feedback drafts</a></li>
-<li><a href="{{ base }}/guides/claude-code-autocompact-400k/">Claude Code autocompact near 400K: opt out?</a></li>
-<li><a href="{{ base }}/guides/claude-code-1m-usage-credits/">"Usage credits required for 1M context"</a></li>
-</ul>
-</div></section>
-
-<section class="band tight" id="half" data-toc="How is it half price?"><div class="wrap">
-<h2>How can it be half price?</h2>
-<p>The models are the same ones. Claude, GPT and Gemini still process your prompt whichever route you buy through, so answers don't change. What differs is what each seller charges around the model maker's price:</p>
-<ul>
-<li><b>SayGM</b> publishes Claude, GPT and Gemini below the makers' list prices, with no subscription and no fee on top. Today that works out to {{ claude_save }}% below OpenRouter's effective price on every Claude model.</li>
-<li><b>OpenRouter</b> charges the provider's list price plus a 5.5% fee when you buy credits (8% on Business).</li>
-<li><b>The big clouds</b> usually bill list price, and their regional endpoints about 10% more.</li>
-</ul>
-<p>It is not half price on everything, and we don't hide that: on some open models OpenRouter is currently cheaper ({% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}), and the tables show those cases as plainly as the savings.{% if en_wins %} For open models, also check <a href="/go/engy-home-hero/" rel="sponsored noopener" target="_blank">Engy</a>: it's cheaper than SayGM on {% for w in en_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a> ({{ w.pct }}% less{% if w.best %}, cheapest we track{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %} Check the model's page before you switch — every price is checked twice a day.</p>
-</div></section>
-
 <section class="band tight" id="prices" data-toc="Prices"><div class="wrap">
 <h2>Prices per million tokens</h2>
-<p>Input / output, in US dollars. We split the table by where each model is cheapest to buy through our partners: <b>SayGM</b> for Claude, GPT and Gemini, <b>Engy</b> for open models. OpenRouter prices include its 5.5% card fee. Big clouds shows the cheapest of AWS Bedrock, Google Vertex AI and Azure. Click a model for cached-input prices and every cloud.</p>
+<p>Input / output per million tokens, in US dollars. OpenRouter includes its 5.5% card fee. Click a model for cached-input prices and every route.</p>
 <div class="controls">
 <div class="field"><label for="tbl-search">Find a model</label><input id="tbl-search" type="search" placeholder="Claude, GPT, DeepSeek…" autocomplete="off"></div>
 <div class="field"><label for="tbl-sort">Sort by</label><select id="tbl-sort"><option value="maker">Maker</option><option value="save">Biggest saving</option><option value="cheap">Cheapest</option></select></div>
@@ -83,61 +59,30 @@
 </table>
 </div>
 <div class="hi-line" style="margin:12px 0 0"><a class="btn" href="/go/engy-home-calc/" rel="sponsored noopener" target="_blank">Get open models on Engy</a></div>
-<p class="small" style="margin-top:10px">Saving on a typical 5:1 input-to-output mix, without caching.{% for m in noted %} *{{ m.note }}{% endfor %} †OpenRouter's price for open models depends on which provider you route to. Big clouds: standard tier, cheapest endpoint (global where offered; regional endpoints usually cost 10% more), before any committed-use discount; — means we found it on none of the three{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}. "You save" compares SayGM (first table) or Engy (second table) with OpenRouter. Green marks the cheaper of the prices shown in each row. SayGM also sells these open models; each model's page compares all routes. Where OpenRouter is cheaper than our pick, the table shows it. Engy prices from <a href="https://engy.ai/pricing" rel="nofollow noopener">engy.ai/pricing</a>, checked {{ checked_human }}.</p>
+<p class="small" style="margin-top:10px">"You save" is against OpenRouter on a typical 5:1 input-to-output mix, without caching. Green marks the cheaper price in each row. Engy prices from <a href="https://engy.ai/pricing" rel="nofollow noopener">engy.ai/pricing</a>; SayGM also sells the open models, and each model's page compares every route.</p>
+<details class="notes-more" id="half"><summary>How can SayGM be half price? And notes on individual prices</summary>
+<p>The models are the same: Claude, GPT and Gemini process your prompt whichever route you buy through, so answers don't change. SayGM publishes them below the makers' list prices, with no subscription and no fee on top. OpenRouter charges the provider's list price plus a 5.5% fee when you buy credits (8% on Business). The big clouds usually bill list price, and their regional endpoints about 10% more.</p>
+<p class="small">{% for m in noted %}*{{ m.note }} {% endfor %}†OpenRouter's price for open models depends on which provider you route to; cheap providers often run fp4 or fp8 weights. Big clouds: cheapest standard endpoint of AWS Bedrock, Google Vertex AI and Azure (global where offered), before committed-use discounts; — means none of the three lists it{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}.</p>
+</details>
 </div></section>
-
-<section class="band tight" id="audits" data-toc="Audits"><div class="wrap">
-<h2>Cut the waste first: free cost audits</h2>
-<p>A lower price per token helps most once you stop paying for tokens you don't need. We read popular open-source AI projects line by line and publish what we find, with fixes. Send us your repo and we'll do the same for you, free.</p>
-<div class="hi-line" style="margin:4px 0 18px"><a class="btn" href="{{ base }}/audit/">Get a free audit of your repo</a></div>
-<ul class="audits">
-{% for p in posts %}<li><a href="{{ base }}/blog/{{ p.slug }}/"><b>{{ p.title }}</b></a><span>{{ p.og_stat }}, {{ p.date_human }}</span></li>
-{% endfor %}<li><a href="{{ base }}/skill/"><b>Free LLM cost audit skill</b></a><span>Run the same checks on your own code. MIT licensed, runs locally.</span></li>
-</ul>
-</div></section>
-
-<section class="band tight" id="claude-pricing-link" data-toc="Claude API pricing"><div class="wrap">
-<h2>Claude API pricing, every model</h2>
-<p>Using Claude Code? See <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a> on a plan or the API. New to the API? <a href="{{ base }}/guides/claude-api-key/">How to get a Claude API key</a>. Just want the lowest price? <a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API, every model ranked</a>.</p>
-<p>Anthropic's own prices for Fable, Opus, Sonnet and Haiku, with cache writes and reads, batch, fast mode and the Haiku long-prompt rate, plus a cost calculator and when a subscription is cheaper. <a href="{{ base }}/claude-api-pricing/">See Claude API pricing</a>.</p>
-</div></section>
-
-<section class="band tight" id="caching-guides" data-toc="Caching fixes"><div class="wrap">
-<h2>Is your prompt cache working? Fixes by model</h2>
-<p>A cache miss can cost ten times more than the price difference between providers. These guides show how to check your cache hits and fix the usual causes.</p>
-<ul class="audits">
-<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/"><b>Claude prompt caching not working? 5 causes and fixes</b></a><span>cache_read_input_tokens at 0 on the Anthropic API, OpenRouter or Bedrock.</span></li>
-<li><a href="{{ base }}/guides/claude-code-prompt-cache-expired/"><b>Claude Code "prompt cache has likely expired": what to do</b></a><span>What the next message costs, and when to send, /compact or /clear.</span></li>
-<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/"><b>Gemini 4 context caching not working? Explicit caching is gone</b></a><span>Why caches.create returns 400 and cachedContentTokenCount stays at 0.</span></li>
-<li><a href="{{ base }}/guides/bedrock-prompt-caching-not-working/"><b>Bedrock prompt caching not working? How to fix it</b></a><span>cachePoint vs cache_control, uncached history, minimums and cross-region misses.</span></li>
-<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/"><b>GPT-6.2 prompt caching not working? Move your instructions</b></a><span>The Responses instructions field is billed uncached on every call.</span></li>
-<li><a href="{{ base }}/guides/prompt-caching-by-model/"><b>Prompt caching by model: minimums, prices and lifetimes</b></a><span>Every model we track, in one table.</span></li>
-</ul>
-</div></section>
-
-{{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
 
 {{ mx.calculator(site, "What would you save?") }}
 
-{% if alt %}
-<section class="band tight" id="alternatives" data-toc="Alternatives"><div class="wrap">
-<h2>Other OpenRouter alternatives</h2>
-<p>SayGM isn't the only option. We compare {{ alt.rows|length - 1 }} gateways side by side ({% for r in alt.rows if r.name != "OpenRouter" %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}) on price, privacy and models, with the cost of the same workload on each for all {{ alt.all|length }} models we track. Most prices update twice a day.</p>
-<div class="hi-line" style="margin:4px 0 0"><a class="btn" href="{{ base }}/alternatives/openrouter/">Compare OpenRouter alternatives</a></div>
-</div></section>
-{% endif %}
+{{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
 
 <section class="band tight" id="not-saygm" data-toc="When to pick another"><div class="wrap">
-<h2>When SayGM isn't the best pick</h2>
-<p>We earn from SayGM signups, so here is where we'd send you elsewhere.</p>
+<h2>When to pick something else</h2>
+<p>We earn from SayGM and Engy signups, so here is where we'd send you elsewhere.</p>
 <ul>
-{% if or_wins %}<li><b>Some open models are cheaper on OpenRouter right now:</b> {% for w in or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a> ({{ w.pct }}% cheaper){% if not loop.last %}, {% endif %}{% endfor %}. This list updates with our daily price check.</li>
-{% endif %}<li><b>You want the widest catalogue or free models to test with:</b> OpenRouter, with 600+ models and 25+ free ones.</li>
-<li><b>You need EU data residency:</b> Requesty includes it on every plan. <a href="{{ base }}/guides/eu-data-residency-llm-api/">Every EU route compared</a>.</li>
-<li><b>You fine-tune or need dedicated capacity:</b> Together AI.</li>
-<li><b>Your jobs can wait a day:</b> Anthropic's own batch API halves the price, and most gateways don't offer one.</li>
-<li><b>Your company has cloud credits or committed spend:</b> buying Claude through AWS Bedrock, Google Vertex AI or Azure can beat any discount. See <a href="{{ base }}/cheapest-claude-api/">every Claude route compared</a>.</li>
+{% if pick_or_wins %}<li><b>Lowest price on some open models:</b> OpenRouter's cheapest provider beats our pick on {% for w in pick_or_wins %}<a href="{{ base }}/models/{{ w.slug }}/">{{ w.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %} today. This list updates with every price check.</li>
+{% endif %}<li><b>The widest catalogue or free models to test with:</b> OpenRouter, with 600+ models and 25+ free ones.</li>
+<li><b>EU data residency:</b> Requesty includes it on every plan. <a href="{{ base }}/guides/eu-data-residency-llm-api/">Every EU route compared</a>.</li>
+<li><b>Fine-tuning or dedicated capacity:</b> Together AI.</li>
+<li><b>Jobs that can wait a day:</b> Anthropic's own batch API halves the price, and most gateways don't offer one.</li>
+<li><b>Cloud credits or committed spend:</b> buying Claude through AWS Bedrock, Google Vertex AI or Azure can beat any discount. <a href="{{ base }}/cheapest-claude-api/">Every Claude route compared</a>.</li>
 </ul>
+{% if alt %}<p id="alternatives">We compare {{ alt.rows|length - 1 }} gateways side by side on price, privacy and models, with the cost of the same workload on each.</p>
+<div class="hi-line" style="margin:4px 0 0"><a class="btn ghost" href="{{ base }}/alternatives/openrouter/">Compare OpenRouter alternatives</a></div>{% endif %}
 </div></section>
 
 <section class="band tight" id="privacy" data-toc="Privacy"><div class="wrap">
@@ -149,6 +94,34 @@
 </div>
 {{ mx.routes() }}
 </div>
+</div></section>
+
+<section class="band tight" id="guides" data-toc="Guides and audits"><div class="wrap">
+<h2>Pay for fewer tokens: guides and audits</h2>
+<p>A cache miss or a runaway agent can cost more than any price difference between gateways. Fix those first.</p>
+<ul class="fixlinks" id="fixes">
+<li><a href="{{ base }}/guides/claude-code-prompt-cache-expired/">Claude Code "prompt cache has likely expired"</a></li>
+<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini 4 context caching not working</a></li>
+<li><a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/">GPT-6.2 prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/prompt-caching-by-model/">Prompt caching by model</a></li>
+<li><a href="{{ base }}/guides/save-tokens-claude-code/">Save tokens in Claude Code: 12 fixes</a></li>
+<li><a href="{{ base }}/guides/claude-code-autocompact-400k/">Claude Code autocompact near 400K</a></li>
+<li><a href="{{ base }}/guides/claude-code-1m-usage-credits/">"Usage credits required for 1M context"</a></li>
+<li><a href="{{ base }}/guides/claude-code-feedback-drafts/">Turn off Claude Code feedback drafts</a></li>
+<li><a href="{{ base }}/claude-api-pricing/">Claude API pricing, every model</a></li>
+<li><a href="{{ base }}/claude-code-cost/">Claude Code pricing</a></li>
+<li><a href="{{ base }}/guides/claude-api-key/">How to get a Claude API key</a></li>
+<li><a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API, every model ranked</a></li>
+</ul>
+<h3 id="audits" style="margin-top:28px">Latest cost audits</h3>
+<ul class="audits">
+{% for p in posts[:3] %}<li><a href="{{ base }}/blog/{{ p.slug }}/"><b>{{ p.title }}</b></a><span>{{ p.og_stat }}, {{ p.date_human }}</span></li>
+{% endfor %}</ul>
+<p class="small">Earlier: {% for p in posts[3:] %}<a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title.split(":")[0] }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p><a href="{{ base }}/blog/">All audits and posts</a> · <a href="{{ base }}/guides/">All guides</a> · <a href="{{ base }}/skill/">Free cost-audit skill</a></p>
+<div class="hi-line" style="margin:4px 0 0"><a class="btn" href="{{ base }}/audit/">Get a free audit of your repo</a></div>
 </div></section>
 
 <section class="band tight" id="method" data-toc="How we test"><div class="wrap">
