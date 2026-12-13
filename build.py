@@ -617,6 +617,7 @@ def main():
     pricier = [m["name"] for m in models if not m["cheaper"]]
     en_wins = [{"name": m["name"], "slug": m["slug"], "pct": m["en_vs_sg"], "best": m["en_best"]}
                for m in models if m.get("en_beats_sg")]
+    pick_or_wins = [{"name": m["name"], "slug": m["slug"]} for m in models if m["or_blend"] < m["pick_blend"]]
     or_wins = [{"name": m["name"], "slug": m["slug"], "pct": round((1 - m["or_blend"] / m["sg_blend"]) * 100)}
                for m in models if not m["cheaper"] and m["sg_blend"]]
     cheaper = ("Yes, for every model we track. " if not pricier else "For most models we track. ") + (
@@ -632,17 +633,17 @@ def main():
         faq_item("What's the cheapest way to use the Claude API?",
                  f"Turn on prompt caching first, since Claude only caches when asked. Then compare routes: right now SayGM is about {son['save'] if son else 50}% below OpenRouter on Claude, while Anthropic, AWS Bedrock, Google Vertex AI and Azure all charge the list price. Our cheapest Claude API page compares every route daily.",
                  f"Turn on prompt caching first, since Claude only caches when asked (<a href=\"{base}/guides/claude-prompt-caching-not-working/\">how to fix it</a>). Then compare routes: right now SayGM is about {son['save'] if son else 50}% below OpenRouter on Claude, while Anthropic, AWS Bedrock, Google Vertex AI and Azure all charge the list price. <a href=\"{base}/cheapest-claude-api/\">Every route, compared daily</a>."),
-        faq_item("When is OpenRouter the better choice?",
-                 ("For the widest catalogue (600+ models), free models for testing, and " + (f"on price for {', '.join(pricier)}, where its cheapest provider currently beats SayGM." if pricier else "routing across many providers.")),
-                 ),
+        faq_item("Where should I buy open models like DeepSeek, Qwen and Kimi?",
+                 ("Engy is our pick for open models: it's cheaper than SayGM on " + (", ".join(w["name"] for w in en_wins) if en_wins else "several of them") + ". "
+                  + ("OpenRouter's cheapest providers are cheaper still on " + ", ".join(w["name"] for w in pick_or_wins) + ", but several run fp4 or fp8 weights, so test quality first." if pick_or_wins else "Check each model's page, since prices change daily."))),
         faq_item("Which LLM gateway is the most private?",
                  "It depends on the model. On Claude, GPT and Gemini, the model maker processes your prompt whichever gateway you use, so gateways differ mainly in what they log and who can read prompts in transit. SayGM seals prompts in an Intel TDX enclave and keeps them out of its records. Venice anonymizes requests to closed models and offers end-to-end encrypted open models. For open models that must stay sealed through inference, look for confidential routes such as SayGM's -tee models or Venice's encrypted ones.",
                  "It depends on the model. On Claude, GPT and Gemini, the model maker processes your prompt whichever gateway you use, so gateways differ mainly in what they log and who can read prompts in transit. SayGM seals prompts in an Intel TDX enclave and keeps them out of its records. Venice anonymizes requests to closed models and offers end-to-end encrypted open models. For open models that must stay sealed through inference, look for confidential routes such as SayGM's <code>-tee</code> models or Venice's encrypted ones."),
         faq_item("What are the best OpenRouter alternatives?",
                  "It depends on what you need. SayGM for the lowest prices on Claude and GPT, OpenRouter itself for the widest catalogue, Requesty for EU data residency, Venice for privacy-first use with end-to-end encrypted open models, and DeepInfra or Together AI for open models at volume or fine-tuning.",
                  f"It depends on what you need. SayGM for the lowest prices on Claude and GPT, OpenRouter itself for the widest catalogue, Requesty for EU data residency, Venice for privacy-first use with end-to-end encrypted open models, and DeepInfra or Together AI for open models at volume or fine-tuning. <a href=\"{base}/alternatives/openrouter/\">Full comparison with prices</a>."),
-        faq_item("Can I keep OpenRouter as a backup?", "Yes. SayGM uses the same API format, with pay as you go and no subscription, so you can keep your OpenRouter key as a ready fallback."),
-        faq_item("Do you earn money from this page?", "Yes. SayGM rewards us when someone signs up through our links and adds credit. Your price is the same either way."),
+        faq_item("Can I keep OpenRouter as a backup?", "Yes. SayGM and Engy use the same API format as OpenRouter, with pay as you go and no subscription, so you can keep your OpenRouter key as a ready fallback."),
+        faq_item("Do you earn money from this page?", "Yes. SayGM and Engy reward us when someone signs up through our links. Your price is the same either way."),
     ]
     url = domain + "/"
     claude_save = min(m["save"] for m in models if m["maker"] == "Anthropic")
@@ -664,7 +665,7 @@ def main():
     }
     noted = [m for m in models if m.get("note")]
     (out / "index.html").write_text(env.get_template("compare.html").render(
-        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins, en_wins=en_wins,
+        **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins, en_wins=en_wins, pick_or_wins=pick_or_wins,
         bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
