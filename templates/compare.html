@@ -73,7 +73,7 @@
 <section class="band tight" id="check" data-toc="Check your repo"><div class="wrap">
 <h2>Is your code wasting tokens?</h2>
 <p>Paste a public GitHub repo. In under a minute you'll see Claude calls without prompt caching, timestamps that break the cache, calls with no output limit and more, each with the file, the line and the fix. Free, no signup.</p>
-<style>#check form{grid-template-columns:minmax(0,1fr) auto;align-items:end}@media(max-width:820px){#check form{grid-template-columns:minmax(0,1fr)}}</style>
+<style>#check form{grid-template-columns:minmax(0,1fr) auto;align-items:end}@media(max-width:820px){ #check form{grid-template-columns:minmax(0,1fr)}}</style>
 <form class="calc" action="{{ base }}/check/" method="get">
 <div class="field"><label for="home-repo">Public GitHub repo</label><input id="home-repo" name="repo" type="url" required placeholder="https://github.com/owner/repo" autocomplete="off"></div>
 <div><button class="btn" type="submit">Check this repo</button></div>
