@@ -185,10 +185,13 @@ export class ClickCounter extends DurableObject {
       byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY country ORDER BY n DESC LIMIT 15", since),
       byTarget: all("SELECT target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY target, kind ORDER BY target, kind", since),
       recent: all("SELECT ts, target, placement, spot, source, country, kind FROM clicks ORDER BY ts DESC LIMIT 25"),
-      viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? GROUP BY vtype", since),
-      viewDays: all("SELECT day, vtype, SUM(n) AS n FROM views WHERE day>=? GROUP BY day, vtype ORDER BY day", since),
-      topPeople: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype='person' GROUP BY path ORDER BY n DESC LIMIT 15", since),
-      topAI: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype IN ('ai_agent','ai_crawler') GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? AND format<>'mcp' GROUP BY vtype", since),
+      viewDays: all("SELECT day, vtype, SUM(n) AS n FROM views WHERE day>=? AND format<>'mcp' GROUP BY day, vtype ORDER BY day", since),
+      topPeople: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype='person' AND format<>'mcp' GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      topAI: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype IN ('ai_agent','ai_crawler') AND format<>'mcp' GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      clickDays: all("SELECT day, target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY day, target, kind ORDER BY day", since),
+      mcpTools: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY path ORDER BY n DESC", since),
+      mcpDays: all("SELECT day, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY day", since),
       viewsSince: (all("SELECT MIN(day) AS d FROM views")[0] || {}).d,
     };
   }
@@ -247,7 +250,7 @@ const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const n = v => Number(v || 0).toLocaleString("en-US");
 
 function table(rows, cols) {
-  if (!rows.length) return `<p class="muted">No clicks yet.</p>`;
+  if (!rows.length) return `<p class="muted">Nothing yet.</p>`;
   return `<table><tr>${cols.map(c => `<th${c[2] ? ' class="r"' : ""}>${c[0]}</th>`).join("")}</tr>${
     rows.map(r => `<tr>${cols.map(c => `<td${c[2] ? ' class="r"' : ""}>${esc(c[1](r))}</td>`).join("")}</tr>`).join("")}</table>`;
 }
@@ -257,76 +260,140 @@ const VTYPES = [
   ["ai_crawler", "AI crawlers", "#b48cf2"], ["search", "Search crawlers", "#f0a43a"], ["bot", "Other bots", "#c4c9d4"],
 ];
 
-function visits(s, days) {
-  const by = Object.fromEntries((s.viewTypes || []).map(r => [r.vtype, r]));
-  const total = (s.viewTypes || []).reduce((a, r) => a + r.n, 0);
-  if (!total) return `<p class="muted">No page visits recorded yet. Counting started when this was deployed.</p>`;
-  const pct = v => total ? Math.round((v / total) * 100) + "%" : "";
-  const tiles = VTYPES.map(([k, label, col]) => {
-    const r = by[k] || { n: 0, md: 0 };
-    return `<div class="tile" style="border-left:4px solid ${col}">${label}<b>${n(r.n)}</b><span class="muted">${pct(r.n)}${r.md ? ` · ${n(r.md)} as Markdown` : ""}</span></div>`;
-  }).join("");
-  const dayMap = {};
-  for (const r of s.viewDays || []) (dayMap[r.day] ||= {})[r.vtype] = r.n;
-  const daysList = Object.keys(dayMap).sort();
-  const max = Math.max(1, ...daysList.map(d => Object.values(dayMap[d]).reduce((a, b) => a + b, 0)));
-  const bars = daysList.map(d => `<div class="bar" title="${d}: ${VTYPES.map(([k, l]) => `${l} ${dayMap[d][k] || 0}`).join(", ")}">${
-    VTYPES.map(([k, , col]) => `<span style="height:${((dayMap[d][k] || 0) / max) * 100}%;background:${col}"></span>`).join("")}<i>${d.slice(5)}</i></div>`).join("");
-  return `<p class="muted">Every page request in the last ${days} days${s.viewsSince ? `, counted since ${s.viewsSince}` : ""}, HTML or Markdown. Assets and /go/ links aren't included.</p>
-<div class="tiles">${tiles}</div>
-<p class="key muted">${VTYPES.map(([, l, col]) => `<i style="background:${col}"></i>${l}`).join("")}</p>
-<div class="chart">${bars}</div>
-<div class="cols">
-<div><h2>Top pages for people</h2>${table(s.topPeople || [], [["Page", r => r.path], ["Visits", r => n(r.n), 1]])}</div>
-<div><h2>Top pages for AI</h2>${table(s.topAI || [], [["Page", r => r.path], ["Fetches", r => n(r.n), 1]])}</div>
-</div>
-<p class="muted">AI agents fetch a page because someone asked an assistant something just now; AI crawlers collect pages for training or AI search indexes. Visitor types come from the user agent, which can be faked, so treat them as approximate.</p>`;
+// Every day in the period, newest first, so days with nothing still show as a row of zeros.
+function dayList(days) {
+  const out = [];
+  for (let i = 0; i < days; i++) out.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+  return out;
+}
+
+function stacked(rows, series, maxDays) { // rows: [{day, values:{key:n}}] oldest first
+  const max = Math.max(1, ...rows.map(r => series.reduce((a, [k]) => a + (r.values[k] || 0), 0)));
+  const bars = rows.slice(-maxDays).map(r => `<div class="bar" title="${r.day}: ${series.map(([k, l]) => `${l} ${r.values[k] || 0}`).join(", ")}">${
+    series.map(([k, , col]) => `<span style="height:${((r.values[k] || 0) / max) * 100}%;background:${col}"></span>`).join("")}<i>${r.day.slice(5)}</i></div>`).join("");
+  return `<p class="key muted">${series.map(([, l, col]) => `<i style="background:${col}"></i>${l}`).join("")}</p><div class="chart">${bars}</div>`;
 }
 
 function render(s, days) {
   const t = s.totals || {};
-  const max = Math.max(1, ...s.byDay.map(d => d.human + d.agent));
-  const bars = s.byDay.map(d => `<div class="bar" title="${d.day}: ${d.human} human, ${d.agent} agent">
-      <span style="height:${(d.human / max) * 100}%"></span><span class="a" style="height:${(d.agent / max) * 100}%"></span>
-      <i>${d.day.slice(5)}</i></div>`).join("");
+  const today = new Date().toISOString().slice(0, 10);
   const range = [7, 30, 90, 365].map(d => d === days ? `<b>${d} days</b>` : `<a href="?days=${d}">${d} days</a>`).join(" · ");
+
+  // ---- daily numbers: visits by type, clicks by partner, MCP calls ----
+  const D = {};
+  const get = d => (D[d] ||= { people: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, mcp: 0 });
+  for (const r of s.viewDays || []) {
+    const x = get(r.day);
+    if (r.vtype === "person") x.people += r.n; else if (r.vtype === "ai_agent" || r.vtype === "ai_crawler") x.ai += r.n; else x.other += r.n;
+  }
+  for (const r of s.clickDays || []) {
+    const x = get(r.day);
+    if (r.kind === "human") { if (r.target === "engy") x.engy += r.n; else x.saygm += r.n; }
+    else if (r.kind === "agent") x.agentClicks += r.n;
+  }
+  for (const r of s.mcpDays || []) get(r.day).mcp += r.n;
+  const list = dayList(days);
+  const sum = k => list.reduce((a, d) => a + (D[d] ? D[d][k] : 0), 0);
+  const people = sum("people"), sg = sum("saygm"), en = sum("engy"), mcpN = sum("mcp");
+  const rate = people ? ((sg + en) / people * 100).toFixed(1) + "%" : "–";
+  const td = D[today] || get(today);
+
+  const dailyRows = list.map(d => D[d] || { people: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, mcp: 0 });
+  const zero = r => !(r.people || r.ai || r.other || r.saygm || r.engy || r.agentClicks || r.mcp);
+  const dailyTable = `<table><tr><th>Day (UTC)</th><th class="r">People</th><th class="r">AI fetches</th><th class="r">Bots</th><th class="r">SayGM clicks</th><th class="r">Engy clicks</th><th class="r">Click rate</th><th class="r">AI-agent clicks</th><th class="r">MCP calls</th></tr>${
+    list.map((d, i) => { const r = dailyRows[i]; if (zero(r) && i > 0) return "";
+      const cr = r.people ? ((r.saygm + r.engy) / r.people * 100).toFixed(1) + "%" : "–";
+      return `<tr${d === today ? ' class="today"' : ""}><td>${d}${d === today ? " (today)" : ""}</td><td class="r">${n(r.people)}</td><td class="r">${n(r.ai)}</td><td class="r muted">${n(r.other)}</td><td class="r"><b>${n(r.saygm)}</b></td><td class="r"><b>${n(r.engy)}</b></td><td class="r">${cr}</td><td class="r">${n(r.agentClicks)}</td><td class="r">${n(r.mcp)}</td></tr>`; }).join("")
+  }<tr class="total"><td>Total</td><td class="r">${n(people)}</td><td class="r">${n(sum("ai"))}</td><td class="r muted">${n(sum("other"))}</td><td class="r">${n(sg)}</td><td class="r">${n(en)}</td><td class="r">${rate}</td><td class="r">${n(sum("agentClicks"))}</td><td class="r">${n(mcpN)}</td></tr></table>
+  <p class="muted">Days with no activity are hidden. Clicks count people only; AI-agent clicks are shown separately, bots, your own clicks and bursts are left out.</p>`;
+
+  const chronological = list.slice().reverse();
+  const clickChart = stacked(chronological.map(d => ({ day: d, values: { saygm: D[d] ? D[d].saygm : 0, engy: D[d] ? D[d].engy : 0 } })),
+    [["saygm", "SayGM", "#0a7a52"], ["engy", "Engy", "#2563eb"]], 90);
+
+  // ---- visits ----
+  const by = Object.fromEntries((s.viewTypes || []).map(r => [r.vtype, r]));
+  const vtotal = (s.viewTypes || []).reduce((a, r) => a + r.n, 0);
+  const pct = v => vtotal ? Math.round((v / vtotal) * 100) + "%" : "";
+  const vtiles = VTYPES.map(([k, label, col]) => {
+    const r = by[k] || { n: 0, md: 0 };
+    return `<div class="tile" style="border-left:4px solid ${col}">${label}<b>${n(r.n)}</b><span class="muted">${pct(r.n)}${r.md ? ` · ${n(r.md)} as Markdown` : ""}</span></div>`;
+  }).join("");
+  const vmap = {};
+  for (const r of s.viewDays || []) (vmap[r.day] ||= {})[r.vtype] = r.n;
+  const visitChart = stacked(chronological.map(d => ({ day: d, values: vmap[d] || {} })), VTYPES, 90);
+
+  const mcpTable = table((s.mcpTools || []).map(r => ({ tool: r.path.replace(/^\/mcp\//, ""), n: r.n })), [["Tool", r => r.tool], ["Calls", r => n(r.n), 1]]);
+
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clicks and visits · LessPerToken</title><style>
-body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 18px;color:#111}
-h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}.muted{color:#667}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
-.tile{border:1px solid #dde;border-radius:10px;padding:12px}.tile b{display:block;font-size:26px}
-.chart{display:flex;align-items:flex-end;gap:3px;height:160px;border-bottom:1px solid #dde;padding-bottom:18px;overflow-x:auto}
-.bar{flex:1;min-width:10px;height:100%;display:flex;flex-direction:column-reverse;position:relative}
-.bar span{background:#0a7a52;display:block}.bar span.a{background:#7aa7ff}.bar i{position:absolute;bottom:-18px;font-size:10px;color:#889;font-style:normal;white-space:nowrap}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef}.r{text-align:right}
+<title>Stats · LessPerToken</title><style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 18px;color:#111}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:18px 0 6px}.muted{color:#667}
+section{border-top:1px solid #e4e6ef;padding:22px 0 6px;margin-top:22px}
+nav.jump{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid #eef;z-index:2;font-size:14px}
+nav.jump a{margin-right:14px;color:#2563eb;text-decoration:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tile{border:1px solid #dde;border-radius:10px;padding:10px 12px;font-size:13.5px}.tile b{display:block;font-size:26px;line-height:1.2}
+.tile.main{background:#f3faf6;border-color:#bfe3cf}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid #dde;padding-bottom:18px;overflow-x:auto;margin-bottom:8px}
+.bar{flex:1;min-width:9px;height:100%;display:flex;flex-direction:column-reverse;position:relative}
+.bar span{display:block}.bar i{position:absolute;bottom:-18px;font-size:10px;color:#889;font-style:normal;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef}th{font-weight:600;color:#445;background:#fafbfd}
+.r{text-align:right;font-variant-numeric:tabular-nums}tr.today td{background:#fffbea}tr.total td{font-weight:700;border-top:2px solid #dde}
+.scroll{overflow-x:auto}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:700px){.cols{grid-template-columns:1fr}}
-.key i{display:inline-block;width:10px;height:10px;margin:0 4px 0 12px;background:#0a7a52}.key i.a{background:#7aa7ff}
+.key i{display:inline-block;width:10px;height:10px;margin:0 4px 0 12px}
 </style></head><body>
-<h1>SayGM clicks</h1>
-<p class="muted">Clicks on LessPerToken's /go/ buttons, counted by the site's Worker. ${range}</p>
+<h1>LessPerToken stats</h1>
+<p class="muted">Period: ${range}. Times are UTC. Your own visits and clicks aren't counted.</p>
+<nav class="jump"><a href="#overview">Overview</a><a href="#daily">Day by day</a><a href="#clicks">Clicks</a><a href="#visits">Visits</a><a href="#mcp">MCP server</a><a href="#latest">Latest clicks</a></nav>
+
+<section id="overview"><h2>Overview, last ${days} days</h2>
 <div class="tiles">
-<div class="tile">Today<b>${n(t.today)}</b></div>
-<div class="tile">Last 7 days<b>${n(t.week)}</b></div>
-<div class="tile">Last ${days} days<b>${n(t.period)}</b></div>
-<div class="tile">All time<b>${n(t.ever)}</b></div>
-<div class="tile">AI agents, ${days} days<b>${n(t.agents)}</b></div>
-<div class="tile">Bots ignored<b>${n(t.bots)}</b></div>
-<div class="tile">Yours and bursts ignored<b>${n(t.skipped)}</b></div>
-<div class="tile">Engy, ${days} days<b>${n((s.engy || {}).n)}</b></div>
+<div class="tile main">People visits<b>${n(people)}</b><span class="muted">today ${n(td.people)}</span></div>
+<div class="tile main">SayGM clicks<b>${n(sg)}</b><span class="muted">today ${n(td.saygm)}</span></div>
+<div class="tile main">Engy clicks<b>${n(en)}</b><span class="muted">today ${n(td.engy)}</span></div>
+<div class="tile main">Click rate<b>${rate}</b><span class="muted">clicks per people visit</span></div>
+<div class="tile">MCP tool calls<b>${n(mcpN)}</b><span class="muted">today ${n(td.mcp)}</span></div>
+<div class="tile">All-time SayGM clicks<b>${n(t.ever)}</b><span class="muted">people only</span></div>
 </div>
-<p class="muted">The first four tiles and the chart count people clicking through to SayGM. Your own clicks (this browser) and a third click from one country within a minute are left out. Your own page visits aren't counted. Times are UTC.</p>
-<h2>Per day</h2><p class="key muted"><i></i>people<i class="a"></i>AI agents</p>
-<div class="chart">${bars || '<p class="muted">No clicks yet.</p>'}</div>
+<p class="muted">Left out: ${n(t.agents)} AI-agent clicks, ${n(t.bots)} bot clicks and ${n(t.skipped)} of your own or burst clicks (a third click from one country within a minute).</p>
+</section>
+
+<section id="daily"><h2>Day by day</h2>
+${clickChart}
+<div class="scroll">${dailyTable}</div>
+</section>
+
+<section id="clicks"><h2>Clicks</h2>
 <div class="cols">
-<div><h2>Which button</h2>${table(s.byButton, [["Goes to", r => r.target], ["Page", r => r.placement], ["Spot", r => r.spot], ["Clicks", r => n(r.n), 1]])}</div>
-<div><h2>Which page they clicked on</h2>${table(s.bySource, [["Page", r => r.source || "(no referrer)"], ["Clicks", r => n(r.n), 1]])}</div>
-<div><h2>Country</h2>${table(s.byCountry, [["Country", r => r.country || "?"], ["Clicks", r => n(r.n), 1]])}</div>
-<div><h2>SayGM vs Engy</h2>${table(s.byTarget, [["Goes to", r => r.target], ["Visitor", r => r.kind], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h3>Which button</h3>${table(s.byButton, [["Goes to", r => r.target], ["Page", r => r.placement], ["Spot", r => r.spot], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h3>Which page they clicked on</h3>${table(s.bySource, [["Page", r => r.source || "(no referrer)"], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h3>Country</h3>${table(s.byCountry, [["Country", r => r.country || "?"], ["Clicks", r => n(r.n), 1]])}</div>
+<div><h3>Partner and visitor type</h3>${table(s.byTarget, [["Goes to", r => r.target], ["Visitor", r => r.kind], ["Clicks", r => n(r.n), 1]])}</div>
 </div>
-<h2>All page visits by visitor type</h2>
-${visits(s, days)}
-<h2>Latest 25 clicks</h2>${table(s.recent, [["Time (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Button", r => r.placement + "-" + r.spot], ["From", r => r.source], ["Country", r => r.country], ["Visitor", r => r.kind]])}
-<p class="muted" style="margin-top:28px">Clicks only: whether someone signed up shows in your SayGM referral dashboard. "People", "AI agents" and "bots" are told apart by the browser's user agent, so treat the split as approximate.</p>
+<p class="muted">Button and page tables include people and AI agents. Whether someone signed up shows in the SayGM and Engy referral dashboards.</p>
+</section>
+
+<section id="visits"><h2>Visits</h2>
+${vtotal ? `<p class="muted">Every page request, HTML or Markdown${s.viewsSince ? `, counted since ${s.viewsSince}` : ""}. Assets, /go/ links and MCP calls aren't included.</p>
+<div class="tiles">${vtiles}</div>
+${visitChart}
+<div class="cols">
+<div><h3>Top pages for people</h3>${table(s.topPeople || [], [["Page", r => r.path], ["Visits", r => n(r.n), 1]])}</div>
+<div><h3>Top pages for AI</h3>${table(s.topAI || [], [["Page", r => r.path], ["Fetches", r => n(r.n), 1]])}</div>
+</div>
+<p class="muted">AI agents fetch a page because someone asked an assistant just now; AI crawlers collect pages for training or AI search. Visitor types come from the user agent, which can be faked, so treat them as approximate.</p>`
+  : `<p class="muted">No page visits recorded yet.</p>`}
+</section>
+
+<section id="mcp"><h2>MCP server</h2>
+<p class="muted">Tool calls to lesspertoken.com/mcp, by tool. Arguments aren't stored.</p>
+${mcpTable}
+</section>
+
+<section id="latest"><h2>Latest 25 clicks</h2>
+<div class="scroll">${table(s.recent, [["Time (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Goes to", r => r.target], ["Button", r => r.placement + "-" + r.spot], ["From", r => r.source], ["Country", r => r.country], ["Visitor", r => r.kind]])}</div>
+</section>
 </body></html>`;
 }
