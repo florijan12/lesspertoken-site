@@ -2,6 +2,9 @@
 {% block nav %}<a href="#calc">Calculator</a><a href="#rome">Rome</a><a href="#monk">Monastery</a><a href="#cable">Telegraph</a><a href="#today">Today</a><a href="#how">How we worked it out</a>{% endblock %}
 {% block main %}
 <style>
+.hist-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,0.8fr);gap:clamp(20px,4vw,44px);align-items:center}
+.hist-top img{width:100%;height:auto;border-radius:14px;box-shadow:var(--shadow-card)}
+@media(max-width:820px){.hist-top{grid-template-columns:minmax(0,1fr)}}
 .eras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
 .era{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:18px 20px}
 .era h3{margin:0 0 2px;font-size:15px}
@@ -15,10 +18,12 @@
 #h-text{width:100%;min-height:110px;font:inherit;font-size:14px;resize:vertical}
 </style>
 <article class="post">
-<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<section class="band" id="top" data-toc="Intro"><div class="wrap hist-top"><div>
 <h1>What would an AI prompt cost in ancient Rome?</h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 14 December 2026. Historical rates from the sources listed below; today's prices from our daily price check ({{ checked_human }}).</p>
 <p class="lede"><b>Short answer:</b> a typical 2,000-token prompt is about 1,500 words. In 301 AD a Roman scribe could legally charge about <b>63 denarii</b> to write that out, roughly <b>2½ days' pay</b> for a farm labourer. Sent over the transatlantic telegraph in 1866, it would have cost about <b>$15,000</b>. Today an AI model reads it in under a second for <b>a fraction of a cent</b>.</p>
+</div>
+<img src="{{ base }}/price-of-a-prompt.webp" width="720" height="720" fetchpriority="high" alt="Painted 1950s epic-movie-style poster titled The Price of a Prompt: a Roman scribe on temple steps holds a huge scroll while astonished citizens point, a glowing bronze key at his belt and a laptop resting on a column.">
 </div></section>
 
 <section class="band tight" id="calc" data-toc="Calculator"><div class="wrap">

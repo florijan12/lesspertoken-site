@@ -908,9 +908,10 @@ def main():
     hist_page = {"title": hist_title,
                  "description": "Price any prompt through history: a Roman scribe's fee under Diocletian's price edict, days of a medieval copyist's work, the 1866 transatlantic telegraph, and today's AI models.",
                  "og_title": "What would an AI prompt cost in ancient Rome?", "url": hist_url,
+                 "image": domain + "/price-of-a-prompt-og.jpg",
                  "jsonld": jsonld([{"@type": "Article", "headline": "What would an AI prompt cost in ancient Rome?",
                                     "datePublished": "2026-12-14", "dateModified": "2026-12-14", "author": author_ld(site),
-                                    "mainEntityOfPage": hist_url}])}
+                                    "mainEntityOfPage": hist_url, "image": domain + "/price-of-a-prompt-og.jpg"}])}
     (out / "ai-prompt-cost-in-history").mkdir()
     (out / "ai-prompt-cost-in-history" / "index.html").write_text(env.get_template("history.html").render(
         **{**common, "site": tagged("guide"), "calc": False}, page=hist_page))
