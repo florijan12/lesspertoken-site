@@ -201,6 +201,45 @@
       "hosts_checked": "2026-12-14"
     },
     {
+      "slug": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "maker": "OpenAI",
+      "featured": true,
+      "saygm_id": "gpt-6.3-astra",
+      "openrouter_id": "openai/gpt-6.3-astra",
+      "list": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.4
+      },
+      "saygm": {
+        "in": 6.592,
+        "out": 32.96,
+        "cache": 0.3296
+      },
+      "openrouter": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.4
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-13",
+      "openrouter_checked": "2026-12-13",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "aws": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-13",
+      "hosts": {},
+      "hosts_checked": "2026-12-13"
+    },
+    {
       "slug": "gpt-6-2-astra",
       "name": "GPT-6.2 Astra",
       "maker": "OpenAI",

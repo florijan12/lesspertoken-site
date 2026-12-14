@@ -38,10 +38,13 @@ SEO_TITLES = {
     "glm-5-3-flash": "GLM 5.3 Pricing: GLM 5.3 Flash vs GLM-5.3 API Costs",
     "ergo-1-0": "Amazon Ergo Pricing: SayGM vs Bedrock vs OpenRouter",
     "kimi-k3-1-pro": "Kimi K3.1 Pro Pricing: Engy vs SayGM vs OpenRouter",
+    "gpt-6-3-astra": "GPT-6.3 Astra API Pricing: SayGM vs OpenAI vs OpenRouter",
 }
 
 # Hand-written descriptions, still built from live prices.
 SEO_DESC = {
+    "gpt-6-3-astra": lambda m: (f"GPT-6.3 Astra costs $8 / $40 per 1M tokens at OpenAI's list price ($0.40 cached) and {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM. "
+                                f"Every route compared, checked twice a day."),
     "kimi-k3-1-pro": lambda m: (f"Kimi K3.1 Pro costs {m['f']['en_in']} / {m['f']['en_out']} per 1M tokens on Engy, {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM "
                                 f"and $2.00 / $10.00 at Moonshot's list price. Every route compared, checked daily."),
     "ergo-1-0": lambda m: (f"Amazon Ergo 1.0 costs $1.00 / $3.00 per 1M tokens on Bedrock, {m['f']['sg_in']} / {m['f']['sg_out']} on SayGM"
@@ -74,6 +77,12 @@ MODEL_FAQ = {
          "Yes, as ergo-1.0 on SayGM's OpenAI-compatible endpoint, below Bedrock's price, and as ergo-1.0-tee, a confidential version that stays sealed through inference, at Bedrock's price."),
         ("Is Amazon Ergo open source?",
          "Ergo 1.0 is an open-weight model, which is why many providers serve it on OpenRouter. It is a mixture-of-experts model with 1.1 trillion total and 55 billion active parameters, a 1M-token context window and up to 131K output tokens."),
+    ],
+    "gpt-6-3-astra": [
+        ("How much does GPT-6.3 Astra cost?",
+         "OpenAI's list price is $8 per million input tokens, $0.40 for cached input and $40 per million output tokens, unchanged from GPT-6.2 Astra. Gateways like SayGM sell it below that; see the table above."),
+        ("What changed from GPT-6.2 Astra?",
+         "Same per-token prices, released 11 December 2026, with audio input, a video understanding tool and a new Persistent mode that can reason for up to 24 hours. Prompt caching follows the same rules as 6.2."),
     ],
     "kimi-k3-1-pro": [
         ("How much does Kimi K3.1 Pro cost?",
@@ -276,6 +285,19 @@ CC_429_FAQ = [
      "Often because an ANTHROPIC_API_KEY environment variable is set, so Claude Code uses that API key instead of your subscription. Run /status to see the active credential, unset the variable and restart."),
     ("What is \"Server is temporarily limiting requests\"?",
      "A short-lived throttle on Anthropic's side, unrelated to your usage limit. Since v2.1.199 Claude Code retries it automatically; if it persists, check status.claude.com."),
+]
+
+GPT63_FAQ = [
+    ("How much does GPT-6.3 Astra cost?",
+     "OpenAI's API price is $8 per million input tokens, $0.40 per million cached input tokens and $40 per million output tokens, the same as GPT-6.2 Astra. Requests over 272,000 input tokens are billed at OpenAI's long-context rates."),
+    ("Is GPT-6.3 Astra more expensive than GPT-6.2 Astra?",
+     "Not per token: OpenAI kept the rates unchanged. A task can still cost more if 6.3 writes more output or runs in Persistent mode, so compare cost per task on your own workload before switching."),
+    ("Does prompt caching work the same on GPT-6.3 Astra?",
+     "Yes. It caches automatically from 1,024 tokens, reads cost 5% of the input price, writes cost 1.25x for 30 minutes or 2.5x for 12 hours, and the Responses API instructions field is still billed at the full price on every call."),
+    ("Is there a GPT-6.3 Sol?",
+     "No. GPT-6.3 Astra is the only GPT-6.3 model so far. GPT-6.2 Sol is still OpenAI's mid-tier model at $2 / $10 per million tokens, with $0.10 cached input."),
+    ("Does Persistent mode cost extra?",
+     "There is no separate fee: it is billed by the tokens it uses. OpenAI notes that persistent reasoning can increase token usage and cost, and a run can last up to 24 hours."),
 ]
 
 CC_EXPIRED_FAQ = [
@@ -1285,6 +1307,8 @@ def main():
 
     # ---- guide: Claude Code "prompt cache has likely expired" ----
     new_guide_urls = []
+    GUIDE_DAYS = {"claude-code-spend-limit": "2026-12-13", "claude-code-429-request-rejected": "2026-12-13",
+                  "gpt-6-3-astra-cost-caching": "2026-12-14"}
     ceurl = domain + "/guides/claude-code-prompt-cache-expired/"
     cepage = {"title": "\"Prompt Cache Has Likely Expired\": Claude Code Fix",
               "description": "Claude Code shows it after 5 idle minutes (1 hour on a plan): your next message re-reads the chat at full price. When to send, /compact or /clear.",
@@ -1316,6 +1340,11 @@ def main():
          "Your usage credits hit a spend limit. Which limit it is (yours, your org's, your team's), who can raise it, when waiting is enough, and /usage-credits.",
          "Claude Code: \"You've hit your org's monthly spend limit\" explained",
          "Claude Code \"You've hit your org's monthly spend limit\": what it means and how to fix it", CC_SPEND_FAQ),
+        ("gpt-6-3-astra-cost-caching", "guide-gpt-6-3-astra.html",
+         "GPT-6.3 Astra API Cost and Prompt Caching: What Changed",
+         "GPT-6.3 Astra keeps GPT-6.2 Astra's $8 / $40 prices and caching rules. Why bills can still grow: more output, Persistent mode. How to check your cache.",
+         "GPT-6.3 Astra cost and prompt caching: what changed from 6.2",
+         "GPT-6.3 Astra API cost and prompt caching: what changed from GPT-6.2", GPT63_FAQ),
         ("claude-code-429-request-rejected", "guide-claude-code-429.html",
          "Claude Code \"Request rejected (429)\": Causes and Fix",
          "Claude Code hit your API key's or cloud project's rate limit, often via a stray ANTHROPIC_API_KEY. Check /status, raise the tier, lower concurrency.",
@@ -1324,7 +1353,7 @@ def main():
     ]:
         u = domain + f"/guides/{slug}/"
         new_guide_urls.append(u)
-        gday = "2026-12-13" if slug in ("claude-code-spend-limit", "claude-code-429-request-rejected") else "2026-12-12"
+        gday = GUIDE_DAYS.get(slug, "2026-12-12")
         pg = {"title": title, "description": desc, "og_title": og, "url": u,
               "jsonld": jsonld([{"@type": "TechArticle", "headline": head, "url": u,
                                  "datePublished": gday, "dateModified": gday,
@@ -1559,6 +1588,8 @@ def main():
          "blurb": "Add SayGM as a custom endpoint in Hermes, with the exact settings and real screenshots."},
         {"url": base + "/guides/bedrock-prompt-caching-not-working/", "title": "Bedrock prompt caching not working? How to fix it",
          "blurb": "cachePoint vs cache_control, the uncached-history bug, minimums and TTLs for Claude, Ergo and Nova on Bedrock."},
+        {"url": base + "/guides/gpt-6-3-astra-cost-caching/", "title": "GPT-6.3 Astra API cost and prompt caching: what changed",
+         "blurb": "Same $8 / $40 prices and caching rules as 6.2 Astra. Why bills can still grow, and what Persistent mode costs."},
         {"url": base + "/guides/gpt-6-2-prompt-caching-not-working/", "title": "GPT-6.2 prompt caching not working? Move your instructions",
          "blurb": "Why GPT-6.2 bills the Responses instructions field at full price every call, and the one-line fix."},
         {"url": base + "/guides/prompt-caching-by-model/", "title": "Prompt caching by model: minimums, prices and lifetimes",
@@ -1748,9 +1779,9 @@ def main():
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
-    lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: ("2026-12-13" if ("spend-limit" in u or "429-request" in u) else "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
+    lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: GUIDE_DAYS.get(u.rstrip("/").rsplit("/", 1)[-1], "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-03", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-13",
+               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-13",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
