@@ -3,13 +3,13 @@
 {% block main %}
 <section class="band"><div class="wrap">
 <h1>Spend less per token</h1>
-<p class="lede">Practical ways to cut LLM API costs, with worked examples and real prices.</p>
+<p class="lede">Practical ways to cut LLM API costs, with worked examples and real prices. Follow new posts with the <a href="{{ base }}/blog/feed.xml">RSS feed</a>.</p>
 <div class="postlist">
-{% for p in posts|reverse %}<a class="postcard" href="{{ base }}/blog/{{ p.slug }}/">
-<span class="small">Part {{ p.part }}, {{ p.date_human }}</span>
+{% for p in entries %}<a class="postcard" href="{{ p.href }}">
+<span class="small">{% if p.label != "Post" %}{{ p.label }} · {% endif %}{{ p.date_human }}</span>
 <h2>{{ p.title }}</h2>
 <p>{{ p.description }}</p>
-<span class="more">Read the post →</span>
+<span class="more">{% if p.label == "Interactive" %}Try it →{% elif p.label == "Guide" %}Read the guide →{% else %}Read the post →{% endif %}</span>
 </a>
 {% endfor %}
 </div>
