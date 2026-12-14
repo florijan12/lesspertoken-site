@@ -585,6 +585,17 @@ POSTS = [
 ]
 
 
+# Interactive pages and news guides that also belong in the blog list and its RSS feed.
+BLOG_EXTRAS = [
+    {"path": "/ai-prompt-cost-in-history/", "date": "2026-12-14", "label": "Interactive",
+     "title": "What would an AI prompt cost in ancient Rome?",
+     "description": "Price any prompt as a Roman scribe's fee under Diocletian's price edict, days of a medieval copyist's work or an 1866 telegram, next to today's AI price."},
+    {"path": "/guides/gpt-6-3-astra-cost-caching/", "date": "2026-12-14", "label": "Guide",
+     "title": "GPT-6.3 Astra API cost and prompt caching: what changed from GPT-6.2",
+     "description": "Same price per token as GPT-6.2 Astra and the same caching, but up to three times the output in one test. What that does to your bill, and how to keep it down."},
+]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "dist"))
@@ -790,8 +801,30 @@ def main():
              "description": "Practical ways to cut LLM API costs: caching, routing, batching and pricing, with worked examples.",
              "og_title": f"{site['brand']} blog: spend less per token", "url": domain + "/blog/",
              "jsonld": jsonld([{"@type": "Blog", "name": f"{site['brand']} blog", "url": domain + "/blog/"}])}
+    # Newest first; posts that share a date keep their series order (higher part first).
+    entries = [{"url": p["url"], "date": p["date"], "label": "Post", "title": p["title"], "description": p["description"], "order": p["part"]}
+               for p in POSTS]
+    entries += [{"url": domain + e["path"], "date": e["date"], "label": e["label"], "title": e["title"],
+                 "description": e["description"], "order": 100} for e in BLOG_EXTRAS]
+    entries.sort(key=lambda e: (e["date"], e["order"]), reverse=True)
+    for e in entries:
+        e["date_human"] = human_date(e["date"])
+        e["href"] = base + e["url"][len(domain):]
     (out / "blog" / "index.html").write_text(env.get_template("blog.html").render(
-        **blog_common, calc=False, page=bpage, posts=POSTS))
+        **blog_common, calc=False, page=bpage, entries=entries))
+    # RSS 2.0 feed of the same list, for feed readers and aggregators.
+    def rfc822(iso):
+        return dt.datetime.strptime(iso, "%Y-%m-%d").strftime("%a, %d %b %Y 12:00:00 +0000")
+    items = "".join(
+        f"<item><title>{html.escape(e['title'])}</title><link>{e['url']}</link><guid isPermaLink=\"true\">{e['url']}</guid>"
+        f"<pubDate>{rfc822(e['date'])}</pubDate><description>{html.escape(e['description'])}</description></item>\n"
+        for e in entries)
+    (out / "blog" / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n'
+        f"<title>{html.escape(site['brand'])} blog</title><link>{domain}/blog/</link>"
+        f'<atom:link href="{domain}/blog/feed.xml" rel="self" type="application/rss+xml"/>'
+        "<description>Practical ways to cut LLM API costs: audits of open-source AI apps, caching guides and real prices.</description>"
+        f"<language>en</language><lastBuildDate>{rfc822(entries[0]['date'])}</lastBuildDate>\n{items}</channel></rss>\n")
 
     # ---- free skill page ----
     # Everything the page says about the skill's prices comes from the .skill file it offers for download:
