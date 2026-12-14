@@ -223,8 +223,8 @@
         "cache": 0.4
       },
       "id_verified": true,
-      "saygm_checked": "2026-12-13",
-      "openrouter_checked": "2026-12-13",
+      "saygm_checked": "2026-12-14",
+      "openrouter_checked": "2026-12-14",
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
@@ -235,9 +235,9 @@
           "region": "global"
         }
       },
-      "clouds_checked": "2026-12-13",
+      "clouds_checked": "2026-12-14",
       "hosts": {},
-      "hosts_checked": "2026-12-13"
+      "hosts_checked": "2026-12-14"
     },
     {
       "slug": "gpt-6-2-astra",
@@ -547,9 +547,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.064581,
-        "out": 0.258324,
-        "cache": 0.001292
+        "in": 0.0618,
+        "out": 0.2472,
+        "cache": 0.001236
       },
       "openrouter": {
         "in": 0.0498,
@@ -605,9 +605,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.059585,
-        "out": 0.357513,
-        "cache": 0.011917
+        "in": 0.059483,
+        "out": 0.356895,
+        "cache": 0.011897
       },
       "openrouter": {
         "in": 0.0234,
@@ -713,12 +713,12 @@
         "cache": 0.2
       },
       "saygm": {
-        "in": 1.190474,
-        "out": 5.95237,
-        "cache": 0.119047
+        "in": 1.190062,
+        "out": 5.95031,
+        "cache": 0.119006
       },
       "openrouter": {
-        "in": 0.23,
+        "in": 0.21,
         "out": 8.1,
         "cache": 0.18,
         "provider": "Wafer"
@@ -825,9 +825,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.6798,
-        "out": 2.0394,
-        "cache": 0.020394
+        "in": 0.679594,
+        "out": 2.038782,
+        "cache": 0.020388
       },
       "openrouter": {
         "in": 0.6375,
