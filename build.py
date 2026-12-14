@@ -902,6 +902,20 @@ def main():
     (out / "check" / "index.html").write_text(env.get_template("check.html").render(
         **{**common, "site": tagged("audit"), "calc": False}, page=check_page, max_files=400))
 
+    # ---- history page: a prompt priced in ancient Rome, a monastery and the 1866 telegraph (link-bait) ----
+    hist_url = domain + "/ai-prompt-cost-in-history/"
+    hist_title = "What Would an AI Prompt Cost in Ancient Rome? (Calculator)"
+    hist_page = {"title": hist_title,
+                 "description": "Price any prompt through history: a Roman scribe's fee under Diocletian's price edict, days of a medieval copyist's work, the 1866 transatlantic telegraph, and today's AI models.",
+                 "og_title": "What would an AI prompt cost in ancient Rome?", "url": hist_url,
+                 "image": domain + "/price-of-a-prompt-og.jpg",
+                 "jsonld": jsonld([{"@type": "Article", "headline": "What would an AI prompt cost in ancient Rome?",
+                                    "datePublished": "2026-12-14", "dateModified": "2026-12-14", "author": author_ld(site),
+                                    "mainEntityOfPage": hist_url, "image": domain + "/price-of-a-prompt-og.jpg"}])}
+    (out / "ai-prompt-cost-in-history").mkdir()
+    (out / "ai-prompt-cost-in-history" / "index.html").write_text(env.get_template("history.html").render(
+        **{**common, "site": tagged("guide"), "calc": False}, page=hist_page))
+
     # ---- trust pages: contact, privacy, terms (linked from every footer) ----
     legal_urls = []
     for slug, tpl, title, desc in [
@@ -1564,6 +1578,8 @@ def main():
               "og_title": "LessPerToken guides", "url": giurl,
               "jsonld": jsonld([{"@type": "CollectionPage", "name": "Guides", "url": giurl, "publisher": {"@id": domain + "/#org"}}])}
     guides = [
+        {"url": base + "/ai-prompt-cost-in-history/", "title": "What would an AI prompt cost in ancient Rome?",
+         "blurb": "Price any prompt as a Roman scribe's fee, days of a medieval copyist's work or an 1866 telegram, next to today's AI price."},
         {"url": base + "/guides/eu-data-residency-llm-api/", "title": "EU data residency for Claude, GPT and Gemini APIs",
          "blurb": "Which routes keep prompts in the EU (Bedrock, Vertex AI, OpenAI EU projects, gateways), what it costs, and when GDPR needs it."},
         {"url": base + "/guides/claude-api-key/", "title": "How to get a Claude API key (and what it costs)",
@@ -1775,13 +1791,13 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url, check_url] + ([pxurl] if pxurl else []))
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url, check_url, hist_url] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: GUIDE_DAYS.get(u.rstrip("/").rsplit("/", 1)[-1], "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-14",
+               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-14", hist_url: "2026-12-14",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
@@ -1814,6 +1830,7 @@ def main():
          f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices and estimate_cost",
          f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens",
          f"- [LLM cost check]({check_url}): instant scan of a public GitHub repo for wasted LLM tokens",
+         f"- [AI prompt cost in history]({hist_url}): any prompt priced as a Roman scribe's fee, a monk's days of work and an 1866 telegram",
          "- [LLM Cost Check GitHub Action](https://github.com/florijan12/llm-cost-check): the same checks on every pull request, in your own CI", "",
          "## Prices",
          f"- [LLM API price comparison]({domain}/): every tracked model on every route, per million tokens",
