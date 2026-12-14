@@ -21,6 +21,7 @@ export default {
 
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
     if (url.pathname === "/api/seen") return seen(request, env, url, ctx);
+    if (url.pathname === "/api/waitlist") return waitlist(request, env, url);
 
     // Remote MCP server (mcp.js). Browsers opening /mcp get the setup page at /mcp/ instead.
     const accept = request.headers.get("Accept") || "";
@@ -115,6 +116,28 @@ async function isOwner(request, env) {
 
 // Pages send a beacon to /api/seen once their script has run for a moment. Only browsers that run
 // JavaScript get here, so these "confirmed people" leave out most scrapers that fake a browser.
+// Waitlist for the paid LLM Cost Check tier. Stores the email, the plan, the page and the country,
+// nothing else; the owner sees the list on /stats/. Works with and without JavaScript.
+async function waitlist(request, env, url) {
+  const isForm = /application\/x-www-form-urlencoded|multipart\/form-data/i.test(request.headers.get("Content-Type") || "");
+  const answer = (ok, msg, status = 200) => isForm
+    ? Response.redirect(url.origin + "/check/?joined=" + (ok ? "1" : "0") + "#pro", 303)
+    : new Response(JSON.stringify({ ok, message: msg }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (request.method !== "POST" || !env.CLICKS) return answer(false, "Use POST.", 405);
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "same-origin") return answer(false, "Not allowed.", 403);
+  let d = {};
+  try { d = isForm ? Object.fromEntries(await request.formData()) : await request.json(); } catch { return answer(false, "Couldn't read the form.", 400); }
+  if (d.website) return answer(true, "Thanks."); // honeypot field that people never fill in
+  const email = String(d.email || "").trim().toLowerCase().slice(0, 200);
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return answer(false, "That email address doesn't look right.", 400);
+  const plan = /^[a-z0-9-]{1,40}$/.test(d.plan || "") ? d.plan : "action-pro";
+  const source = /^\/[a-z0-9\-\/]{0,80}$/i.test(d.source || "") ? d.source : "";
+  const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
+  await stub.join(email, plan, source, (request.cf && request.cf.country) || "");
+  return answer(true, "You're on the list. We'll email you once, when it launches.");
+}
+
 async function seen(request, env, url, ctx) {
   const ok = new Response(null, { status: 204 });
   if (request.method !== "POST" || !env.CLICKS) return ok;
@@ -169,6 +192,14 @@ export class ClickCounter extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS views (
       day TEXT NOT NULL, path TEXT NOT NULL, vtype TEXT NOT NULL, format TEXT NOT NULL, n INTEGER NOT NULL,
       PRIMARY KEY (day, path, vtype, format))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS waitlist (
+      email TEXT NOT NULL, plan TEXT NOT NULL, ts INTEGER NOT NULL, source TEXT, country TEXT,
+      PRIMARY KEY (email, plan))`);
+  }
+
+  join(email, plan, source, country) {
+    this.sql.exec(`INSERT INTO waitlist VALUES (?,?,?,?,?) ON CONFLICT(email, plan) DO NOTHING`,
+      email, plan, Date.now(), source, country);
   }
 
   view(day, path, vtype, format) {
@@ -218,6 +249,7 @@ export class ClickCounter extends DurableObject {
       topConfirmed: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND format='js' GROUP BY path ORDER BY n DESC LIMIT 15", since),
       jsSince: (all("SELECT MIN(day) AS d FROM views WHERE format='js'")[0] || {}).d,
       mcpDays: all("SELECT day, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY day", since),
+      waitlist: all("SELECT email, plan, ts, source, country FROM waitlist ORDER BY ts DESC LIMIT 200"),
       viewsSince: (all("SELECT MIN(day) AS d FROM views")[0] || {}).d,
     };
   }
@@ -377,7 +409,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </style></head><body>
 <h1>LessPerToken stats</h1>
 <p class="muted">Period: ${range}. Times are UTC. Your own visits and clicks aren't counted.</p>
-<nav class="jump"><a href="#overview">Overview</a><a href="#daily">Day by day</a><a href="#clicks">Clicks</a><a href="#visits">Visits</a><a href="#mcp">MCP server</a><a href="#latest">Latest clicks</a></nav>
+<nav class="jump"><a href="#overview">Overview</a><a href="#daily">Day by day</a><a href="#clicks">Clicks</a><a href="#visits">Visits</a><a href="#mcp">MCP server</a><a href="#waitlist">Waitlist</a><a href="#latest">Latest clicks</a></nav>
 
 <section id="overview"><h2>Overview, last ${days} days</h2>
 <div class="tiles">
@@ -423,6 +455,11 @@ ${visitChart}
 <section id="mcp"><h2>MCP server</h2>
 <p class="muted">Tool calls to lesspertoken.com/mcp, by tool. Arguments aren't stored.</p>
 ${mcpTable}
+</section>
+
+<section id="waitlist"><h2>Waitlist: LLM Cost Check Pro (${n((s.waitlist || []).length)})</h2>
+<p class="muted">People who asked to hear when the paid tier launches. Email them once, then delete anyone who asks.</p>
+<div class="scroll">${table(s.waitlist || [], [["Joined (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Email", r => r.email], ["Plan", r => r.plan], ["From page", r => r.source], ["Country", r => r.country]])}</div>
 </section>
 
 <section id="latest"><h2>Latest 25 clicks</h2>

@@ -30,6 +30,45 @@
 <p>This check matches patterns, so it can miss things and flag things that are fine. A <a href="{{ base }}/audit/">hand audit</a> reads every call, sizes your prompts and works out monthly savings from your own volumes. It's free for public repos. For private code, run the <a href="{{ base }}/skill/">free cost-audit skill</a> on your own machine.</p>
 </div>
 
+<h2 id="action">Run it on every pull request</h2>
+<p>The same checks as a free GitHub Action: every pull request that touches LLM code gets one comment with each problem, the line and the fix, before it merges. It runs in your own CI, so it works on private repos and your code never leaves GitHub.</p>
+<pre><code>name: LLM cost check
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  llm-cost-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: florijan12/llm-cost-check@v1</code></pre>
+<p>Save it as <code>.github/workflows/llm-cost-check.yml</code>. <a href="https://github.com/florijan12/llm-cost-check">Source and options on GitHub</a> · <a href="https://github.com/florijan12/llm-cost-check/pull/1">see it comment on a real pull request</a>.</p>
+
+<div class="quickfix" id="pro">
+<p style="margin-top:0"><b>Coming next: LLM Cost Check Pro</b>, planned at $29 a month per organisation.</p>
+<ul>
+<li>A monthly dollar estimate for every finding, from your own traffic</li>
+<li>Block merges that add cost above a limit you set</li>
+<li>Slack alerts and a weekly cost report across all your repos</li>
+</ul>
+<form id="wl-form" action="{{ base }}/api/waitlist" method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input type="hidden" name="plan" value="action-pro"><input type="hidden" name="source" value="/check/">
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label for="wl-email" class="small" style="width:100%">Get one email when it launches:</label>
+<input id="wl-email" name="email" type="email" required placeholder="you@company.com" style="flex:1;min-width:200px">
+<button class="btn" type="submit">Join the waitlist</button>
+</form>
+<p id="wl-msg" class="small" role="status" aria-live="polite"></p>
+<p class="small" style="margin-bottom:0">We store only your email, to send that one message. <a href="{{ base }}/privacy/">Privacy</a>.</p>
+</div>
+<script>
+(function(){var f=document.getElementById("wl-form"),m=document.getElementById("wl-msg");
+var q=new URLSearchParams(location.search).get("joined");if(q==="1")m.textContent="You're on the list. We'll email you once, when it launches.";if(q==="0")m.textContent="Something went wrong. Check the address and try again.";
+f.addEventListener("submit",function(e){e.preventDefault();var d=Object.fromEntries(new FormData(f));
+fetch(f.action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){m.textContent=j.message;if(j.ok)f.reset()}).catch(function(){m.textContent="Couldn't send. Please try again."})})})();
+</script>
+
 <h2>What it checks</h2>
 <ul>
 <li><b>Claude calls without prompt caching.</b> Claude only caches when you ask with <code>cache_control</code>, and cached input costs 90 to 97.5% less. <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Why caching fails</a></li>
