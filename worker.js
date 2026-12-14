@@ -20,6 +20,7 @@ export default {
     }
 
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
+    if (url.pathname === "/api/seen") return seen(request, env, url, ctx);
 
     // Remote MCP server (mcp.js). Browsers opening /mcp get the setup page at /mcp/ instead.
     const accept = request.headers.get("Accept") || "";
@@ -92,10 +93,17 @@ function isPrefetch(request) {
 }
 
 // Clicks keep their three groups: human, agent, bot. Link prefetches aren't clicks.
-function kindOf(request) {
+function kindOf(request, url) {
   if (isPrefetch(request)) return "bot";
   const v = visitorType(request);
-  return v === "person" ? "human" : v === "ai_agent" ? "agent" : "bot";
+  if (v === "ai_agent") return "agent";
+  if (v !== "person") return "bot";
+  // A browser-looking visit counts as a person's click only with proof of a real click:
+  // Sec-Fetch-User: ?1 (sent on user-activated navigation) or a referrer from this site.
+  // Scrapers that fetch /go/ links directly send neither and are kept apart as "suspect".
+  if (request.headers.get("Sec-Fetch-User") === "?1") return "human";
+  try { if (new URL(request.headers.get("Referer") || "").host === url.host) return "human"; } catch { /* no referer */ }
+  return "suspect";
 }
 
 // The owner's browser carries lpt_owner (set when /stats/ is opened with the key): its visits
@@ -103,6 +111,21 @@ function kindOf(request) {
 async function isOwner(request, env) {
   const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lpt_owner=([a-f0-9]{64})/);
   return !!(m && env.STATS_KEY && m[1] === await sha256(env.STATS_KEY));
+}
+
+// Pages send a beacon to /api/seen once their script has run for a moment. Only browsers that run
+// JavaScript get here, so these "confirmed people" leave out most scrapers that fake a browser.
+async function seen(request, env, url, ctx) {
+  const ok = new Response(null, { status: 204 });
+  if (request.method !== "POST" || !env.CLICKS) return ok;
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "same-origin") return ok;
+  if (visitorType(request) !== "person" || isPrefetch(request) || await isOwner(request, env)) return ok;
+  const path = (await request.text()).trim().slice(0, 200);
+  if (!/^\/[a-z0-9\-\/.]*$/i.test(path) || path.startsWith("/go/") || path.startsWith("/stats")) return ok;
+  const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
+  ctx.waitUntil(stub.view(new Date().toISOString().slice(0, 10), path, "person", "js").catch(() => {}));
+  return ok;
 }
 
 async function recordView(request, env, url, format) {
@@ -130,7 +153,7 @@ async function recordClick(request, env, url) {
     placement, spot,
     source: source.slice(0, 200),
     country: (request.cf && request.cf.country) || "",
-    kind: (await isOwner(request, env)) ? "owner" : kindOf(request),
+    kind: (await isOwner(request, env)) ? "owner" : kindOf(request, url),
   });
 }
 
@@ -176,8 +199,8 @@ export class ClickCounter extends DurableObject {
           SUM(kind='human' AND day=?) AS today, SUM(kind='human' AND day>=?) AS week,
           SUM(kind='human' AND day>=?) AS period, SUM(kind='human') AS ever,
           SUM(kind='agent' AND day>=?) AS agents, SUM(kind='bot' AND day>=?) AS bots,
-          SUM(kind IN ('owner','burst') AND day>=?) AS skipped
-        FROM clicks WHERE target='saygm'`, today, week, since, since, since, since)[0],
+          SUM(kind IN ('owner','burst') AND day>=?) AS skipped, SUM(kind='suspect' AND day>=?) AS suspect
+        FROM clicks WHERE target='saygm'`, today, week, since, since, since, since, since)[0],
       engy: all("SELECT COUNT(*) AS n FROM clicks WHERE target='engy' AND kind IN ('human','agent') AND day>=?", since)[0],
       byDay: all("SELECT day, SUM(kind='human') AS human, SUM(kind='agent') AS agent FROM clicks WHERE day>=? AND target='saygm' GROUP BY day ORDER BY day", since),
       byButton: all("SELECT target, placement, spot, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY target, placement, spot ORDER BY n DESC LIMIT 30", since),
@@ -185,12 +208,15 @@ export class ClickCounter extends DurableObject {
       byCountry: all("SELECT country, COUNT(*) AS n FROM clicks WHERE day>=? AND kind IN ('human','agent') GROUP BY country ORDER BY n DESC LIMIT 15", since),
       byTarget: all("SELECT target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY target, kind ORDER BY target, kind", since),
       recent: all("SELECT ts, target, placement, spot, source, country, kind FROM clicks ORDER BY ts DESC LIMIT 25"),
-      viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? AND format<>'mcp' GROUP BY vtype", since),
-      viewDays: all("SELECT day, vtype, SUM(n) AS n FROM views WHERE day>=? AND format<>'mcp' GROUP BY day, vtype ORDER BY day", since),
-      topPeople: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype='person' AND format<>'mcp' GROUP BY path ORDER BY n DESC LIMIT 15", since),
-      topAI: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype IN ('ai_agent','ai_crawler') AND format<>'mcp' GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      viewTypes: all("SELECT vtype, SUM(n) AS n, SUM(CASE WHEN format='md' THEN n ELSE 0 END) AS md FROM views WHERE day>=? AND format NOT IN ('mcp','js') GROUP BY vtype", since),
+      viewDays: all("SELECT day, vtype, SUM(n) AS n FROM views WHERE day>=? AND format NOT IN ('mcp','js') GROUP BY day, vtype ORDER BY day", since),
+      topPeople: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype='person' AND format NOT IN ('mcp','js') GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      topAI: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND vtype IN ('ai_agent','ai_crawler') AND format NOT IN ('mcp','js') GROUP BY path ORDER BY n DESC LIMIT 15", since),
       clickDays: all("SELECT day, target, kind, COUNT(*) AS n FROM clicks WHERE day>=? GROUP BY day, target, kind ORDER BY day", since),
       mcpTools: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY path ORDER BY n DESC", since),
+      jsDays: all("SELECT day, SUM(n) AS n FROM views WHERE day>=? AND format='js' GROUP BY day", since),
+      topConfirmed: all("SELECT path, SUM(n) AS n FROM views WHERE day>=? AND format='js' GROUP BY path ORDER BY n DESC LIMIT 15", since),
+      jsSince: (all("SELECT MIN(day) AS d FROM views WHERE format='js'")[0] || {}).d,
       mcpDays: all("SELECT day, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY day", since),
       viewsSince: (all("SELECT MIN(day) AS d FROM views")[0] || {}).d,
     };
@@ -281,7 +307,7 @@ function render(s, days) {
 
   // ---- daily numbers: visits by type, clicks by partner, MCP calls ----
   const D = {};
-  const get = d => (D[d] ||= { people: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, mcp: 0 });
+  const get = d => (D[d] ||= { people: 0, confirmed: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, suspect: 0, mcp: 0 });
   for (const r of s.viewDays || []) {
     const x = get(r.day);
     if (r.vtype === "person") x.people += r.n; else if (r.vtype === "ai_agent" || r.vtype === "ai_crawler") x.ai += r.n; else x.other += r.n;
@@ -290,21 +316,26 @@ function render(s, days) {
     const x = get(r.day);
     if (r.kind === "human") { if (r.target === "engy") x.engy += r.n; else x.saygm += r.n; }
     else if (r.kind === "agent") x.agentClicks += r.n;
+    else if (r.kind === "suspect") x.suspect += r.n;
   }
   for (const r of s.mcpDays || []) get(r.day).mcp += r.n;
+  for (const r of s.jsDays || []) get(r.day).confirmed += r.n;
   const list = dayList(days);
   const sum = k => list.reduce((a, d) => a + (D[d] ? D[d][k] : 0), 0);
-  const people = sum("people"), sg = sum("saygm"), en = sum("engy"), mcpN = sum("mcp");
-  const rate = people ? ((sg + en) / people * 100).toFixed(1) + "%" : "–";
+  const people = sum("people"), confirmed = sum("confirmed"), sg = sum("saygm"), en = sum("engy"), mcpN = sum("mcp"), sus = sum("suspect");
+  // Click rate: per confirmed person, using only days that have confirmed data; raw visits otherwise.
+  const cDays = list.filter(d => D[d] && D[d].confirmed);
+  const cClicks = cDays.reduce((a, d) => a + D[d].saygm + D[d].engy, 0);
+  const rate = confirmed ? (cClicks / confirmed * 100).toFixed(1) + "%" : people ? ((sg + en) / people * 100).toFixed(1) + "%" : "–";
   const td = D[today] || get(today);
 
-  const dailyRows = list.map(d => D[d] || { people: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, mcp: 0 });
-  const zero = r => !(r.people || r.ai || r.other || r.saygm || r.engy || r.agentClicks || r.mcp);
-  const dailyTable = `<table><tr><th>Day (UTC)</th><th class="r">People</th><th class="r">AI fetches</th><th class="r">Bots</th><th class="r">SayGM clicks</th><th class="r">Engy clicks</th><th class="r">Click rate</th><th class="r">AI-agent clicks</th><th class="r">MCP calls</th></tr>${
+  const dailyRows = list.map(d => D[d] || { people: 0, confirmed: 0, ai: 0, other: 0, saygm: 0, engy: 0, agentClicks: 0, suspect: 0, mcp: 0 });
+  const zero = r => !(r.people || r.confirmed || r.suspect || r.ai || r.other || r.saygm || r.engy || r.agentClicks || r.mcp);
+  const dailyTable = `<table><tr><th>Day (UTC)</th><th class="r">Confirmed people</th><th class="r">People (raw)</th><th class="r">AI fetches</th><th class="r">Bots</th><th class="r">SayGM clicks</th><th class="r">Engy clicks</th><th class="r">Click rate</th><th class="r">Suspect clicks</th><th class="r">AI-agent clicks</th><th class="r">MCP calls</th></tr>${
     list.map((d, i) => { const r = dailyRows[i]; if (zero(r) && i > 0) return "";
-      const cr = r.people ? ((r.saygm + r.engy) / r.people * 100).toFixed(1) + "%" : "–";
-      return `<tr${d === today ? ' class="today"' : ""}><td>${d}${d === today ? " (today)" : ""}</td><td class="r">${n(r.people)}</td><td class="r">${n(r.ai)}</td><td class="r muted">${n(r.other)}</td><td class="r"><b>${n(r.saygm)}</b></td><td class="r"><b>${n(r.engy)}</b></td><td class="r">${cr}</td><td class="r">${n(r.agentClicks)}</td><td class="r">${n(r.mcp)}</td></tr>`; }).join("")
-  }<tr class="total"><td>Total</td><td class="r">${n(people)}</td><td class="r">${n(sum("ai"))}</td><td class="r muted">${n(sum("other"))}</td><td class="r">${n(sg)}</td><td class="r">${n(en)}</td><td class="r">${rate}</td><td class="r">${n(sum("agentClicks"))}</td><td class="r">${n(mcpN)}</td></tr></table>
+      const b = r.confirmed || r.people, cr = b ? ((r.saygm + r.engy) / b * 100).toFixed(1) + "%" : "–";
+      return `<tr${d === today ? ' class="today"' : ""}><td>${d}${d === today ? " (today)" : ""}</td><td class="r"><b>${n(r.confirmed)}</b></td><td class="r muted">${n(r.people)}</td><td class="r">${n(r.ai)}</td><td class="r muted">${n(r.other)}</td><td class="r"><b>${n(r.saygm)}</b></td><td class="r"><b>${n(r.engy)}</b></td><td class="r">${cr}</td><td class="r muted">${n(r.suspect)}</td><td class="r">${n(r.agentClicks)}</td><td class="r">${n(r.mcp)}</td></tr>`; }).join("")
+  }<tr class="total"><td>Total</td><td class="r">${n(confirmed)}</td><td class="r muted">${n(people)}</td><td class="r">${n(sum("ai"))}</td><td class="r muted">${n(sum("other"))}</td><td class="r">${n(sg)}</td><td class="r">${n(en)}</td><td class="r">${rate}</td><td class="r muted">${n(sus)}</td><td class="r">${n(sum("agentClicks"))}</td><td class="r">${n(mcpN)}</td></tr></table>
   <p class="muted">Days with no activity are hidden. Clicks count people only; AI-agent clicks are shown separately, bots, your own clicks and bursts are left out.</p>`;
 
   const chronological = list.slice().reverse();
@@ -350,14 +381,15 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 
 <section id="overview"><h2>Overview, last ${days} days</h2>
 <div class="tiles">
-<div class="tile main">People visits<b>${n(people)}</b><span class="muted">today ${n(td.people)}</span></div>
+<div class="tile main">Confirmed people<b>${n(confirmed)}</b><span class="muted">today ${n(td.confirmed)} · raw ${n(people)}${s.jsSince ? "" : " · counting starts after deploy"}</span></div>
 <div class="tile main">SayGM clicks<b>${n(sg)}</b><span class="muted">today ${n(td.saygm)}</span></div>
 <div class="tile main">Engy clicks<b>${n(en)}</b><span class="muted">today ${n(td.engy)}</span></div>
-<div class="tile main">Click rate<b>${rate}</b><span class="muted">clicks per people visit</span></div>
+<div class="tile main">Click rate<b>${rate}</b><span class="muted">clicks per ${confirmed ? "confirmed person" : "visit (raw)"}</span></div>
 <div class="tile">MCP tool calls<b>${n(mcpN)}</b><span class="muted">today ${n(td.mcp)}</span></div>
 <div class="tile">All-time SayGM clicks<b>${n(t.ever)}</b><span class="muted">people only</span></div>
 </div>
-<p class="muted">Left out: ${n(t.agents)} AI-agent clicks, ${n(t.bots)} bot clicks and ${n(t.skipped)} of your own or burst clicks (a third click from one country within a minute).</p>
+<p class="muted">Left out: ${n(t.suspect)} suspect clicks (a browser-looking visitor with no sign of a real click: no Sec-Fetch-User and no referrer from this site), ${n(t.agents)} AI-agent clicks, ${n(t.bots)} bot clicks and ${n(t.skipped)} of your own or burst clicks.${s.jsSince ? ` Confirmed people are counted since ${s.jsSince}.` : ""}</p>
+<p class="muted">Confirmed people: page views where the page's script ran in a browser. Raw people: every request with a browser user agent, which includes scrapers that fake one. Clicks before the confirmed-click check went live may still include scraper clicks.</p>
 </section>
 
 <section id="daily"><h2>Day by day</h2>
@@ -380,7 +412,8 @@ ${vtotal ? `<p class="muted">Every page request, HTML or Markdown${s.viewsSince 
 <div class="tiles">${vtiles}</div>
 ${visitChart}
 <div class="cols">
-<div><h3>Top pages for people</h3>${table(s.topPeople || [], [["Page", r => r.path], ["Visits", r => n(r.n), 1]])}</div>
+<div><h3>Top pages, confirmed people</h3>${table(s.topConfirmed || [], [["Page", r => r.path], ["Views", r => n(r.n), 1]])}</div>
+<div><h3>Top pages, raw people</h3>${table(s.topPeople || [], [["Page", r => r.path], ["Visits", r => n(r.n), 1]])}</div>
 <div><h3>Top pages for AI</h3>${table(s.topAI || [], [["Page", r => r.path], ["Fetches", r => n(r.n), 1]])}</div>
 </div>
 <p class="muted">AI agents fetch a page because someone asked an assistant just now; AI crawlers collect pages for training or AI search. Visitor types come from the user agent, which can be faked, so treat them as approximate.</p>`

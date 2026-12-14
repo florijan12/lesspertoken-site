@@ -16,7 +16,7 @@
 <section class="band tight" id="what"><div class="wrap">
 <h2>What we collect, and why</h2>
 <ul>
-<li><b>Page views.</b> Our own server code counts requests per page and day, split by type of visitor (person, AI assistant, crawler or bot, guessed from the browser's user agent) and by HTML or Markdown. Only those counts are stored: no IP address, no user agent, no cookie. Purpose: knowing which pages are useful (legitimate interest).</li>
+<li><b>Page views.</b> Our own server code counts requests per page and day, split by type of visitor (person, AI assistant, crawler or bot, guessed from the browser's user agent) and by HTML or Markdown. To tell real browsers from scrapers, each page also sends a short signal with only its own address once it has been open for a moment. Only those counts are stored: no IP address, no user agent, no cookie. Purpose: knowing which pages are useful (legitimate interest).</li>
 <li><b>Clicks on our SayGM and Engy buttons.</b> When you click one, we store the time, which button and page it was on, the referring page, your country (as Cloudflare reports it) and the visitor type. No IP address or identifier. Purpose: knowing which pages send visitors to our partners (legitimate interest).</li>
 <li><b>MCP server.</b> When an assistant calls our <a href="{{ base }}/mcp/">MCP server</a>, we count the call by tool name and day, the same way as page views. The model names, token counts and other arguments are used to answer and are not stored.</li>
 <li><b>Cloudflare Web Analytics.</b> A privacy-first analytics script from Cloudflare that sets no cookies and doesn't track you across sites. It reports page views, referrers, country and browser type in aggregate.</li>
