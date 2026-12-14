@@ -426,5 +426,6 @@ update();
 }
 </script>
 {% endif %}
+<script>addEventListener("load",function(){setTimeout(function(){try{if(document.visibilityState==="visible")navigator.sendBeacon("/api/seen",location.pathname)}catch(e){}},1500)})</script>
 </body>
 </html>
