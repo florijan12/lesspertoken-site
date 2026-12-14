@@ -1781,7 +1781,7 @@ def main():
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: GUIDE_DAYS.get(u.rstrip("/").rsplit("/", 1)[-1], "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-13",
+               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-14",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
@@ -1813,7 +1813,8 @@ def main():
          "## Data and tools",
          f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices and estimate_cost",
          f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens",
-         f"- [LLM cost check]({check_url}): instant scan of a public GitHub repo for wasted LLM tokens", "",
+         f"- [LLM cost check]({check_url}): instant scan of a public GitHub repo for wasted LLM tokens",
+         "- [LLM Cost Check GitHub Action](https://github.com/florijan12/llm-cost-check): the same checks on every pull request, in your own CI", "",
          "## Prices",
          f"- [LLM API price comparison]({domain}/): every tracked model on every route, per million tokens",
          f"- [Claude API pricing]({domain}/claude-api-pricing/): Anthropic list prices, caching, batch, fast mode",
