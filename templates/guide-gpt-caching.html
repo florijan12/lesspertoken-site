@@ -5,6 +5,7 @@
 <section class="band" id="top" data-toc="Intro"><div class="wrap">
 <h1>GPT-6.2 prompt caching not working? Move your system prompt out of <code>instructions</code></h1>
 <p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 3 December 2026. Checked against OpenAI's docs on 3 December 2026.</p>
+<p class="small"><b>Update, 14 December:</b> the same rule applies to GPT-6.3 Astra, released on 11 December at the same prices. <a href="{{ base }}/guides/gpt-6-3-astra-cost-caching/">What else changed in GPT-6.3 Astra</a>.</p>
 <p class="lede">Since mid-November, GPT-6.2 Sol and Astra no longer cache a system prompt sent in the Responses API's top-level <code>instructions</code> field. OpenAI's docs now say those tokens are billed at the full input price on every request, even when they're identical and even when the rest of the prompt is cached. Nothing errors, so many apps and proxies kept paying full price for their system prompt without noticing. The fix is to send the same text as a <code>developer</code> message at the start of <code>input</code>.</p>
 <p class="series">For minimums, cache prices and lifetimes on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
 </div></section>
