@@ -309,6 +309,35 @@
     return h.join("");
   }
 
+  // ---------- export: Markdown for issues, PRs and notes ----------
+  var last = null;
+  function toMarkdown(ctx, res, reportUrl) {
+    var o = ctx.owner, r = ctx.repo, ref = ctx.ref;
+    var blob = function (p, l) { return "https://github.com/" + o + "/" + r + "/blob/" + encodeURIComponent(ref) + "/" + p.split("/").map(encodeURIComponent).join("/") + (l ? "#L" + l : ""); };
+    var fence = function (t) { var f = "```"; while (t.indexOf(f) >= 0) f += "`"; return f + "\n" + t + "\n" + f; };
+    var m = ["## LLM cost check: " + res.findings.length + " thing" + (res.findings.length === 1 ? "" : "s") + " worth checking", "",
+      "Pattern-based scan of `" + o + "/" + r + "` (branch `" + ref + "`, " + res.llmFiles.length + (res.llmFiles.length === 1 ? " file that calls" : " files that call") + " an LLM SDK). It can miss things or flag code that's fine in context.", ""];
+    res.findings.forEach(function (x) {
+      m.push("### " + SEV[x.sev][0] + ": " + x.title, "");
+      m.push(x.locs.slice(0, 8).map(function (l) { return "[" + l.path + ":" + l.line + "](" + blob(l.path, l.line) + ")"; }).join(", ") + (x.locs.length > 8 ? " and " + (x.locs.length - 8) + " more" : ""), "");
+      m.push(x.why, "", "**Fix:**", "", fence(x.fix), "");
+    });
+    if (!res.findings.length) m.push("Nothing obvious found.", "");
+    m.push("---", "Found with the [LessPerToken LLM cost check](" + reportUrl + ").");
+    return m.join("\n");
+  }
+  function issueUrl(ctx, md) {
+    var title = "Possible LLM cost savings: " + last.res.findings.length + " finding" + (last.res.findings.length === 1 ? "" : "s") + " from a cost check";
+    var body = md;
+    if (body.length > 6000) body = body.slice(0, 6000).replace(/\n[^\n]*$/, "") + "\n\n…(shortened; full report: " + location.href + ")";
+    return "https://github.com/" + ctx.owner + "/" + ctx.repo + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  }
+  function copyText(t, msg) {
+    var ok = function () { if (window.toast) window.toast(msg); else setStatus(msg); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { window.prompt("Copy this", t); });
+    else window.prompt("Copy this", t);
+  }
+
   // ---------- run ----------
   async function run(raw) {
     var ctx = parseRepo(raw);
@@ -346,6 +375,10 @@
       setStatus("");
       var u = new URL(location.href); u.searchParams.set("repo", ctx.owner + "/" + ctx.repo + (ctx.sub ? "/tree/" + ctx.ref + "/" + ctx.sub.replace(/\/$/, "") : ""));
       history.replaceState(null, "", u.toString());
+      last = { ctx: ctx, res: res };
+      var iss = document.getElementById("c-issue"), mdb = document.getElementById("c-md");
+      if (mdb) mdb.hidden = !res.llmFiles.length;
+      if (iss) { iss.hidden = !res.findings.length; iss.href = issueUrl(ctx, toMarkdown(ctx, res, location.href)); }
       document.getElementById("c-after").hidden = false;
       out.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
@@ -354,9 +387,9 @@
   }
 
   form.addEventListener("submit", function (e) { e.preventDefault(); run(input.value); });
-  document.getElementById("c-copy").addEventListener("click", function () {
-    navigator.clipboard && navigator.clipboard.writeText(location.href).then(function () { setStatus("Link to this report copied."); });
-  });
+  document.getElementById("c-copy").addEventListener("click", function () { copyText(location.href, "Link to this report copied"); });
+  var mdBtn = document.getElementById("c-md");
+  if (mdBtn) mdBtn.addEventListener("click", function () { if (last) copyText(toMarkdown(last.ctx, last.res, location.href), "Report copied as Markdown"); });
   var q = new URLSearchParams(location.search).get("repo");
   if (q) {
     input.value = /^https?:/.test(q) ? q : "https://github.com/" + q.replace(/\/tree\/.*$/, "") + (q.indexOf("/tree/") > 0 ? q.slice(q.indexOf("/tree/")) : "");
