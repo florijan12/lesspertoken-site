@@ -1,0 +1,30 @@
+{% extends "_base.html" %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/about/">About</a> › Corrections</p>
+<h1>Corrections</h1>
+<p class="lede">When something on this site is wrong, we fix it and say so here. Price changes aren't corrections: they're in the <a href="{{ base }}/price-changes/">price change log</a>.</p>
+<p class="update" id="thanks" hidden><b>Thanks, we got your report.</b> We check every report against the source.</p>
+<script>if(/[?&]reported=1/.test(location.search))document.getElementById("thanks").hidden=false</script>
+<p><button type="button" class="btn" data-open="report">Report a wrong price or fact</button></p>
+</div></section>
+<section class="band tight"><div class="wrap">
+<h2>How we check</h2>
+<ul>
+<li><b>Prices</b> are read twice a day from SayGM's and OpenRouter's public price lists, the model makers' list prices and the big clouds' price pages. If a price can't be confirmed, we keep the last confirmed one with its date instead of guessing.</li>
+<li><b>Savings</b> compare the same workload, 10M input + 2M output tokens, with OpenRouter's 5.5% card fee included. We show routes that beat SayGM and Engy, including on the model pages under "isn't the best pick".</li>
+<li><b>Money:</b> we earn a referral reward from SayGM and Engy. It never changes a price or a ranking on this site. <a href="{{ base }}/about/">How we earn money</a>.</li>
+</ul>
+<h2>What happens when you report something</h2>
+<p>We read every report, check it against the source, and fix confirmed errors as soon as we can, usually within a day. A correction that changes a recommendation or a figure someone may have relied on is listed below with the date.</p>
+<h2>Correction log</h2>
+<div class="scroll"><table>
+<thead><tr><th>Date</th><th>What was wrong</th><th>What we did</th></tr></thead>
+<tbody>
+<tr><td>13 Dec 2026</td><td>The free <a href="{{ base }}/check/">cost check</a> flagged some code as breaking prompt caching when it didn't: timestamps in log and telemetry lines, plain text that only looked like an SDK call, and files in examples folders. We found these by checking its results on public repos by hand.</td><td>Tightened the checks so logging lines, look-alike text and example code are skipped, and re-checked the same repos.</td></tr>
+</tbody>
+</table></div>
+</div></section>
+</article>
+{% endblock %}

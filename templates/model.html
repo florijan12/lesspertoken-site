@@ -15,7 +15,7 @@
 <p class="small" style="margin-top:10px">{% if m.en_beats_sg %}On {{ m.name }}, Engy is {{ m.en_vs_sg }}% cheaper than SayGM{% if m.en_best %} and the cheapest route we track{% endif %}.{% elif m.en_vs_sg == 0 %}On {{ m.name }}, Engy and SayGM cost about the same.{% else %}On {{ m.name }}, SayGM is currently {{ -m.en_vs_sg }}% cheaper than Engy; pick whichever you already use.{% endif %} We earn a reward from both.</p>
 {% else %}<div class="hi-line">
 <a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try {{ m.name }} on SayGM</a>
-<span class="small">{{ site.offer }} No subscription. <a href="#switch">See the one-line code change</a>.</span>
+<span class="small">{{ site.offer }} No subscription. <a href="#switch">See the one-line code change</a> · <a href="/blog/why-saygm-is-cheaper-bittensor/">Why is it cheaper?</a></span>
 </div>{% endif %}
 
 <div class="scroll" style="margin-top:28px">
@@ -31,6 +31,16 @@
 </table>
 </div>
 <p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. “Not published” means the gateway lists no separate cache price.{% if m.engy %} Engy prices are from <a href="https://engy.ai/pricing" rel="nofollow noopener">engy.ai/pricing</a> (the same list as its models API), checked {{ checked_human }}. Engy applies its cached rate automatically — no cache marker is needed; its row is an affiliate link, and it earns us a reward if you sign up.{% endif %}{% if m.cloud_rows %} Cloud prices are each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %}{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
+{{ mx.tablemeta(checked_human, checked_at) }}
+<aside class="honest" aria-labelledby="honest-h">
+<h3 id="honest-h">When {{ m.pick_name }} isn't the best pick for {{ m.name }}</h3>
+<ul>
+{% if m.beaten_by %}{% for b in m.beaten_by %}<li><b>{{ b.name }} is {{ b.pct }}% cheaper today:</b> {{ b.cost }} vs {{ b.pick_cost }} for 10M input + 2M output tokens. Use it if price is all that matters.</li>
+{% endfor %}{% else %}<li><b>On price, nothing we track beats {{ m.pick_name }} for {{ m.name }} today.</b> The next cheapest, {{ m.runner_up.name }}, costs {{ m.runner_up.pct }}% more for the same 10M input + 2M output tokens.</li>
+{% endif %}<li><b>You need to know where prompts are processed</b>, for GDPR or a client contract: {% if m.pick_name == "SayGM" %}SayGM doesn't publish a processing region.{% else %}check {{ m.pick_name }}'s data terms first.{% endif %} {% if m.cloud_rows %}The big clouds above let you choose a region.{% else %}Buy direct from {{ m.lab }} for its published data terms.{% endif %}{% if m.maker == "Anthropic" and m.pick_name == "SayGM" %} On Claude, Anthropic still processes the prompt whichever gateway you use.{% endif %}</li>
+<li><b>You need a contract, invoices or support from {{ m.lab }} itself:</b> buy direct{% if m.cloud_rows %} or through your cloud account{% endif %}. Resellers can change prices or drop a model at short notice; keep a second route configured.</li>
+</ul>
+</aside>
 </div></section>
 
 {% include "notes/" ~ m.slug ~ ".html" ignore missing with context %}

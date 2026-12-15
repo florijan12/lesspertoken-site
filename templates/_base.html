@@ -415,6 +415,27 @@ header nav a[aria-current=page]{color:var(--ink)}
 .share-btn:hover{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4);animation:pop .15s ease-out}
 .report-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mute);max-width:none}
+.tmeta a,.linkish{color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}
+.tmeta a:hover,.linkish:hover{color:var(--ink);text-decoration-color:currentColor}
+.linkish{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.fresh{display:inline-flex;align-items:center;gap:7px;color:var(--text-secondary);font-weight:500}
+.fresh i{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-bg)}
+.fresh.stale i{background:#d97706;box-shadow:0 0 0 3px light-dark(#fef3c7,rgba(217,119,6,.18))}
+.honest{margin-top:22px;max-width:860px;border:1px solid var(--rule);border-left:3px solid var(--acc);border-radius:10px;background:var(--card);padding:16px 20px}
+.honest h3{font-size:15.5px;margin-bottom:8px}
+.honest ul{margin:0;padding-left:1.1em}
+.honest li{font-size:14px;color:var(--text-secondary);line-height:1.55;margin-bottom:6px}
+.honest li:last-child{margin-bottom:0}
+.report{margin-top:8vh}
+.report-in{padding:22px 24px}
+.report-in h2{font-size:19px;margin-bottom:6px}
+.report textarea{min-height:96px}
+.report input[type=email],.report input[type=url]{font:inherit;font-size:14px;min-height:40px;padding:8px 12px;width:100%;border:1px solid var(--rule);color:var(--ink)}
+.report{max-height:calc(100dvh - 32px);overflow-y:auto}
+.cl-day{margin-top:28px;font-size:19px}
+td.cl-down{color:var(--good);font-weight:600}
+td.cl-up{color:light-dark(#b45309,#fbbf24);font-weight:600}
 </style>
 {% if site.cf_analytics_token %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_analytics_token }}"}'></script>{% endif %}
 </head>
@@ -437,7 +458,7 @@ header nav a[aria-current=page]{color:var(--ink)}
 </main>
 <footer class="band"><div class="wrap">
 <div><p><b>Sources:</b> <a href="https://saygm.com/models">SayGM models and prices</a>, <a href="https://saygm.com/privacy">SayGM privacy model</a>, <a href="https://openrouter.ai/blog/simplifying-our-platform-fee">OpenRouter platform fee</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic pricing</a>, <a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini pricing</a>. Prices updated {{ checked_human }}.</p></div>
-<div><p>Affiliate links earn us a reward from SayGM and Engy. We are not affiliated with OpenRouter, Anthropic, OpenAI or Google. Product names are trademarks of their owners. © {{ year }} {{ site.brand }}. <a href="{{ base }}/about/">About</a>. <a href="{{ base }}/contact/">Contact</a>. <a href="{{ base }}/privacy/">Privacy</a>. <a href="{{ base }}/terms/">Terms</a>. <a href="{{ base }}/audit/">Free cost audit</a>. <a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>. <a href="{{ base }}/alternatives/">Alternatives</a>. <a href="{{ base }}/guides/">Guides</a></p>
+<div><p>Affiliate links earn us a reward from SayGM and Engy. We are not affiliated with OpenRouter, Anthropic, OpenAI or Google. Product names are trademarks of their owners. © {{ year }} {{ site.brand }}. <a href="{{ base }}/about/">About</a>. <a href="{{ base }}/contact/">Contact</a>. <a href="{{ base }}/privacy/">Privacy</a>. <a href="{{ base }}/terms/">Terms</a>. <a href="{{ base }}/corrections/">Corrections</a>. <a href="{{ base }}/price-changes/">Price changes</a>. <a href="{{ base }}/audit/">Free cost audit</a>. <a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>. <a href="{{ base }}/alternatives/">Alternatives</a>. <a href="{{ base }}/guides/">Guides</a></p>
 <p><a class="pref" href="https://www.google.com/preferences/source?q=lesspertoken.com" rel="noopener" target="_blank">Add {{ site.brand }} as a preferred source on Google</a></p></div>
 </div></footer>
 <dialog class="cmdk" id="cmdk" aria-label="Search">
@@ -456,6 +477,22 @@ header nav a[aria-current=page]{color:var(--ink)}
 <a class="btn" href="/go/{{ site.pgop or site.gop }}-menu/" rel="sponsored noopener" target="_blank" style="margin-top:20px;width:100%">Try {{ site.pname or "SayGM" }}{% if not site.pname %} free{% endif %}</a>
 </dialog>
 <div class="tipbox" id="tipbox" role="tooltip" hidden></div>
+<dialog class="cmdk report" id="report" aria-labelledby="report-h">
+<form id="report-form" action="/api/report" method="post">
+<div class="report-in">
+<h2 id="report-h">Report a wrong price or fact</h2>
+<p class="small">Tell us what's wrong and, if you can, where you saw the right figure. We check every report against the source.</p>
+<div class="field"><label for="r-msg">What's wrong?</label><textarea id="r-msg" name="message" required maxlength="1500" rows="4" placeholder="e.g. Claude Sonnet 5.5 output on SayGM is $5.00 now, not $5.15"></textarea></div>
+<div class="field"><label for="r-src">Source link <span class="small">(optional)</span></label><input id="r-src" name="source" type="url" maxlength="300" placeholder="https://"></div>
+<div class="field"><label for="r-email">Your email <span class="small">(optional, only if you'd like a reply)</span></label><input id="r-email" name="email" type="email" maxlength="200"></div>
+<input type="hidden" name="page" id="r-page">
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+<p class="small" id="r-status" role="status" aria-live="polite"></p>
+<div class="report-actions"><button class="btn" type="submit">Send report</button><button class="btn ghost" type="button" data-close>Cancel</button></div>
+<p class="small" style="margin-top:10px">We store what you send to fix the page; see <a href="/privacy/">privacy</a>. Past fixes: <a href="/corrections/">corrections</a>.</p>
+</div>
+</form>
+</dialog>
 <script>
 {
 const secs=[...document.querySelectorAll('[data-toc]')];
@@ -479,9 +516,16 @@ window.toast=function(t){const o=document.querySelector('.toast');o&&o.remove();
 {
 const $=id=>document.getElementById(id);
 const openers=document.querySelectorAll('[data-open]');
-const dlgs={cmdk:$('cmdk'),sheet:$('sheet')};
-const show=n=>{const d=dlgs[n];if(!d.open){d.showModal();if(n==='cmdk')openCmdk()}};
-openers.forEach(b=>b.addEventListener('click',()=>show(b.dataset.open)));
+const dlgs={cmdk:$('cmdk'),sheet:$('sheet'),report:$('report')};
+const show=n=>{const d=dlgs[n];if(!d.open){d.showModal();if(n==='cmdk')openCmdk();if(n==='report'){$('r-page').value=location.pathname;$('r-status').textContent='';$('r-msg').focus()}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b&&dlgs[b.dataset.open]){e.preventDefault();show(b.dataset.open)}});
+$('report-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,st=$('r-status'),btn=f.querySelector('[type=submit]');
+  btn.disabled=true;st.textContent='Sending…';
+  try{const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+    const j=await r.json().catch(()=>({}));st.textContent=j.message||(r.ok?'Thanks, we got it.':'That didn’t work. Please try again.');
+    if(r.ok&&j.ok){f.reset();setTimeout(()=>{dlgs.report.close();toast('Thanks: report sent')},900)}}
+  catch(err){st.textContent='That didn’t work. Please try again, or message us on X (@lesspertoken).'}
+  finally{btn.disabled=false}});
 Object.values(dlgs).forEach(d=>{
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
   d.addEventListener('close',()=>{const b=document.querySelector(`[data-open="${d.id}"]`);b&&b.focus({preventScroll:true})});
@@ -502,6 +546,10 @@ if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)){const k=doc
    tail?tail.after(n):w.appendChild(n)}}
  const here=location.pathname;document.querySelectorAll('.sheet-nav a, header nav a').forEach(a=>{if(a.getAttribute('href')===here)a.setAttribute('aria-current','page')});
  dlgs.sheet.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href').startsWith('#'))dlgs.sheet.close()});}
+/* freshness: "Prices checked 3 hours ago" */
+document.querySelectorAll('.fresh[data-at]').forEach(el=>{const at=Date.parse(el.dataset.at);if(!at)return;const h=(Date.now()-at)/36e5;
+  const t=h<1?'less than an hour ago':h<24?Math.round(h)+' hour'+(Math.round(h)===1?'':'s')+' ago':Math.round(h/24)+' day'+(Math.round(h/24)===1?'':'s')+' ago';
+  el.lastChild.textContent='Prices checked '+t;el.title=new Date(at).toUTCString();if(h>36)el.classList.add('stale')});
 /* command menu */
 let idx=null,hits=[],cur=0;const q=$('cmdk-q'),list=$('cmdk-list');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

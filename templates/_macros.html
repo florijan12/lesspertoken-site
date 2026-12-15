@@ -143,3 +143,7 @@ const resp = await client.chat.completions.create({
 </div>
 </div></section>
 {% endmacro %}
+
+{% macro tablemeta(checked_human, checked_at) %}
+<p class="tmeta"><span class="fresh" data-at="{{ checked_at }}"><i aria-hidden="true"></i>Prices checked {{ checked_human }}</span><a href="/price-changes/">What changed</a><button type="button" class="linkish" data-open="report">Report a wrong price</button></p>
+{% endmacro %}

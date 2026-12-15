@@ -1,4 +1,5 @@
 {% extends "_base.html" %}
+{% import "_macros.html" as mx %}
 {% block nav %}<a href="{{ base }}/">All models</a>{% for m in claude %}<a href="#{{ m.slug }}">{{ m.name|replace('Claude ', '') }}</a>{% endfor %}<a href="#notes">Before you switch</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <article class="post">
@@ -18,6 +19,7 @@
 <tbody>
 {% for r in m.routes %}<tr{% if r.best %} class="you"{% endif %}><td><b>{{ r.name }}</b><span class="where">{{ r.note }}</span></td><td class="n">{{ r.in }}</td><td class="n">{{ r.cache }}</td><td class="n">{{ r.out }}</td><td class="n">{{ r.cost }}{% if r.best and m.routes|length > 1 %} <span class="save-tag">−{{ r.vs_top }}%</span>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div>
+{{ mx.tablemeta(checked_human, checked_at) }}
 <p class="small">Cheapest here: <b>{{ m.routes[0].name }}</b>, {{ m.routes[0].vs_top }}% below the most expensive route. <a href="{{ base }}/models/{{ m.slug }}/">Full {{ m.name }} price page</a>.</p>
 </div></section>
 {% endfor %}

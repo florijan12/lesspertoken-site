@@ -22,6 +22,7 @@ export default {
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
     if (url.pathname === "/api/seen") return seen(request, env, url, ctx);
     if (url.pathname === "/api/waitlist") return waitlist(request, env, url);
+    if (url.pathname === "/api/report") return report(request, env, url);
 
     // Remote MCP server (mcp.js). Browsers opening /mcp get the setup page at /mcp/ instead.
     const accept = request.headers.get("Accept") || "";
@@ -138,6 +139,30 @@ async function waitlist(request, env, url) {
   return answer(true, "You're on the list. We'll email you once, when it launches.");
 }
 
+// "Report a wrong price" form. Stores the message, an optional source link and email, the page and
+// the country; the owner reads them on /stats/. Works with and without JavaScript.
+async function report(request, env, url) {
+  const isForm = /application\/x-www-form-urlencoded|multipart\/form-data/i.test(request.headers.get("Content-Type") || "");
+  const answer = (ok, msg, status = 200) => isForm
+    ? Response.redirect(url.origin + "/corrections/?reported=" + (ok ? "1" : "0"), 303)
+    : new Response(JSON.stringify({ ok, message: msg }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (request.method !== "POST" || !env.CLICKS) return answer(false, "Use POST.", 405);
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "same-origin") return answer(false, "Not allowed.", 403);
+  let d = {};
+  try { d = isForm ? Object.fromEntries(await request.formData()) : await request.json(); } catch { return answer(false, "Couldn't read the form.", 400); }
+  if (d.website) return answer(true, "Thanks, we got it."); // honeypot
+  const message = String(d.message || "").trim().slice(0, 1500);
+  if (message.length < 5) return answer(false, "Please say what's wrong.", 400);
+  const source = /^https?:\/\/\S{3,300}$/i.test(String(d.source || "").trim()) ? String(d.source).trim() : "";
+  const email = /^[^\s@]{1,100}@[^\s@]+\.[a-z]{2,}$/i.test(String(d.email || "").trim()) ? String(d.email).trim().toLowerCase().slice(0, 200) : "";
+  const page = /^\/[a-z0-9\-\/]{0,120}$/i.test(d.page || "") ? d.page : "";
+  const stub = env.CLICKS.get(env.CLICKS.idFromName("all"));
+  const ok = await stub.report(message, source, email, page, (request.cf && request.cf.country) || "");
+  if (!ok) return answer(false, "We've had a lot of reports today. Please message us on X (@lesspertoken) instead.", 429);
+  return answer(true, "Thanks, we got it. We check every report against the source.");
+}
+
 async function seen(request, env, url, ctx) {
   const ok = new Response(null, { status: 204 });
   if (request.method !== "POST" || !env.CLICKS) return ok;
@@ -195,6 +220,16 @@ export class ClickCounter extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS waitlist (
       email TEXT NOT NULL, plan TEXT NOT NULL, ts INTEGER NOT NULL, source TEXT, country TEXT,
       PRIMARY KEY (email, plan))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS reports (
+      ts INTEGER NOT NULL, day TEXT NOT NULL, page TEXT, message TEXT, source TEXT, email TEXT, country TEXT)`);
+  }
+
+  report(message, source, email, page, country) {
+    const day = new Date().toISOString().slice(0, 10);
+    const n = this.sql.exec("SELECT COUNT(*) AS n FROM reports WHERE day=?", day).one().n;
+    if (n >= 200) return false; // daily cap, so a flood can't fill storage
+    this.sql.exec("INSERT INTO reports VALUES (?,?,?,?,?,?,?)", Date.now(), day, page, message, source, email, country);
+    return true;
   }
 
   join(email, plan, source, country) {
@@ -250,6 +285,7 @@ export class ClickCounter extends DurableObject {
       jsSince: (all("SELECT MIN(day) AS d FROM views WHERE format='js'")[0] || {}).d,
       mcpDays: all("SELECT day, SUM(n) AS n FROM views WHERE day>=? AND format='mcp' GROUP BY day", since),
       waitlist: all("SELECT email, plan, ts, source, country FROM waitlist ORDER BY ts DESC LIMIT 200"),
+      reports: all("SELECT ts, page, message, source, email, country FROM reports ORDER BY ts DESC LIMIT 100"),
       viewsSince: (all("SELECT MIN(day) AS d FROM views")[0] || {}).d,
     };
   }
@@ -409,7 +445,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </style></head><body>
 <h1>LessPerToken stats</h1>
 <p class="muted">Period: ${range}. Times are UTC. Your own visits and clicks aren't counted.</p>
-<nav class="jump"><a href="#overview">Overview</a><a href="#daily">Day by day</a><a href="#clicks">Clicks</a><a href="#visits">Visits</a><a href="#mcp">MCP server</a><a href="#waitlist">Waitlist</a><a href="#latest">Latest clicks</a></nav>
+<nav class="jump"><a href="#overview">Overview</a><a href="#daily">Day by day</a><a href="#clicks">Clicks</a><a href="#visits">Visits</a><a href="#mcp">MCP server</a><a href="#waitlist">Waitlist</a><a href="#reports">Reports</a><a href="#latest">Latest clicks</a></nav>
 
 <section id="overview"><h2>Overview, last ${days} days</h2>
 <div class="tiles">
@@ -460,6 +496,11 @@ ${mcpTable}
 <section id="waitlist"><h2>Waitlist: LLM Cost Check Pro (${n((s.waitlist || []).length)})</h2>
 <p class="muted">People who asked to hear when the paid tier launches. Email them once, then delete anyone who asks.</p>
 <div class="scroll">${table(s.waitlist || [], [["Joined (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Email", r => r.email], ["Plan", r => r.plan], ["From page", r => r.source], ["Country", r => r.country]])}</div>
+</section>
+
+<section id="reports"><h2>Mistake reports (${n((s.reports || []).length)})</h2>
+<p class="muted">From the "Report a wrong price" form. Check each against its source, fix the page, add a line to /corrections/ when it changed a figure people relied on, then delete the report.</p>
+<div class="scroll">${table(s.reports || [], [["Sent (UTC)", r => new Date(r.ts).toISOString().replace("T", " ").slice(0, 16)], ["Page", r => r.page], ["What's wrong", r => r.message], ["Source", r => r.source], ["Email", r => r.email], ["Country", r => r.country]])}</div>
 </section>
 
 <section id="latest"><h2>Latest 25 clicks</h2>
