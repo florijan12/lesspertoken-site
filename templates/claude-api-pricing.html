@@ -1,4 +1,5 @@
 {% extends "_base.html" %}
+{% import "_macros.html" as mx %}
 {% block nav %}<a href="#prices">Prices</a><a href="#extras">What changes the price</a><a href="#calc">Calculator</a><a href="#subscription">API vs plan</a><a href="#cheaper">Cheaper routes</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
 {% block main %}
 <article class="post">
@@ -16,6 +17,7 @@
 {% for r in prows %}<tr><td><b><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a></b>{% if r.slug == 'claude-haiku-5-5' %}<span class="where">prompts up to 100k tokens</span>{% endif %}</td><td class="n">{{ usd(r.in) }}</td><td class="n">{{ usd(r.out) }}</td><td class="n">{{ usd(r.cache) }}</td><td class="n">{{ usd(r.w5) }}</td><td class="n">{{ usd(r.w1h) }}</td><td class="n">{{ usd(r.bin) }} / {{ usd(r.bout) }}</td></tr>
 {% if r.slug == 'claude-haiku-5-5' %}<tr><td><b>Claude Haiku 5.5</b><span class="where">prompts over 100k tokens</span></td><td class="n">{{ usd(r.in * 5) }}</td><td class="n">{{ usd(r.out * 5) }}</td><td class="n">{{ usd(r.cache * 5) }}</td><td class="n">{{ usd(r.w5 * 5) }}</td><td class="n">{{ usd(r.w1h * 5) }}</td><td class="n">{{ usd(r.bin * 5) }} / {{ usd(r.bout * 5) }}</td></tr>{% endif %}
 {% endfor %}</tbody></table></div>
+{{ mx.tablemeta(checked_human, checked_at) }}
 <p class="small">Anthropic's list prices on the Claude API, standard (global) routing, in US dollars. Cache reads also refresh the cache. Fable 5.2 is Anthropic's top model; Mythos 5.2, the same model with fewer safeguards, costs the same but needs approval.</p>
 <h3>Older models still on sale</h3>
 <div class="scroll"><table>

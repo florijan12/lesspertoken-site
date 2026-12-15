@@ -305,6 +305,7 @@ def main():
         sys.exit(1)
     if not a.dry_run:
         data["checked"] = today
+        data["checked_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         DATA.write_text(json.dumps(data, indent=2) + "\n")
         print(f"\nSaved {DATA.name}, checked = {data['checked']}")
         # Price-index history: one snapshot per day of the basket's blended costs

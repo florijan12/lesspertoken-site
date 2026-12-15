@@ -157,6 +157,24 @@ def enrich(m, fee):
                          "blend": MIX_IN * r["in"] + MIX_OUT * r["out"],
                          "in": money(r["in"]), "out": money(r["out"]), "cache": money(r.get("cache"))})
     m["cloud_rows"] = rows
+    # Honest "when not to use our pick": every tracked route that costs less for the same 10M in + 2M out
+    pick_name = "Engy" if m["feature_engy"] else "SayGM"
+    pick_b = m["pick_blend"]
+    alts = [("OpenRouter's cheapest provider" if m.get("tier") == "open" else "OpenRouter", or_blend)]
+    if not m["feature_engy"] and m.get("en_vs_sg") is not None:
+        alts.append(("Engy", MIX_IN * m["engy"]["in"] + MIX_OUT * m["engy"]["out"]))
+    if m["feature_engy"]:
+        alts.append(("SayGM", sg_blend))
+    alts += [(r["name"], r["blend"]) for r in rows]
+    beat = sorted([(n, b) for n, b in alts if b < pick_b * 0.97], key=lambda x: x[1])  # 3%+ cheaper, so rounding noise isn't listed
+    labs = {"deepseek": "DeepSeek", "qwen": "Alibaba's Qwen team", "kimi": "Moonshot AI", "glm": "Z.ai", "ergo": "Amazon"}
+    m["lab"] = m["maker"] if m["maker"] != "Open models" else next((v for k, v in labs.items() if m["slug"].startswith(k)), "the model's maker")
+    m["pick_name"] = pick_name
+    m["beaten_by"] = [{"name": n, "pct": round((1 - b / pick_b) * 100), "cost": money(b), "pick_cost": money(pick_b)} for n, b in beat]
+    m["runner_up"] = None
+    if not beat:
+        nb = min(alts, key=lambda x: x[1])
+        m["runner_up"] = {"name": nb[0], "pct": round((nb[1] / pick_b - 1) * 100)}
     if rows:
         best = min(r["blend"] for r in rows)
         top = [r for r in rows if abs(r["blend"] - best) < 1e-9]
@@ -640,7 +658,7 @@ def main():
 
     fav = (ROOT / "static/favicon.svg").read_text().strip()
     common = dict(
-        site=site, data=data, base=base, checked_human=checked_human, clouds_checked_human=clouds_checked_human, year=data["checked"][:4],
+        site=site, data=data, base=base, checked_human=checked_human, checked_at=data.get("checked_at", ""), clouds_checked_human=clouds_checked_human, year=data["checked"][:4],
         favicon_data="data:image/svg+xml;base64," + base64.b64encode(fav.encode()).decode(),
         mark_svg=fav.replace("<svg ", '<svg class="mark" aria-hidden="true" ', 1),
         models=models, bench=bench, calc=True,
@@ -867,6 +885,43 @@ def main():
              "og_title": f"About {site['brand']}", "url": aurl,
              "jsonld": jsonld([{"@type": "AboutPage", "name": f"About {site['brand']}", "url": aurl,
                                 "about": {"@id": domain + "/#org"}, "dateModified": data["checked"]}])}
+    # ---- price change log, from the daily price-index snapshots ----
+    hist = json.loads((ROOT / "data" / "price-history.json").read_text())
+    names = {m["slug"]: m["name"] for m in models}
+    route_names = {"list": "list price", "or": "OpenRouter (incl. fee)", "sg": "SayGM"}
+    days_sorted = sorted(hist)
+    change_days = []
+    for prev, day in zip(days_sorted, days_sorted[1:]):
+        rows = []
+        for slug, now in hist[day].items():
+            was = hist[prev].get(slug)
+            if not was or slug not in names:
+                continue
+            for k, label in route_names.items():
+                a0, a1 = was.get(k), now.get(k)
+                if a0 and a1 and abs(a1 / a0 - 1) >= 0.01:
+                    rows.append({"model": names[slug], "slug": slug, "route": label, "was": money(a0), "now": money(a1),
+                                 "pct": round((a1 / a0 - 1) * 100, 1)})
+        rows.sort(key=lambda r: r["pct"])
+        change_days.append({"day": human_date(day), "since": human_date(prev), "rows": rows})
+    change_days.reverse()
+    pcurl = domain + "/price-changes/"
+    pcpage = {"title": "LLM API Price Changes: Daily Log of Every Change We Track",
+              "description": "Every price change we've recorded for Claude, GPT, Gemini and open models on SayGM, OpenRouter and list price, day by day, with the old and new cost.",
+              "og_title": "LLM API price change log", "url": pcurl,
+              "jsonld": jsonld([{"@type": "WebPage", "name": "LLM API price change log", "url": pcurl, "dateModified": data["checked"]}])}
+    (out / "price-changes").mkdir()
+    (out / "price-changes" / "index.html").write_text(env.get_template("price-changes.html").render(
+        **{**common, "site": tagged("about"), "calc": False}, page=pcpage, change_days=change_days, first_day=human_date(days_sorted[0]),
+        n_changes=sum(len(d["rows"]) for d in change_days)))
+    curl_ = domain + "/corrections/"
+    cpage = {"title": "Corrections and How to Report a Wrong Price | LessPerToken",
+             "description": "How LessPerToken checks prices, how to report a mistake, and every correction we've made to prices, comparisons and the cost check.",
+             "og_title": "Corrections", "url": curl_,
+             "jsonld": jsonld([{"@type": "WebPage", "name": "Corrections", "url": curl_, "dateModified": "2026-12-15"}])}
+    (out / "corrections").mkdir()
+    (out / "corrections" / "index.html").write_text(env.get_template("corrections.html").render(
+        **{**common, "site": tagged("about"), "calc": False}, page=cpage))
     (out / "about").mkdir()
     (out / "about" / "index.html").write_text(env.get_template("about.html").render(
         **{**common, "site": tagged("about"), "calc": False}, page=apage, posts=POSTS, n_models=len(models)))
@@ -1824,13 +1879,13 @@ def main():
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
             + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
-            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url, check_url, hist_url] + ([pxurl] if pxurl else []))
+            + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [hurl, giurl, c429url, cburl, orurl, mcp_url, check_url, hist_url, pcurl, curl_] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
     # (CI checkouts are shallow, so git dates aren't available at build time).
     lastmod = {**{u: "2026-12-10" for u in legal_urls}, **{u: GUIDE_DAYS.get(u.rstrip("/").rsplit("/", 1)[-1], "2026-12-12") for u in new_guide_urls}, surl: "2026-12-10", aurl: "2026-11-26", qurl: "2026-11-28",
                gurl: "2026-12-12", g4url: "2026-12-12", ceurl: "2026-12-12", fdurl: "2026-12-12", saurl: "2026-12-08", sturl: "2026-12-08", akurl: "2026-12-09", euurl: "2026-12-09", ccurl: "2026-11-30", brurl: "2026-12-04",
-               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-14", hist_url: "2026-12-14",
+               gpurl: "2026-12-14", hurl: "2026-11-29", mcp_url: "2026-12-13", check_url: "2026-12-14", hist_url: "2026-12-14", pcurl: data["checked"], curl_: "2026-12-15",
                c429url: "2026-12-06", cburl: "2026-12-06", orurl: "2026-12-06",
                domain + "/blog/": max(x["date"] for x in POSTS)}
     lastmod.update({x["url"]: x["date"] for x in POSTS})
