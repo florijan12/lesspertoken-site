@@ -1800,7 +1800,7 @@ def main():
             **{**common, "site": tagged("alt"), "calc": False}, page=aipage, alt=alt, n_or=len(gws), save_pct=sg_claude, save_model=alt["cols"][0]["name"]))
 
     # ---- /go/ links: one tiny page per button, so analytics counts clicks per placement ----
-    spots = ["hero", "switch", "calc", "footer", "toc", "table"]
+    spots = ["hero", "switch", "calc", "footer", "toc", "table", "menu"]
     go_tpl = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
               '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening {name}</title>'
               '<meta http-equiv="refresh" content="3;url={u}"></head>'
@@ -1887,6 +1887,29 @@ def main():
     (out / "llms.txt").write_text("\n".join(L))
 
     (out / "robots.txt").write_text(f"User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /go/\nDisallow: /stats/\nSitemap: {domain}/sitemap.xml\n")
+    # Search index for the header command menu (⌘K): every page's title and kind, fetched on first open.
+    def kind_of(path):
+        for pre, k in (("/models/", "Model"), ("/guides/", "Guide"), ("/blog/", "Post"), ("/alternatives/", "Compare")):
+            if path.startswith(pre) and path != pre:
+                return k
+        return "Page"
+    index = []
+    mnames = {m["slug"]: m["name"] for m in models}
+    for u in urls:
+        path = u[len(domain):] or "/"
+        f = out / path.strip("/") / "index.html" if path != "/" else out / "index.html"
+        if not f.exists() or path.startswith(("/stats", "/go/")):
+            continue
+        h = f.read_text()
+        t = re.search(r"<title>(.*?)</title>", h, re.S)
+        t = html.unescape(t.group(1)).split(" | ")[0].strip() if t else path
+        mslug = path.strip("/").split("/")[-1]
+        if path.startswith("/models/") and mslug in mnames:
+            t = mnames[mslug]
+        index.append({"t": t, "u": base + path, "k": kind_of(path)})
+    order = {"Page": 0, "Model": 1, "Guide": 2, "Compare": 3, "Post": 4}
+    index.sort(key=lambda e: (order[e["k"]], e["t"].lower()))
+    (out / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     md_pages = md.build_all(out, domain)  # Markdown copies for AI agents, served by worker.js
     for f in (ROOT / "static").iterdir():
         shutil.copy(f, out / f.name)

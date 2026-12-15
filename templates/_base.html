@@ -357,6 +357,49 @@ tr.grp th{color:var(--ink);font-weight:600}
 .check-form:has(#c-status:empty){row-gap:0}
 .check-form+.small{margin-top:10px}
 @media(max-width:600px){.check-form{grid-template-columns:minmax(0,1fr)}.check-form .btn{width:100%}}
+.hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;min-width:34px;padding:0 9px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--mute);font:inherit;font-size:13px;cursor:pointer;flex:none;box-shadow:var(--shadow-xs);transition:border-color .15s ease,color .15s ease}
+.hd-btn:hover{border-color:var(--mute);color:var(--ink)}
+.hd-btn svg{width:16px;height:16px}
+.search-btn{margin-left:14px;padding:0 8px 0 10px}
+.search-btn .lbl{padding-right:18px}
+kbd{font-family:var(--mono);font-size:11px;line-height:1;padding:3px 5px;border:1px solid var(--rule);border-radius:5px;background:var(--soft);color:var(--mute)}
+.menu-btn{display:none}
+@media(max-width:900px){header nav{display:none}.menu-btn{display:inline-flex;margin-left:8px}.search-btn{margin-left:auto;order:1}.search-btn .lbl,.search-btn kbd{display:none}.theme-btn{order:2;margin-left:8px}.menu-btn{order:3}header .brand{margin-right:0}header .wrap{flex-wrap:nowrap}}
+dialog{color:var(--ink);background:var(--card);border:1px solid var(--rule);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.cmdk{width:min(620px,calc(100vw - 24px));margin:12vh auto auto;border-radius:12px;box-shadow:0 24px 60px -12px rgba(0,0,0,.35);overflow:hidden}
+.cmdk[open]{animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.cmdk-in{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--rule)}
+.cmdk-in svg{width:17px;height:17px;color:var(--mute);flex:none}
+.cmdk-in input{border:0!important;box-shadow:none!important;background:transparent;min-height:52px;padding:0;font-size:15px}
+.cmdk ul{list-style:none;margin:0;padding:6px;max-height:min(420px,55vh);overflow-y:auto}
+.cmdk li a{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:9px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px}
+.cmdk li[aria-selected=true] a{background:var(--soft-elevated)}
+.cmdk-k{font-size:12px;color:var(--mute);flex:none}
+.cmdk-group{font-size:12px;color:var(--mute);padding:8px 12px 4px;font-weight:500}
+.cmdk-empty{padding:22px 12px;text-align:center;color:var(--mute);font-size:14px}
+.cmdk-foot{display:flex;gap:16px;margin:0;max-width:none;padding:9px 16px;border-top:1px solid var(--rule);font-size:12px;color:var(--mute);background:var(--soft)}
+.cmdk-foot kbd{margin-right:3px}
+.sheet{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:min(340px,88vw);border-width:0 0 0 1px;padding:16px 20px 24px;overflow-y:auto}
+.sheet[open]{animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(100%)}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheet-h{font-size:12px;font-weight:500;color:var(--mute);margin:18px 0 6px}
+.sheet-nav{display:grid;gap:2px;font-size:15px}
+.sheet-nav a{display:block;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--ink)}
+.sheet-nav a:hover,.sheet-nav a[aria-current=page]{background:var(--soft-elevated)}
+@media(prefers-reduced-motion:reduce){.cmdk[open],.sheet[open]{animation:none}}
+th .sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:4px}
+th .sort:hover{color:var(--ink)}
+th .sort:focus-visible{box-shadow:0 0 0 3px var(--ring)}
+.sort-i::after{content:"↕";font-size:11px;opacity:.45}
+th[aria-sort=ascending] .sort-i::after{content:"↑";opacity:1}
+th[aria-sort=descending] .sort-i::after{content:"↓";opacity:1}
+th[aria-sort]{color:var(--ink)}
+.tip{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:5px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--card);color:var(--mute);font:600 10px/1 Georgia,serif;font-style:italic;cursor:help;vertical-align:1px}
+.tip:hover,.tip:focus-visible{color:var(--ink);border-color:var(--mute)}
+.tipbox{position:fixed;z-index:60;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px -8px rgba(0,0,0,.35);pointer-events:none}
 </style>
 {% if site.cf_analytics_token %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_analytics_token }}"}'></script>{% endif %}
 </head>
@@ -365,6 +408,8 @@ tr.grp th{color:var(--ink);font-weight:600}
 <header><div class="wrap">
 <a class="brand" href="{{ base }}/">{{ mark_svg|safe }}{{ site.brand }}</a>
 <nav aria-label="Sections">{% block nav %}{% endblock %}</nav>
+<button class="hd-btn search-btn" type="button" aria-label="Search models and guides" aria-haspopup="dialog" data-open="cmdk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Search</span><kbd>⌘K</kbd></button>
+<button class="hd-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" data-open="sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button class="theme-btn" type="button" aria-label="Switch between light and dark mode" title="Light or dark mode" onclick="(function(){var r=document.documentElement,d=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}})()"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 <main>
@@ -379,6 +424,22 @@ tr.grp th{color:var(--ink);font-weight:600}
 <div><p>Affiliate links earn us a reward from SayGM and Engy. We are not affiliated with OpenRouter, Anthropic, OpenAI or Google. Product names are trademarks of their owners. © {{ year }} {{ site.brand }}. <a href="{{ base }}/about/">About</a>. <a href="{{ base }}/contact/">Contact</a>. <a href="{{ base }}/privacy/">Privacy</a>. <a href="{{ base }}/terms/">Terms</a>. <a href="{{ base }}/audit/">Free cost audit</a>. <a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>. <a href="{{ base }}/alternatives/">Alternatives</a>. <a href="{{ base }}/guides/">Guides</a></p>
 <p><a class="pref" href="https://www.google.com/preferences/source?q=lesspertoken.com" rel="noopener" target="_blank">Add {{ site.brand }} as a preferred source on Google</a></p></div>
 </div></footer>
+<dialog class="cmdk" id="cmdk" aria-label="Search">
+<div class="cmdk-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input id="cmdk-q" type="text" placeholder="Search models, guides and pages…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list"><kbd>Esc</kbd></div>
+<ul id="cmdk-list" role="listbox" aria-label="Results"></ul>
+<p class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span></p>
+</dialog>
+<dialog class="sheet" id="sheet" aria-label="Menu">
+<div class="sheet-head"><b>Menu</b><button class="hd-btn" type="button" aria-label="Close menu" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="sheet-page"></div>
+<p class="sheet-h">Site</p>
+<nav class="sheet-nav" aria-label="Site">
+<a href="{{ base }}/">Prices</a><a href="{{ base }}/price-index/">Price index</a><a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API</a><a href="{{ base }}/claude-api-pricing/">Claude API pricing</a><a href="{{ base }}/alternatives/">Alternatives</a><a href="{{ base }}/check/">Free cost check</a><a href="{{ base }}/guides/">Guides</a><a href="{{ base }}/blog/">Blog</a>
+</nav>
+<a class="btn" href="/go/{{ site.pgop or site.gop }}-menu/" rel="sponsored noopener" target="_blank" style="margin-top:20px;width:100%">Try {{ site.pname or "SayGM" }}{% if not site.pname %} free{% endif %}</a>
+</dialog>
+<div class="tipbox" id="tipbox" role="tooltip" hidden></div>
 <script>
 {
 const secs=[...document.querySelectorAll('[data-toc]')];
@@ -395,6 +456,101 @@ const paint=()=>{raf=0;const hb=hero.getBoundingClientRect().bottom;items.forEac
 const ask=()=>{if(!raf)raf=requestAnimationFrame(paint)};
 addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);paint();}
 }
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const openers=document.querySelectorAll('[data-open]');
+const dlgs={cmdk:$('cmdk'),sheet:$('sheet')};
+const show=n=>{const d=dlgs[n];if(!d.open){d.showModal();if(n==='cmdk')openCmdk()}};
+openers.forEach(b=>b.addEventListener('click',()=>show(b.dataset.open)));
+Object.values(dlgs).forEach(d=>{
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+  d.addEventListener('close',()=>{const b=document.querySelector(`[data-open="${d.id}"]`);b&&b.focus({preventScroll:true})});
+});
+addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();dlgs.cmdk.open?dlgs.cmdk.close():show('cmdk')}
+  else if(e.key==='/'&&!e.target.closest('input,textarea,select,[contenteditable]')&&!dlgs.cmdk.open){e.preventDefault();show('cmdk')}
+});
+if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)){const k=document.querySelector('.search-btn kbd');if(k)k.textContent='Ctrl K'}
+/* menu sheet: this page's section links, then the site links */
+{const pageNav=[...document.querySelectorAll('header nav a')];
+ if(pageNav.length&&pageNav.some(a=>a.getAttribute('href').startsWith('#'))){
+  $('sheet-page').innerHTML='<p class="sheet-h">On this page</p><nav class="sheet-nav" aria-label="On this page">'+pageNav.map(a=>`<a href="${a.getAttribute('href')}">${a.textContent}</a>`).join('')+'</nav>';}
+ const here=location.pathname;document.querySelectorAll('.sheet-nav a').forEach(a=>{if(a.getAttribute('href')===here)a.setAttribute('aria-current','page')});
+ dlgs.sheet.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href').startsWith('#'))dlgs.sheet.close()});}
+/* command menu */
+let idx=null,hits=[],cur=0;const q=$('cmdk-q'),list=$('cmdk-list');
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SUGGEST=['/check/','/price-index/','/cheapest-llm-api/','/models/claude-sonnet-5-5/','/models/gpt-6-3-astra/','/guides/claude-prompt-caching-not-working/'];
+function score(e,words){const t=e.t.toLowerCase(),k=e.k.toLowerCase();let s=0;
+  for(const w of words){const i=t.indexOf(w);if(i<0){if(k.startsWith(w)){s+=1;continue}return -1}
+    s+=i===0?30:(/[\s(\-–:]/.test(t[i-1])?20:8)}
+  return s+(e.k==='Model'?5:e.k==='Page'?3:0)-t.length/100}
+function render(){const v=q.value.trim().toLowerCase();
+  if(!idx){list.innerHTML='<li class="cmdk-empty">Loading…</li>';return}
+  if(!v){hits=SUGGEST.map(u=>idx.find(e=>e.u.endsWith(u))).filter(Boolean)}
+  else{const words=v.split(/\s+/);hits=idx.map(e=>[score(e,words),e]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1])}
+  cur=0;
+  list.innerHTML=(v?'':'<li class="cmdk-group" role="presentation">Popular</li>')+(hits.length?hits.map((e,i)=>`<li role="option" id="cmdk-o${i}" aria-selected="${i===0}"><a href="${esc(e.u)}" tabindex="-1"><span>${esc(e.t)}</span><span class="cmdk-k">${e.k}</span></a></li>`).join(''):'<li class="cmdk-empty">No matches. Try a model name, like “sonnet” or “deepseek”.</li>');
+  q.setAttribute('aria-activedescendant',hits.length?'cmdk-o0':'')}
+function move(d){if(!hits.length)return;cur=(cur+d+hits.length)%hits.length;
+  list.querySelectorAll('[role=option]').forEach((o,i)=>o.setAttribute('aria-selected',String(i===cur)));
+  const o=$('cmdk-o'+cur);o.scrollIntoView({block:'nearest'});q.setAttribute('aria-activedescendant',o.id)}
+function openCmdk(){q.value='';render();q.focus();
+  if(!idx)fetch('{{ base }}/search.json').then(r=>r.json()).then(d=>{idx=d;render()}).catch(()=>{list.innerHTML='<li class="cmdk-empty">Search is unavailable right now.</li>'})}
+q.addEventListener('input',render);
+q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();move(1)}else if(e.key==='ArrowUp'){e.preventDefault();move(-1)}
+  else if(e.key==='Enter'&&hits[cur]){e.preventDefault();location.href=hits[cur].u}});
+list.addEventListener('mousemove',e=>{const o=e.target.closest('[role=option]');if(o){const i=+o.id.slice(6);if(i!==cur){cur=i;move(0)}}});
+/* sortable tables: click a column header to sort; numbers sort low to high first */
+const numOf=td=>{const m=(td.textContent||'').replace(/,/g,'').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):null};
+document.querySelectorAll('.scroll table').forEach(t=>{
+  const tb=t.tBodies[0];if(!tb||t.closest('.ex'))return;
+  const rows=[...tb.rows];
+  if(rows.length<4||tb.classList.contains('tbl-body')||tb.querySelector('tr.grp,[rowspan]'))return;
+  const ths=[...t.tHead.rows[0].cells];if(rows.some(r=>r.cells.length!==ths.length))return;
+  ths.forEach((th,ci)=>{
+    const numeric=rows.filter(r=>numOf(r.cells[ci])!==null).length>=rows.length*0.6;
+    const b=document.createElement('button');b.type='button';b.className='sort';b.innerHTML=th.innerHTML+'<span class="sort-i" aria-hidden="true"></span>';
+    th.textContent='';th.appendChild(b);
+    b.addEventListener('click',()=>{
+      const dir=th.getAttribute('aria-sort')==='ascending'?'descending':'ascending';
+      ths.forEach(h=>h.removeAttribute('aria-sort'));th.setAttribute('aria-sort',dir);
+      const k=r=>numeric?numOf(r.cells[ci]):r.cells[ci].textContent.trim().toLowerCase();
+      const sorted=[...tb.rows].sort((a,c)=>{const x=k(a),y=k(c);if(x===null)return 1;if(y===null)return -1;const o=x<y?-1:x>y?1:0;return dir==='ascending'?o:-o});
+      sorted.forEach(r=>tb.appendChild(r))})})});
+/* homepage price table: header clicks drive the existing Sort by menu */
+{const so=$('tbl-sort');if(so){const map={'model':'maker','saygm':'cheap','you save':'save'};
+  document.querySelectorAll('.tbl-body').forEach(tb=>{[...tb.closest('table').tHead.rows[0].cells].forEach(th=>{const v=map[th.textContent.trim().toLowerCase()];if(!v)return;
+    const b=document.createElement('button');b.type='button';b.className='sort';b.innerHTML=th.innerHTML+'<span class="sort-i" aria-hidden="true"></span>';th.textContent='';th.appendChild(b);
+    b.addEventListener('click',()=>{so.value=v;so.dispatchEvent(new Event('input',{bubbles:true}));so.dispatchEvent(new Event('change',{bubbles:true}));
+      document.querySelectorAll('.tbl-body').forEach(t2=>[...t2.closest('table').tHead.rows[0].cells].forEach(h=>h.removeAttribute('aria-sort')));
+      document.querySelectorAll('.tbl-body').forEach(t2=>[...t2.closest('table').tHead.rows[0].cells].forEach(h=>{if(map[h.textContent.trim().toLowerCase()]===v)h.setAttribute('aria-sort',v==='save'?'descending':'ascending')}))})})})}}
+/* tooltips for price jargon */
+const TIPS=[
+ [/^cached input$|^cache read$|^cached$/,'Price for prompt tokens read back from the cache, when the start of your prompt repeats. Usually a tenth of the input price.'],
+ [/^cache write 5 min$/,'One-time price to store a prompt in the cache for 5 minutes: 1.25× the input price.'],
+ [/^cache write 1 h$/,'One-time price to keep a prompt cached for an hour: 2× the input price.'],
+ [/^batch in \/ out$/,'Half price when you can wait up to 24 hours for results through the batch API.'],
+ [/^input$/,'Price per million tokens you send: the prompt, chat history and any files.'],
+ [/^output$/,'Price per million tokens the model writes back, including thinking tokens.'],
+ [/^openrouter$/,'OpenRouter’s price, including the 5.5% fee it adds when you buy credits by card.'],
+ [/^big clouds$/,'The cheapest of AWS Bedrock, Google Vertex AI and Azure where the model is listed.'],
+ [/^you save$/,'How much less SayGM charges than OpenRouter for the same model.'],
+ [/^first token$/,'Seconds until the first word of the reply arrives. Lower is faster.']];
+const box=$('tipbox');
+const place=el=>{const r=el.getBoundingClientRect();box.hidden=false;const bw=box.offsetWidth;
+  box.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+'px';box.style.top=(r.bottom+8)+'px'};
+document.querySelectorAll('th').forEach((th,i)=>{const label=th.textContent.trim().toLowerCase();const tip=TIPS.find(([re])=>re.test(label));if(!tip)return;
+  const b=document.createElement('button');b.type='button';b.className='tip';b.setAttribute('aria-label','What is '+th.textContent.trim()+'?');b.dataset.tip=tip[1];b.textContent='i';
+  th.appendChild(b)});
+document.addEventListener('mouseover',e=>{const b=e.target.closest('.tip');if(b){box.textContent=b.dataset.tip;place(b)}});
+document.addEventListener('mouseout',e=>{if(e.target.closest('.tip'))box.hidden=true});
+document.addEventListener('focusin',e=>{const b=e.target.closest('.tip');if(b){box.textContent=b.dataset.tip;place(b)}else box.hidden=true});
+document.addEventListener('click',e=>{const b=e.target.closest('.tip');if(b){e.stopPropagation();box.textContent=b.dataset.tip;place(b)}else if(!box.hidden)box.hidden=true},true);
+addEventListener('scroll',()=>{box.hidden=true},{passive:true});
 }
 </script>
 {% if calc %}
