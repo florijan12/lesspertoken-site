@@ -15,7 +15,7 @@
 <p class="crumb"><a href="{{ base }}/audit/">Audits</a> › Quick check</p>
 <h1>LLM cost check for your GitHub repo</h1>
 <p class="lede">Paste a public repo. In under a minute you get the usual token-wasters in its Claude, OpenAI and Gemini calls, each with the file, the line and the fix. Free, no signup.</p>
-<form id="check-form" class="calc" style="grid-template-columns:minmax(0,1fr)" novalidate>
+<form id="check-form" class="calc check-form" novalidate>
 <div class="field"><label for="c-repo">Public GitHub repo (or a folder in it)</label>
 <input id="c-repo" type="url" required placeholder="https://github.com/owner/repo" autocomplete="off"></div>
 <div><button id="c-go" class="btn" type="submit">Check this repo</button></div>
