@@ -15,7 +15,7 @@
 <p class="small" style="margin-top:10px">{% if m.en_beats_sg %}On {{ m.name }}, Engy is {{ m.en_vs_sg }}% cheaper than SayGM{% if m.en_best %} and the cheapest route we track{% endif %}.{% elif m.en_vs_sg == 0 %}On {{ m.name }}, Engy and SayGM cost about the same.{% else %}On {{ m.name }}, SayGM is currently {{ -m.en_vs_sg }}% cheaper than Engy; pick whichever you already use.{% endif %} We earn a reward from both.</p>
 {% else %}<div class="hi-line">
 <a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try {{ m.name }} on SayGM</a>
-<span class="small">{{ site.offer }} No subscription.</span>
+<span class="small">{{ site.offer }} No subscription. <a href="#switch">See the one-line code change</a>.</span>
 </div>{% endif %}
 
 <div class="scroll" style="margin-top:28px">

@@ -25,7 +25,13 @@
 
 <div id="c-report"></div>
 <div id="c-after" hidden>
-<p><button id="c-copy" class="btn ghost" type="button">Copy link to this report</button></p>
+<div class="report-actions">
+<button id="c-copy" class="btn ghost" type="button">Copy link</button>
+<button id="c-md" class="btn ghost" type="button">Copy as Markdown</button>
+<a id="c-issue" class="btn ghost" href="#" target="_blank" rel="noopener" hidden>Open as a GitHub issue</a>
+<a class="btn" href="#action">Check every pull request</a>
+</div>
+<p class="small" style="margin-top:8px">The issue opens pre-filled in the repo on GitHub; nothing is posted until you press Submit there. Read the findings first: the check matches patterns, so some may not apply.</p>
 <h2>Want a person to look?</h2>
 <p>This check matches patterns, so it can miss things and flag things that are fine. A <a href="{{ base }}/audit/">hand audit</a> reads every call, sizes your prompts and works out monthly savings from your own volumes. It's free for public repos. For private code, run the <a href="{{ base }}/skill/">free cost-audit skill</a> on your own machine.</p>
 </div>

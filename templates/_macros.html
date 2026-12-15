@@ -28,6 +28,7 @@
 </dl>
 <a class="btn" href="/go/{{ site.gop }}-calc/" rel="sponsored noopener" target="_blank">Get a free SayGM key</a>
 <p class="small" style="margin-top:8px">{{ site.offer }}</p>
+<button type="button" class="share-btn" id="calc-share">Copy a link to this estimate</button>
 </div>
 </div>
 <p class="small" style="margin-top:10px">Coding agents re-send long context, so most of their input is cache reads. That is why the cache slider matters more than the totals.</p>
@@ -79,8 +80,12 @@
 <div class="hi-line"><a class="btn" href="/go/{{ site.gop }}-switch/" rel="sponsored noopener" target="_blank">Get a free SayGM key</a><span class="small">Free signup, no card needed. Keep OpenRouter as your backup.</span></div>
 </div>
 <div>
-<div class="codehead"><span>Python{% if anthropic %}, Anthropic SDK{% else %}, OpenAI SDK{% endif %}</span><button type="button" id="copy">Copy</button></div>
-<pre><code id="code">{% if anthropic %}from anthropic import Anthropic
+<div class="codehead"><div class="codetabs" role="tablist" aria-label="Language">
+<button type="button" role="tab" id="t-py" data-lang="py" aria-selected="true" aria-controls="c-py">Python</button>
+<button type="button" role="tab" id="t-js" data-lang="js" aria-selected="false" aria-controls="c-js" tabindex="-1">JavaScript</button>
+<button type="button" role="tab" id="t-sh" data-lang="sh" aria-selected="false" aria-controls="c-sh" tabindex="-1">curl</button>
+</div><button type="button" id="copy">Copy</button></div>
+{% if anthropic %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">from anthropic import Anthropic
 
 client = Anthropic(
     base_url="https://api.saygm.com",  # the one line you change
@@ -90,7 +95,25 @@ msg = client.messages.create(
     model="{{ model_id }}",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello"}],
-){% else %}from openai import OpenAI
+)</code></pre>
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  baseURL: "https://api.saygm.com", // the one line you change
+  apiKey: process.env.SAYGM_API_KEY,
+});
+const msg = await client.messages.create({
+  model: "{{ model_id }}",
+  max_tokens: 1024,
+  messages: [{ role: "user", content: "Hello" }],
+});</code></pre>
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl https://api.saygm.com/v1/messages \
+  -H "x-api-key: $SAYGM_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "content-type: application/json" \
+  -d '{"model": "{{ model_id }}", "max_tokens": 1024,
+       "messages": [{"role": "user", "content": "Hello"}]}'</code></pre>
+{% else %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">from openai import OpenAI
 
 client = OpenAI(
     base_url="https://api.saygm.com/v1",  # the one line you change
@@ -99,7 +122,23 @@ client = OpenAI(
 resp = client.chat.completions.create(
     model="{{ model_id }}",
     messages=[{"role": "user", "content": "Hello"}],
-){% endif %}</code></pre>
+)</code></pre>
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://api.saygm.com/v1", // the one line you change
+  apiKey: process.env.SAYGM_API_KEY,
+});
+const resp = await client.chat.completions.create({
+  model: "{{ model_id }}",
+  messages: [{ role: "user", content: "Hello" }],
+});</code></pre>
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl https://api.saygm.com/v1/chat/completions \
+  -H "Authorization: Bearer $SAYGM_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{"model": "{{ model_id }}",
+       "messages": [{"role": "user", "content": "Hello"}]}'</code></pre>
+{% endif %}
 <p class="small" style="margin-top:8px">{{ model_name }} on SayGM. Other model IDs are in the <a href="https://api.saygm.com/v1/models">models list</a>; setup details in <a href="https://docs.saygm.com/getting-started/quickstart/">SayGM's quickstart</a>.</p>
 </div>
 </div></section>

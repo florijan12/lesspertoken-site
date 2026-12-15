@@ -39,6 +39,7 @@
 <button type="button" data-t="1000000">1M-token context</button>
 </div></div>
 <p class="small" id="h-size" role="status" aria-live="polite"></p>
+<button type="button" class="share-btn" id="h-share" style="margin-top:0">Copy a link to these results</button>
 </form>
 
 <div class="eras" aria-live="polite">
@@ -145,12 +146,21 @@
     [].forEach.call(presets.children, function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     update();
   });
+  (function(){ var t = +new URLSearchParams(location.search).get("t");
+    if (t > 0 && t < 1e9) { preset = Math.round(t); [].forEach.call(presets.children, function(x){ x.setAttribute("aria-pressed", +x.dataset.t === preset ? "true" : "false"); }); } })();
+  document.getElementById("h-share").addEventListener("click", function(){
+    var u = new URL(location.origin + location.pathname); u.searchParams.set("t", tokens()); var m = models[sel.selectedIndex]; if (m) u.searchParams.set("model", m.slug);
+    var link = u.toString() + "#calc";
+    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ window.toast && toast("Link copied: share this prompt's price through history"); }, function(){ prompt("Copy this link", link); });
+  });
   text.addEventListener("input", update);
   sel.addEventListener("change", update);
   fetch(base + "/prices.json").then(function(r){ return r.json(); }).then(function(d){
     models = d.models;
     models.forEach(function(m){ var o = document.createElement("option"); o.textContent = m.name; sel.appendChild(o); });
-    var i = models.findIndex(function(m){ return m.slug === "claude-sonnet-5-5"; });
+    var want = new URLSearchParams(location.search).get("model") || "claude-sonnet-5-5";
+    var i = models.findIndex(function(m){ return m.slug === want; });
+    if (i < 0) i = models.findIndex(function(m){ return m.slug === "claude-sonnet-5-5"; });
     sel.selectedIndex = i < 0 ? 0 : i;
     update();
   }).catch(function(){ $("n-big").textContent = "< 1¢"; $("n-sub").textContent = "Couldn't load today's prices."; });
