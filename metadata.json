@@ -1,0 +1,6 @@
+{
+  "name": "LessPerToken",
+  "description": "Compare LLM API prices across SayGM, OpenRouter, Engy, and direct providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
