@@ -4,12 +4,21 @@
 <section class="band"><div class="wrap">
 <h1>Spend less per token</h1>
 <p class="lede">Practical ways to cut LLM API costs, with worked examples and real prices. Follow new posts with the <a href="{{ base }}/blog/feed.xml">RSS feed</a>.</p>
-<div class="postlist">
-{% for p in entries %}<a class="postcard" href="{{ p.href }}">
-<span class="small">{% if p.label != "Post" %}<span class="badge acc">{{ p.label }}</span>{% endif %}{{ p.date_human }}</span>
+<div class="featured-grid">
+{% for p in entries[:3] %}<a class="feature-card" href="{{ p.href }}">
+<span class="pill-row"><span class="badge acc">{{ p.label }}</span><span class="small">{{ p.date_human }}</span></span>
 <h2>{{ p.title }}</h2>
 <p>{{ p.description }}</p>
 <span class="more">{% if p.label == "Interactive" %}Try it →{% elif p.label == "Guide" %}Read the guide →{% else %}Read the post →{% endif %}</span>
+</a>
+{% endfor %}
+</div>
+<h2 class="grid-title">More posts</h2>
+<div class="post-grid">
+{% for p in entries[3:] %}<a class="post-mini" href="{{ p.href }}">
+<span class="badge acc">{{ p.label }}</span>
+<h3>{{ p.title }}</h3>
+<span class="small">{{ p.date_human }}</span>
 </a>
 {% endfor %}
 </div>

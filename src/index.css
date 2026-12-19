@@ -33,52 +33,52 @@
 }
 
 :root {
-  --background: #f7f3eb;
-  --foreground: #1e241e;
-  --card: #fdfbf7;
-  --card-foreground: #1e241e;
-  --popover: #fdfbf7;
-  --popover-foreground: #1e241e;
-  --primary: #2b5e40;
-  --primary-foreground: #fcfaf5;
-  --secondary: #efe9dc;
-  --secondary-foreground: #1e241e;
-  --muted: #f0eadc;
-  --muted-foreground: #66685f;
-  --accent: #e6efe8;
-  --accent-foreground: #214a32;
-  --destructive: #b84a39;
-  --border: #e2dacb;
-  --input: #dcd3c2;
-  --ring: #2b5e40;
-  --radius: 0.75rem;
-  --good: #256841;
-  --good-bg: #e7f2eb;
-  --good-border: #b8d6c3;
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #18181b;
+  --radius: 1rem;
+  --good: #15803d;
+  --good-bg: #f0fdf4;
+  --good-border: #bbf7d0;
 }
 
 .dark {
-  --background: #141512;
-  --foreground: #f3eee4;
-  --card: #1b1d19;
-  --card-foreground: #f3eee4;
-  --popover: #1b1d19;
-  --popover-foreground: #f3eee4;
-  --primary: #6bb286;
-  --primary-foreground: #0f1a13;
-  --secondary: #242721;
-  --secondary-foreground: #f3eee4;
-  --muted: #222520;
-  --muted-foreground: #a09d92;
-  --accent: #243329;
-  --accent-foreground: #a5d8b8;
-  --destructive: #e06d5b;
-  --border: #2e322a;
-  --input: #2e322a;
-  --ring: #6bb286;
-  --good: #73c291;
-  --good-bg: rgba(107, 178, 134, 0.14);
-  --good-border: rgba(115, 194, 145, 0.3);
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #f87171;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #fafafa;
+  --good: #4ade80;
+  --good-bg: rgba(74, 222, 128, 0.12);
+  --good-border: rgba(74, 222, 128, 0.3);
 }
 
 :root[data-palette="cobalt"] {
