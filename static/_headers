@@ -1,0 +1,52 @@
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+
+/geist-latin.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/geist-mono-latin.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/manrope-latin.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon-96x96.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/logo.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/logo-512.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/hero-left.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/hero-right.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/price-of-a-prompt.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/og.png
+  Cache-Control: public, max-age=86400
+
+/price-of-a-prompt-og.jpg
+  Cache-Control: public, max-age=86400
+
+/llm-check.js
+  Cache-Control: public, max-age=86400
+
+/go/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: public, max-age=3600

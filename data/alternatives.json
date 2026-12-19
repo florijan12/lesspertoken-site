@@ -1,0 +1,179 @@
+{
+  "source": {
+    "title": "Each provider's own pricing and privacy pages",
+    "publisher": "",
+    "url": "",
+    "checked": "2026-11-29"
+  },
+  "workload": {
+    "tokens_m": 100,
+    "input_share": 0.8
+  },
+  "models": [
+    "claude-sonnet-5-5",
+    "deepseek-v4-1-flash",
+    "kimi-k3"
+  ],
+  "gateways": [
+    {
+      "name": "SayGM",
+      "source": "saygm",
+      "pricing": "No subscription or top-up fee; every model at or below list price",
+      "catalog": "74 models, some on confidential -tee routes",
+      "privacy": "Gateway in an attested Intel TDX enclave; -tee models sealed through inference",
+      "best": "Lowest price on Claude and GPT, and on some open models"
+    },
+    {
+      "name": "OpenRouter",
+      "source": "openrouter",
+      "pricing": "Provider price + 5.5% fee on credit (8% on Business)",
+      "catalog": "600+ models from 80+ providers, incl. 25+ free",
+      "privacy": "Policies and account settings",
+      "best": "Widest catalogue and free models for testing",
+      "url": "https://openrouter.ai/pricing"
+    },
+    {
+      "name": "Engy",
+      "source": "engy",
+      "pricing": "Pay per token at a discount to each maker's published price; cached input billed at the cached rate automatically",
+      "catalog": "Open models only: Kimi, DeepSeek, Qwen, GLM and Engy's own Ergo. No Claude, GPT or Gemini",
+      "privacy": "Doesn't store prompts or outputs on any model; a zero-data-retention flag can be set per request",
+      "best": "Open models, especially with long repeated prompts: caching applies with no markers",
+      "url": "https://engy.ai/pricing"
+    },
+    {
+      "name": "Amazon Bedrock",
+      "cloud": "aws",
+      "pricing": "Pay per token on your AWS bill; regional endpoints usually 10% more; batch at half price on many models",
+      "catalog": "Claude, Amazon Nova and many open models (DeepSeek, Kimi, Llama, Mistral and others)",
+      "privacy": "AWS says Bedrock doesn't store prompts, use them for training or share them with model makers; you pick the region",
+      "best": "Teams already on AWS: one bill, IAM and committed-spend discounts",
+      "url": "https://aws.amazon.com/bedrock/pricing/"
+    },
+    {
+      "name": "DeepInfra",
+      "prices": {
+        "claude-sonnet-5-5": [
+          2.0,
+          10.0
+        ],
+        "deepseek-v4-1-flash": [
+          0.14,
+          0.42
+        ],
+        "kimi-k3": [
+          2.85,
+          14.25
+        ]
+      },
+      "notes": {
+        "deepseek-v4-1-flash": "30% promotion; standard $0.20 / $0.60"
+      },
+      "pricing": "Pay per token; Priority tier 1.5x, Flex tier 0.8x",
+      "catalog": "About 110 models, incl. Claude",
+      "privacy": "Zero data retention on models it hosts",
+      "best": "Open models at high volume",
+      "url": "https://deepinfra.com/pricing",
+      "host": "deepinfra"
+    },
+    {
+      "name": "Requesty",
+      "prices": {
+        "claude-sonnet-5-5": [
+          2.1,
+          10.5
+        ],
+        "deepseek-v4-1-flash": [
+          0.0735,
+          0.504
+        ],
+        "kimi-k3": [
+          3.15,
+          15.75
+        ]
+      },
+      "pricing": "Provider price + 5%; free tier of 200 requests a day",
+      "catalog": "600+ models",
+      "privacy": "EU data residency on every plan",
+      "best": "Simplest managed swap for OpenRouter",
+      "url": "https://www.requesty.ai/pricing",
+      "notes": {
+        "deepseek-v4-1-flash": "lowest provider rate listed, plus 5%"
+      },
+      "list_markup": {
+        "fee": 0.05,
+        "makers": [
+          "Anthropic",
+          "OpenAI",
+          "Google"
+        ],
+        "skip": [
+          "claude-fable-5-2"
+        ]
+      }
+    },
+    {
+      "name": "Together AI",
+      "prices": {
+        "claude-sonnet-5-5": "Not offered",
+        "deepseek-v4-1-flash": [
+          0.3,
+          1.2
+        ],
+        "kimi-k3": [
+          3.0,
+          15.0
+        ]
+      },
+      "pricing": "Pay per token; batch API available",
+      "catalog": "About 90 models, incl. image, video and audio",
+      "privacy": "No training without opt-in; zero data retention available",
+      "best": "Fine-tuning and dedicated capacity",
+      "url": "https://www.together.ai/pricing",
+      "host": "together"
+    },
+    {
+      "name": "Cheaper Inference",
+      "prices": {
+        "claude-sonnet-5-5": "Not published",
+        "deepseek-v4-1-flash": [
+          0.08,
+          0.33
+        ],
+        "kimi-k3": "Not published"
+      },
+      "pricing": "Discounts off list, never above it; $25 minimum deposit",
+      "catalog": "564 models, incl. image, video and audio",
+      "privacy": "Zero retention on supported routes",
+      "best": "Discounted catalogue including media models",
+      "url": "https://cheaperinference.com"
+    },
+    {
+      "name": "Venice",
+      "prices": {
+        "claude-sonnet-5-5": [
+          2.0,
+          10.0
+        ],
+        "deepseek-v4-1-flash": [
+          0.3,
+          1.2
+        ],
+        "kimi-k3": [
+          3.75,
+          18.75
+        ]
+      },
+      "own_source": {
+        "label": "Venice's pricing docs",
+        "url": "https://docs.venice.ai/overview/pricing",
+        "checked": "2026-11-29"
+      },
+      "pricing": "Pay per token; also daily credit from staked DIEM, or USDC per request",
+      "catalog": "Text, image, video and audio models",
+      "privacy": "Per-model tiers: anonymized for Claude, GPT and Gemini (the provider still processes prompts); private and end-to-end encrypted options for open models",
+      "best": "Privacy-first use, incl. end-to-end encrypted open models",
+      "url": "https://docs.venice.ai/overview/pricing"
+    }
+  ]
+}

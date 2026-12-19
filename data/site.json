@@ -1,0 +1,23 @@
+{
+  "brand": "LessPerToken",
+  "domain": "https://lesspertoken.com",
+  "referral_url": "https://saygm.com/r/poweruser",
+  "author": {
+    "name": "florijan12",
+    "bio": "Runs LessPerToken and maintains the open-source llm-cost-audit skill.",
+    "url": "https://github.com/florijan12"
+  },
+  "test_location": "",
+  "referral_urls": {
+    "site": "https://saygm.com/r/poweruser",
+    "blog": "https://saygm.com/r/handle1",
+    "skill": "https://saygm.com/r/myname",
+    "x": "https://saygm.com/r/iyo4pxly",
+    "engy": "https://engy.ai/r/67E52C"
+  },
+  "same_as": [
+    "https://x.com/lesspertoken"
+  ],
+  "cf_analytics_token": "",
+  "offer": "Eligible new accounts get $1 of free credit. Sign up with Google or email, no card needed."
+}

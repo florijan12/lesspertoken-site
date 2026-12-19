@@ -1,0 +1,882 @@
+{
+  "checked": "2026-12-18",
+  "openrouter_card_fee": 0.055,
+  "note": "Prices are USD per 1M tokens. list = model maker's list price. openrouter = OpenRouter's per-token price before its credit fee. cache = cached input (cache read). null = not published. update_prices.py refreshes saygm and openrouter blocks; check the *_id fields with `python update_prices.py --list` before the first run.",
+  "models": [
+    {
+      "slug": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "maker": "Anthropic",
+      "featured": true,
+      "saygm_id": "claude-fable-5-2",
+      "openrouter_id": "anthropic/claude-fable-5.2",
+      "list": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 4.12,
+        "out": 20.6,
+        "cache": 0.103
+      },
+      "openrouter": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.2
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.2,
+          "region": "global"
+        },
+        "azure": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.2,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "maker": "Anthropic",
+      "featured": true,
+      "saygm_id": "claude-opus-5-5",
+      "openrouter_id": "anthropic/claude-opus-5.5",
+      "list": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 2.06,
+        "out": 10.3,
+        "cache": 0.103
+      },
+      "openrouter": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "aws": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        },
+        "azure": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        },
+        "google": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "maker": "Anthropic",
+      "featured": true,
+      "saygm_id": "claude-sonnet-5-5",
+      "openrouter_id": "anthropic/claude-sonnet-5.5",
+      "list": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.1
+      },
+      "saygm": {
+        "in": 1.03,
+        "out": 5.15,
+        "cache": 0.0515
+      },
+      "openrouter": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.1
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "aws": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "azure": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "maker": "Anthropic",
+      "saygm_id": "claude-haiku-5-5",
+      "openrouter_id": "anthropic/claude-haiku-5.5",
+      "list": {
+        "in": 0.1,
+        "out": 0.5,
+        "cache": null
+      },
+      "saygm": {
+        "in": 0.0515,
+        "out": 0.2575,
+        "cache": 0.00515
+      },
+      "openrouter": {
+        "in": 0.1,
+        "out": 0.5,
+        "cache": 0.01
+      },
+      "id_verified": false,
+      "saygm_checked": "2026-12-15",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 0.1,
+          "out": 0.5,
+          "cache": 0.01,
+          "region": "global"
+        },
+        "azure": {
+          "in": 0.1,
+          "out": 0.5,
+          "cache": 0.01,
+          "region": "global"
+        },
+        "aws": {
+          "in": 0.1,
+          "out": 0.5,
+          "cache": 0.01,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "maker": "OpenAI",
+      "featured": true,
+      "saygm_id": "gpt-6.3-astra",
+      "openrouter_id": "openai/gpt-6.3-astra",
+      "list": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.4
+      },
+      "saygm": {
+        "in": 4.12,
+        "out": 20.6,
+        "cache": 0.206
+      },
+      "openrouter": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.4
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        },
+        "aws": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        },
+        "azure": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gpt-6-2-astra",
+      "name": "GPT-6.2 Astra",
+      "maker": "OpenAI",
+      "featured": true,
+      "saygm_id": "gpt-6.2-astra",
+      "openrouter_id": "openai/gpt-6.2-astra",
+      "list": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": null
+      },
+      "saygm": {
+        "in": 4.12,
+        "out": 20.6,
+        "cache": 0.206
+      },
+      "openrouter": {
+        "in": 8.0,
+        "out": 40.0,
+        "cache": 0.4
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        },
+        "azure": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        },
+        "aws": {
+          "in": 8.0,
+          "out": 40.0,
+          "cache": 0.4,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gpt-6-2-sol",
+      "name": "GPT-6.2 Sol",
+      "maker": "OpenAI",
+      "featured": true,
+      "saygm_id": "gpt-6.2-sol",
+      "openrouter_id": "openai/gpt-6.2-sol",
+      "list": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": null
+      },
+      "saygm": {
+        "in": 1.03,
+        "out": 5.15,
+        "cache": 0.0515
+      },
+      "openrouter": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.1
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "azure": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "aws": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "maker": "Google",
+      "featured": true,
+      "tag": "newest",
+      "saygm_id": "gemini-4-neon",
+      "openrouter_id": "google/gemini-4-neon",
+      "list": {
+        "in": 3.0,
+        "out": 15.0,
+        "cache": 0.15
+      },
+      "saygm": {
+        "in": 1.545,
+        "out": 7.725,
+        "cache": 0.07725
+      },
+      "openrouter": {
+        "in": 3.0,
+        "out": 15.0,
+        "cache": 0.15
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 3.0,
+          "out": 15.0,
+          "cache": 0.15,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "maker": "Google",
+      "note": "Google's introductory $2 / $10 price ended on 30 November 2026; Argon is now $4 / $20.",
+      "saygm_id": "gemini-4-argon",
+      "openrouter_id": "google/gemini-4-argon",
+      "list": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 2.06,
+        "out": 10.3,
+        "cache": 0.103
+      },
+      "openrouter": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "id_verified": false,
+      "saygm_checked": "2026-12-15",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "repriced": {
+        "on": "2026-12-01",
+        "ratio": 2.0
+      },
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "gemini-3-8-flash",
+      "name": "Gemini 3.8 Flash",
+      "maker": "Google",
+      "saygm_id": "gemini-3.8-flash",
+      "openrouter_id": "google/gemini-3.8-flash",
+      "list": {
+        "in": 0.75,
+        "out": 3.75,
+        "cache": null
+      },
+      "saygm": {
+        "in": 0.38625,
+        "out": 1.93125,
+        "cache": 0.038625
+      },
+      "openrouter": {
+        "in": 0.825,
+        "out": 4.125,
+        "cache": 0.0825
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 0.75,
+          "out": 3.75,
+          "cache": 0.075,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "list_schedule": [
+        {
+          "from": "2027-01-01",
+          "list": {
+            "in": 1.5,
+            "out": 7.5,
+            "cache": 0.15
+          },
+          "note": "Google's introductory $0.75 / $3.75 price ended on 31 December 2026; Flash is now $1.50 / $7.50."
+        }
+      ],
+      "hosts": {},
+      "hosts_checked": "2026-12-18"
+    },
+    {
+      "slug": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "maker": "Open models",
+      "featured": false,
+      "or_estimate": true,
+      "saygm_id": "deepseek-v4.1-flash-1017",
+      "openrouter_id": "deepseek/deepseek-v4.1-flash-1017",
+      "list": {
+        "in": 0.3,
+        "out": 1.2,
+        "cache": 0.006
+      },
+      "saygm": {
+        "in": 0.064581,
+        "out": 0.258324,
+        "cache": 0.001292
+      },
+      "openrouter": {
+        "in": 0.026,
+        "out": 0.26,
+        "cache": 0.0013,
+        "provider": "Sail Research"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-14",
+      "tier": "open",
+      "clouds": {
+        "google": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.006,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.098,
+          "out": 0.294,
+          "cache": 0.00294
+        },
+        "together": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.006
+        }
+      },
+      "hosts_checked": "2026-12-18",
+      "engy_id": "deepseek-v4.1-flash-1017",
+      "engy": {
+        "in": 0.06,
+        "out": 0.24,
+        "cache": 0.006
+      },
+      "engy_checked": "2026-12-18",
+      "brand": "DeepSeek"
+    },
+    {
+      "slug": "deepseek-v4-1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "maker": "Open models",
+      "or_estimate": true,
+      "tee": true,
+      "saygm_id": "deepseek-v4.1-flash",
+      "openrouter_id": "deepseek/deepseek-v4.1-flash",
+      "list": {
+        "in": 0.3,
+        "out": 1.2,
+        "cache": 0.006
+      },
+      "saygm": {
+        "in": 0.062573,
+        "out": 0.25029,
+        "cache": 0.001251
+      },
+      "openrouter": {
+        "in": 0.0498,
+        "out": 0.1992,
+        "cache": 0.000996,
+        "provider": "Baidu (83% off)"
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-14",
+      "tier": "open",
+      "clouds": {
+        "google": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.03,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.14,
+          "out": 0.42,
+          "cache": 0.0042
+        },
+        "together": {
+          "in": 0.3,
+          "out": 1.2,
+          "cache": 0.006
+        }
+      },
+      "hosts_checked": "2026-12-18",
+      "engy_id": "deepseek-v4.1-flash",
+      "engy": {
+        "in": 0.06,
+        "out": 0.24,
+        "cache": 0.006
+      },
+      "engy_checked": "2026-12-18",
+      "brand": "DeepSeek"
+    },
+    {
+      "slug": "qwen3-8-27b",
+      "name": "Qwen3.8 27B",
+      "maker": "Open models",
+      "or_estimate": true,
+      "saygm_id": "qwen3.8-27b",
+      "openrouter_id": "qwen/qwen3.8-27b",
+      "list": {
+        "in": 0.5,
+        "out": 3.0,
+        "cache": null
+      },
+      "saygm": {
+        "in": 0.060101,
+        "out": 0.360603,
+        "cache": 0.01202
+      },
+      "openrouter": {
+        "in": 0.0234,
+        "out": 0.75,
+        "cache": 0.00234,
+        "provider": "Chutes (40% off)"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-06",
+      "tier": "open",
+      "clouds": {},
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.15,
+          "out": 1.875,
+          "cache": 0.0375
+        }
+      },
+      "hosts_checked": "2026-12-18",
+      "engy_id": "qwen3.8-27b",
+      "engy": {
+        "in": 0.045,
+        "out": 0.32,
+        "cache": 0.015
+      },
+      "engy_checked": "2026-12-18",
+      "brand": "Alibaba Qwen"
+    },
+    {
+      "slug": "kimi-k3",
+      "name": "Kimi K3",
+      "maker": "Open models",
+      "or_estimate": true,
+      "saygm_id": "kimi-k3",
+      "openrouter_id": "moonshotai/kimi-k3",
+      "list": {
+        "in": 3.0,
+        "out": 15.0,
+        "cache": null
+      },
+      "saygm": {
+        "in": 0.6798,
+        "out": 3.399,
+        "cache": 0.06798
+      },
+      "openrouter": {
+        "in": 0.276,
+        "out": 9.6,
+        "cache": 0.13,
+        "provider": "Wafer"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-03",
+      "openrouter_checked": "2026-12-18",
+      "tier": "open",
+      "clouds": {
+        "aws": {
+          "in": 3.0,
+          "out": 15.0,
+          "cache": 0.3,
+          "region": "us-east-2"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 2.85,
+          "out": 14.25,
+          "cache": 0.285
+        },
+        "together": {
+          "in": 3.0,
+          "out": 15.0,
+          "cache": 0.3
+        }
+      },
+      "hosts_checked": "2026-12-18",
+      "engy_id": "kimi-k3",
+      "engy": {
+        "in": 0.4,
+        "out": 8.25,
+        "cache": 0.165
+      },
+      "engy_checked": "2026-12-18",
+      "brand": "Moonshot AI"
+    },
+    {
+      "slug": "kimi-k3-1-pro",
+      "name": "Kimi K3.1 Pro",
+      "maker": "Open models",
+      "brand": "Moonshot AI",
+      "published": "2026-12-13",
+      "or_estimate": true,
+      "saygm_id": "kimi-k3.1-pro",
+      "openrouter_id": "moonshotai/kimi-k3.1-pro",
+      "list": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 1.17214,
+        "out": 5.8607,
+        "cache": 0.117214
+      },
+      "openrouter": {
+        "in": 0.207,
+        "out": 8.1,
+        "cache": 0.155,
+        "provider": "Wafer"
+      },
+      "id_verified": true,
+      "tee": false,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "open",
+      "clouds": {
+        "azure": {
+          "in": 2.3,
+          "out": 11.5,
+          "cache": 0.23,
+          "region": "global"
+        },
+        "aws": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "us-east-2"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 1.9,
+          "out": 9.5,
+          "cache": 0.19
+        },
+        "together": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.2
+        }
+      },
+      "hosts_checked": "2026-12-18",
+      "engy_id": "kimi-k3.1-pro",
+      "engy": {
+        "in": 0.24,
+        "out": 6.0,
+        "cache": 0.12
+      },
+      "engy_checked": "2026-12-18"
+    },
+    {
+      "slug": "glm-5-3-flash",
+      "name": "GLM 5.3 Flash",
+      "maker": "Open models",
+      "or_estimate": true,
+      "saygm_id": "glm-5.3-flash",
+      "openrouter_id": "z-ai/glm-5.3-flash",
+      "list": {
+        "in": 0.15,
+        "out": 0.5,
+        "cache": 0.03
+      },
+      "saygm": {
+        "in": 0.132715,
+        "out": 0.442385,
+        "cache": 0.026543
+      },
+      "openrouter": {
+        "in": 0.0356,
+        "out": 0.0815,
+        "cache": 0.03,
+        "provider": "Relace"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-14",
+      "tier": "open",
+      "clouds": {},
+      "clouds_checked": "2026-12-18",
+      "hosts": {
+        "deepinfra": {
+          "in": 0.09,
+          "out": 0.3,
+          "cache": 0.018
+        },
+        "together": {
+          "in": 0.15,
+          "out": 0.5,
+          "cache": 0.03
+        }
+      },
+      "hosts_checked": "2026-12-02",
+      "engy_id": "glm-5.3-flash",
+      "engy": {
+        "in": 0.135,
+        "out": 0.45,
+        "cache": 0.027
+      },
+      "engy_checked": "2026-12-18",
+      "brand": "Z.ai"
+    },
+    {
+      "slug": "ergo-1-0",
+      "name": "Amazon Ergo 1.0",
+      "maker": "Open models",
+      "brand": "Amazon",
+      "published": "2026-12-11",
+      "or_estimate": true,
+      "saygm_id": "ergo-1.0",
+      "openrouter_id": "amazon/ergo-1.0",
+      "list": {
+        "in": 1.0,
+        "out": 3.0,
+        "cache": 0.03
+      },
+      "saygm": {
+        "in": 0.6798,
+        "out": 2.0394,
+        "cache": 0.020394
+      },
+      "openrouter": {
+        "in": 0.78,
+        "out": 2.34,
+        "cache": 0.02574,
+        "provider": "Doubleword"
+      },
+      "id_verified": true,
+      "tee": true,
+      "saygm_checked": "2026-12-18",
+      "openrouter_checked": "2026-12-18",
+      "tier": "open",
+      "clouds": {
+        "aws": {
+          "in": 1.0,
+          "out": 3.0,
+          "cache": 0.03,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-18",
+      "hosts": {},
+      "hosts_checked": "2026-12-18",
+      "engy_id": "ergo-1.0",
+      "engy": {
+        "in": 0.65,
+        "out": 1.95,
+        "cache": 0.02
+      },
+      "engy_checked": "2026-12-18"
+    }
+  ],
+  "checked_at": "2026-12-18T21:41:12Z"
+}
