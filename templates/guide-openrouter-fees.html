@@ -1,0 +1,77 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#fee">The fee</a><a href="#cost">What it costs</a><a href="#less">Pay less</a><a href="#faq">FAQ</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>OpenRouter fees explained: 5.5%, the $0.80 minimum and what BYOK changes</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 6 December 2026. Checked against OpenRouter's pricing and FAQ pages on 6 December 2026.</p>
+<p class="lede">OpenRouter doesn't mark up what the model providers charge. It takes a fee when you buy credits instead. For a big top-up that's 5.5%. For a small one, a $0.80 minimum can make the fee much larger than 5.5%. Here's what's charged, what it adds up to, and how to pay less.</p>
+<p class="series">Looking for other gateways? See <a href="{{ base }}/alternatives/openrouter/">OpenRouter alternatives compared</a>.</p>
+</div></section>
+
+<section class="band tight" id="fee" data-toc="1. The fee"><div class="wrap">
+<h2>1. What OpenRouter charges</h2>
+<div class="scroll"><table>
+<thead><tr><th>Item</th><th>Charge</th></tr></thead>
+<tbody>
+<tr><td>Buying credits by card</td><td>5.5%, with a $0.80 minimum</td></tr>
+<tr><td>Buying credits with crypto</td><td>5%</td></tr>
+<tr><td>Business plan, pay as you go</td><td>8% platform fee</td></tr>
+<tr><td>Enterprise</td><td>Fee discounts available</td></tr>
+<tr><td>Inference itself</td><td>The provider's list price, no markup</td></tr>
+<tr><td>Bring your own key (BYOK)</td><td>Free up to $25,000 of list-price inference a month on pay as you go, then 5%</td></tr>
+<tr><td>Volume discounts</td><td>None, per OpenRouter's FAQ (you can email them about exceptional cases)</td></tr>
+</tbody></table></div>
+<p>The fee is taken when you add credits, so you pay it whether or not you use them. OpenRouter also notes that unused credits are lost if you delete your account.</p>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="2. What it costs"><div class="wrap">
+<h2>2. What it adds up to</h2>
+<p>Because of the minimum, the effective rate falls as the top-up grows and levels off at 5.5% from about $14.55 up:</p>
+<div class="scroll"><table>
+<thead><tr><th>Top-up</th><th>Fee</th><th>Effective rate</th></tr></thead>
+<tbody>
+{% for t in tops %}<tr><td>${{ t.amount }}</td><td>${{ t.fee }}</td><td>{{ t.rate }}%</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="small">Fee as a share of the top-up amount. Check your own checkout to see whether the fee is added on top of the amount or taken out of it.</p>
+<p>For a per-token view, the fee raises the price of every model by 5.5%. Claude Sonnet 5.5 lists at {{ sonnet.f.list_in }} input and {{ sonnet.f.list_out }} output per million tokens. Through OpenRouter on a card that's effectively {{ sonnet.f.or_in }} and {{ sonnet.f.or_out }}. <a href="{{ base }}/models/claude-sonnet-5-5/">See the same model on every route</a>.</p>
+</div></section>
+
+<section class="band tight" id="less" data-toc="3. Pay less"><div class="wrap">
+<h2>3. How to pay less</h2>
+<ol>
+<li><strong>Top up in larger amounts, less often.</strong> That avoids the minimum making small top-ups expensive. Don't overbuy: credits are lost if you delete the account.</li>
+<li><strong>Pay with crypto</strong> if you already use it. The fee is 5% instead of 5.5%.</li>
+<li><strong>Use BYOK for your biggest provider.</strong> Calls on your own key are free of the OpenRouter fee up to the monthly allowance, and you keep OpenRouter's routing and fallbacks.</li>
+<li><strong>Compare gateways for your models.</strong> Some gateways charge no top-up fee, and the cheapest route for Claude and GPT is often not OpenRouter. <a href="{{ base }}/alternatives/openrouter/">Compare them with live prices</a>.</li>
+<li><strong>Buy direct or through a cloud</strong> if you only use one provider and already have an account. <a href="{{ base }}/cheapest-claude-api/">Where Claude is cheapest</a>.</li>
+</ol>
+<h3>When OpenRouter is still the right choice</h3>
+<p>The fee buys you one API and one bill for more than 700 models, automatic fallback when a provider is down, and free models for testing. If you use many models from many labs, that is often worth 5.5%. If you mostly use one or two, it usually isn't.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Does OpenRouter mark up token prices?</h3>
+<p>No. OpenRouter says it passes through each provider's list price without markup, and charges a fee when you buy credits instead.</p>
+<h3>Why was my fee more than 5.5%?</h3>
+<p>The fee has a $0.80 minimum. On a $5 top-up that is 16%; on a $10 top-up, 8%. From about $14.55 the fee is a flat 5.5%.</p>
+<h3>Is there a free tier?</h3>
+<p>Yes. The Free plan has no platform fee, 25+ free models and a limit of 50 requests a day. Paid features such as auto-routing, budgets and prompt caching need a pay-as-you-go plan.</p>
+<h3>What does the Business plan add?</h3>
+<p>An 8% platform fee instead of 5.5%, in exchange for features such as EU and US in-region routing and larger workspace limits.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Top-ups above about $15, so the $0.80 minimum doesn't apply?</li>
+<li>Your largest provider on BYOK?</li>
+<li>Price for your main models compared across at least two gateways?</li>
+</ul>
+<p>Want us to check where your LLM spend goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>. Using Claude? See <a href="{{ base }}/guides/why-is-my-claude-api-bill-so-high/">why the bill is so high</a>.</p>
+<p class="small">Sources, checked 6 December 2026: <a href="https://openrouter.ai/pricing">OpenRouter pricing</a> and <a href="https://openrouter.ai/docs/faq">OpenRouter FAQ</a>. OpenRouter's terms can change; confirm at checkout.</p>
+</div></section>
+{% set related = ['hermes', 'cheapest', 'index'] %}{% include "_related.html" %}
+</article>
+{% endblock %}

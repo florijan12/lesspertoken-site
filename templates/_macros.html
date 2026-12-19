@@ -1,0 +1,157 @@
+{% macro calculator(site, title) %}
+<section class="band tight" id="calculator" data-toc="Calculator"><div class="wrap">
+<h2>{{ title }}</h2>
+<div id="lpt-calculator">
+<div class="calc">
+<form onsubmit="return false">
+<p class="label" style="margin-bottom:8px">Example workloads</p>
+<div class="presets">
+<button type="button" class="chip" aria-pressed="false" data-in="50" data-out="2" data-cache="85">Coding agent</button>
+<button type="button" class="chip" aria-pressed="false" data-in="5" data-out="1" data-cache="20">Chatbot</button>
+<button type="button" class="chip" aria-pressed="false" data-in="20" data-out="5" data-cache="0">Batch job</button>
+</div>
+<div class="field"><label for="calc-model">Model</label><select id="calc-model"></select></div>
+<div class="two">
+<div class="field"><label for="calc-in">Input tokens / month (millions)</label><input id="calc-in" type="number" min="0" step="1" value="10" inputmode="decimal"></div>
+<div class="field"><label for="calc-out">Output tokens / month (millions)</label><input id="calc-out" type="number" min="0" step="1" value="2" inputmode="decimal"></div>
+</div>
+<div class="field"><label for="calc-cache">Input served from cache: <span id="calc-cache-val">0%</span></label><input id="calc-cache" type="range" min="0" max="95" step="5" value="0"></div>
+<p class="note" id="calc-note" aria-live="polite"></p>
+</form>
+<div class="result" aria-live="polite">
+<p class="small" style="margin:0">Lowest tracked route / month</p>
+<div class="big" id="r-save">$0</div>
+<p class="small" id="r-pct" style="margin:6px 0 0;font-weight:700;color:var(--good)"></p>
+<dl>
+<dt>Maker list price</dt><dd id="r-list">$0</dd>
+<dt>OpenRouter, incl. 5.5% fee</dt><dd id="r-or">$0</dd>
+<dt><a href="/go/{{ site.gop }}-calc/" rel="sponsored noopener" target="_blank">SayGM</a> (affiliate)</dt><dd id="r-sg">$0</dd>
+<dt id="r-en-row" style="display:none"><a href="/go/engy-{{ 'model' if site.gop == 'model' else 'home' }}-calc/" rel="sponsored noopener" target="_blank">Engy</a> (affiliate)</dt><dd id="r-en" style="display:none">$0</dd>
+<dt>Annual savings vs list</dt><dd id="r-year">$0</dd>
+</dl>
+<a class="btn ghost" href="/alternatives/openrouter/">Compare all gateways</a>
+<button type="button" class="share-btn" id="calc-share">Copy a link to this estimate</button>
+</div>
+</div>
+</div>
+<p class="small" style="margin-top:10px">Coding agents re-send long context, so most of their input is cache reads. That is why the cache slider matters more than the totals.</p>
+</div></section>
+{% endmacro %}
+
+{% macro routes() %}
+<div class="routes">
+<div class="route"><h3>Direct APIs &amp; big clouds (Bedrock, Vertex AI, Azure)</h3><div class="path"><span class="step">Your app</span><span class="arrow">→</span><span class="step open">Maker or cloud endpoint</span></div><p class="small">Fewest hops, direct SLAs, batch discounts and regional EU/US residency controls where offered.</p></div>
+<div class="route"><h3>Multi-model &amp; discount gateways (OpenRouter, SayGM, Engy)</h3><div class="path"><span class="step">Your app</span><span class="arrow">→</span><span class="step sealed">Gateway</span><span class="arrow">→</span><span class="step open">Model provider</span></div><p class="small">One API key across models. Check each gateway's logging policy, enclave guarantees (e.g. Intel TDX or <code>-tee</code> routes) and whether it publishes a processing region.</p></div>
+</div>
+{% endmacro %}
+
+{% macro author_box(site) %}
+{% if site.author.name %}
+<section class="band tight" id="author"><div class="wrap">
+<div class="author">
+<p>Written by {% if site.author.url %}<a href="{{ site.author.url }}" rel="author">{{ site.author.name }}</a>{% else %}{{ site.author.name }}{% endif %}{% if site.author.bio %}, who {{ site.author.bio[0]|lower }}{{ site.author.bio[1:] }}{% endif %}</p>
+</div>
+</div></section>
+{% endif %}
+{% endmacro %}
+
+{% macro bench_table(bench, rows) %}
+<div class="scroll">
+<table>
+<thead><tr><th>Model</th><th>Gateway</th><th class="n">First token</th><th class="n">Success</th><th class="n">Cost / 100</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td rowspan="2" style="background:var(--bg);font-weight:700">{{ r.name }}</td><td>SayGM</td><td class="n">{{ r.saygm.ttft }}</td><td class="n">{{ r.saygm.success }}</td><td class="n">{{ r.saygm.cost100 }}</td></tr>
+<tr><td>OpenRouter</td><td class="n">{{ r.openrouter.ttft }}</td><td class="n">{{ r.openrouter.success }}</td><td class="n">{{ r.openrouter.cost100 }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="small" style="margin-top:10px">Median of {{ bench.n }} identical requests per model and gateway, sent on {{ bench.date_human }}{% if bench.location %} from {{ bench.location }}{% endif %}. Cost / 100 is the price of 100 such requests: the amount billed where the gateway reports it, otherwise tokens used × published price, including OpenRouter's 5.5% card fee.</p>
+{% endmacro %}
+
+{% macro switch(site, model_id, model_name, anthropic) %}
+<section class="band tight" id="switch" data-toc="SDK setup"><div class="wrap cols">
+<div>
+<h2>Call {{ model_name }} through any route</h2>
+<ol class="steps">
+<li><b>Pick the route that fits your constraints:</b> direct from the maker for batch APIs and SLAs, a cloud provider for credits or EU regions, or an OpenAI/Anthropic-compatible gateway for multi-model routing or lower per-token rates.</li>
+<li><b>Set the base URL and API key via environment variables</b> so you can switch or fall back between providers without rewriting application code.</li>
+<li><b>Verify model IDs and prompt caching</b> on a few test requests—OpenRouter uses prefixed IDs (e.g. <code>anthropic/...</code>), while direct APIs and some gateways use bare names.</li>
+</ol>
+<div class="hi-line"><a class="btn ghost" href="/alternatives/openrouter/">Compare gateways side by side</a><a class="btn ghost" href="/guides/prompt-caching-by-model/">Prompt caching rules</a></div>
+</div>
+<div>
+<div class="codehead"><div class="codetabs" role="tablist" aria-label="Language">
+<button type="button" role="tab" id="t-py" data-lang="py" aria-selected="true" aria-controls="c-py">Python</button>
+<button type="button" role="tab" id="t-js" data-lang="js" aria-selected="false" aria-controls="c-js" tabindex="-1">JavaScript</button>
+<button type="button" role="tab" id="t-sh" data-lang="sh" aria-selected="false" aria-controls="c-sh" tabindex="-1">curl</button>
+</div><button type="button" id="copy">Copy</button></div>
+{% if anthropic %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">import os
+from anthropic import Anthropic
+
+# Direct: omit base_url | Gateways: set LLM_BASE_URL (e.g. OpenRouter, SayGM, LiteLLM)
+client = Anthropic(
+    base_url=os.environ.get("LLM_BASE_URL"),
+    api_key=os.environ["LLM_API_KEY"],
+)
+msg = client.messages.create(
+    model="{{ model_id }}",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Hello"}],
+)</code></pre>
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import Anthropic from "@anthropic-ai/sdk";
+
+// Direct: omit baseURL | Gateways: set LLM_BASE_URL
+const client = new Anthropic({
+  baseURL: process.env.LLM_BASE_URL,
+  apiKey: process.env.LLM_API_KEY,
+});
+const msg = await client.messages.create({
+  model: "{{ model_id }}",
+  max_tokens: 1024,
+  messages: [{ role: "user", content: "Hello" }],
+});</code></pre>
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl "${LLM_BASE_URL:-https://api.anthropic.com}/v1/messages" \
+  -H "x-api-key: $LLM_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "content-type: application/json" \
+  -d '{"model": "{{ model_id }}", "max_tokens": 1024,
+       "messages": [{"role": "user", "content": "Hello"}]}'</code></pre>
+{% else %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">import os
+from openai import OpenAI
+
+# Works with direct APIs, OpenRouter, Engy, SayGM, DeepInfra, Together, LiteLLM
+client = OpenAI(
+    base_url=os.environ["LLM_BASE_URL"],
+    api_key=os.environ["LLM_API_KEY"],
+)
+resp = client.chat.completions.create(
+    model="{{ model_id }}",
+    messages=[{"role": "user", "content": "Hello"}],
+)</code></pre>
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import OpenAI from "openai";
+
+// Works with direct APIs, OpenRouter, Engy, SayGM, DeepInfra, Together, LiteLLM
+const client = new OpenAI({
+  baseURL: process.env.LLM_BASE_URL,
+  apiKey: process.env.LLM_API_KEY,
+});
+const resp = await client.chat.completions.create({
+  model: "{{ model_id }}",
+  messages: [{ role: "user", content: "Hello" }],
+});</code></pre>
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl "${LLM_BASE_URL}/chat/completions" \
+  -H "Authorization: Bearer $LLM_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{"model": "{{ model_id }}",
+       "messages": [{"role": "user", "content": "Hello"}]}'</code></pre>
+{% endif %}
+<p class="small" style="margin-top:8px">Check each provider's docs for its exact model ID and prompt-caching syntax before routing production traffic.</p>
+</div>
+</div></section>
+{% endmacro %}
+
+{% macro tablemeta(checked_human, checked_at) %}
+<p class="tmeta"><span class="fresh" data-at="{{ checked_at }}"><i aria-hidden="true"></i>Prices checked {{ checked_human }}</span><a href="/price-changes/">What changed</a><button type="button" class="linkish" data-open="report">Report a wrong price</button></p>
+{% endmacro %}

@@ -1,0 +1,14 @@
+{# Set `related` to a list of keys before including. Contextual links to pages that need more internal links. #}
+{% set R = {
+  "index": ("/price-index/", "LLM API price index", "how the cost of a fixed basket of models moves day to day"),
+  "fees": ("/guides/openrouter-fees-explained/", "OpenRouter fees explained", "the 5.5% card fee, BYOK and when it adds up"),
+  "cheapest": ("/cheapest-llm-api/", "Cheapest LLM API", "every model ranked by cost per request on its cheapest route"),
+  "hermes": ("/guides/saygm-hermes-agent/", "How to use SayGM with Hermes Agent", "a working setup with screenshots"),
+  "claude": ("/cheapest-claude-api/", "Cheapest Claude API", "every route for every Claude model"),
+} %}
+<section class="band tight" id="more" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for k in related %}{% set r = R[k] %}<li><a href="{{ base }}{{ r[0] }}">{{ r[1] }}</a>: {{ r[2] }}.</li>
+{% endfor %}</ul>
+</div></section>

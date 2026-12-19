@@ -1,0 +1,104 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check first</a><a href="#big">Biggest savings</a><a href="#context">Context</a><a href="#background">Background</a><a href="{{ base }}/claude-code-cost/">Cost</a>{% endblock %}
+{% block main %}
+{% set op = bs['claude-opus-5-5'].list %}{% set sn = bs['claude-sonnet-5-5'].list %}
+{% macro day(p) %}${{ "%.2f"|format(13.5 * p.cache + 1.5 * p['in'] * 1.25 + 0.3 * p.out) }}{% endmacro %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>How to save tokens in Claude Code: 12 fixes, biggest savings first</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 8 December 2026. Checked against Claude Code's cost docs on the same day.</p>
+<p class="lede"><b>Short answer:</b> the five that save the most are (1) use Sonnet instead of Opus for most work, which halves the price per token; (2) <code>/clear</code> between unrelated tasks, because every message re-reads the whole conversation; (3) keep the prompt cache warm, or use a 1-hour cache on an API key; (4) lower the effort level on simple tasks, since thinking is billed as output; and (5) give subagents a cheaper model. Run <code>/usage</code> first to see which of these is your problem.</p>
+<p class="series">What it costs in dollars: <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a></p>
+</div></section>
+
+<section class="band tight" id="why" data-toc="Why it uses so many"><div class="wrap">
+<h2>Why Claude Code uses so many tokens</h2>
+<p>Claude Code sends the whole conversation with every request: the system prompt, tool definitions, your CLAUDE.md, every file it read, every command's output, and your new message. Each tool call is another request carrying all of that again. Prompt caching makes the repeats cheap, but a long session still pays to re-read everything on every step.</p>
+<p>That's also why Claude Code uses far more tokens than chatting with Claude: one debugging session carries file contents, tool results and multi-step reasoning, and can use more than a day of chat.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="Check first"><div class="wrap">
+<h2>First, see where your tokens go</h2>
+<ul>
+<li><b><code>/usage</code></b>: the session's tokens and estimated cost on an API key. On a Pro, Max, Ultra, Team or Enterprise plan, it also breaks down what's using your allowance (skills, subagents, plugins, each MCP server) and suggests fixes for anything behind 10% or more of your usage, such as "Trim CLAUDE.md · 49k tokens per request". Press <code>f</code> and Claude Code applies the fixes it can.</li>
+<li><b>The Prompt cache (main) line</b> in <code>/usage</code>: the share of input read from cache, and the cause of the last miss. Below about 80% in a long session, start with fix 3.</li>
+<li><b><code>/context</code></b>: what's filling the context window right now, from MCP tools to memory files.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="big" data-toc="The biggest savings"><div class="wrap">
+<h2>The biggest savings</h2>
+<p>For scale, a typical working day on an API key (15M input tokens, 90% read from cache, 300k output) costs about {{ day(op) }} on Opus 5.5 and {{ day(sn) }} on Sonnet 5.5 at list price. On a plan, the same tokens come out of your five-hour and weekly limits.</p>
+
+<h3>1. Use Sonnet for most work, Opus for the hard parts</h3>
+<p><b>Saves about 50%.</b> Sonnet 5.5 costs half as much as Opus 5.5 per token and handles most coding tasks well. Set it as your default in <code>/config</code> and switch with <code>/model</code> when you hit an architecture decision or a bug Sonnet can't crack. Switching models mid-session starts a fresh cache for the new model, so switch at task boundaries, not every few messages.</p>
+
+<h3>2. <code>/clear</code> between unrelated tasks</h3>
+<p><b>Saves in proportion to how much stale context you carry.</b> A one-line question in a session that's been open all day still pays to re-read all of it. Start a new task with <code>/clear</code> (use <code>/rename</code> first if you want to <code>/resume</code> it later). <code>/clear</code> costs nothing; <code>/compact</code> is a large request of its own, because it reads the whole conversation to summarise it.</p>
+
+<h3>3. Don't let the cache go cold</h3>
+<p><b>Saves 25 to 40 times on the first message after a break.</b> After 5 minutes idle on an API key (an hour on a plan), the next message re-processes the whole conversation at the cache-write price. On an API key, set <code>"promptCacheTtl": "1h"</code> in <code>~/.claude/settings.json</code> if you often pause, and <code>/compact</code> before a long break rather than after. <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">The details and the numbers</a>.</p>
+
+<h3>4. Lower the effort on simple tasks</h3>
+<p><b>Saves output tokens, the expensive side.</b> Thinking tokens are billed as output, and the default budget can run to tens of thousands of tokens per request. Use <code>/effort</code> to go lower for renames, small edits and questions. On Opus 5.5, Sonnet 5.5 and Haiku 5.5 thinking can't be switched off, so effort is the lever.</p>
+
+<h3>5. Give subagents a cheaper model</h3>
+<p><b>Saves up to 87% on each subagent's work.</b> Subagents without a <code>model</code> run on your main model, often Opus; reading 200,000 tokens of code costs $0.80 in input on Opus 5.5 against $0.10 on Haiku 5.5. Add <code>model: haiku</code> or <code>sonnet</code> to subagents that search and read. <a href="{{ base }}/guides/claude-code-subagents/">How subagents work and what they cost</a>.</p>
+</div></section>
+
+<section class="band tight" id="context" data-toc="Smaller context"><div class="wrap">
+<h2>Keep the context small</h2>
+
+<h3>6. Trim CLAUDE.md and move workflows into skills</h3>
+<p>CLAUDE.md is loaded into every request, and into every subagent. Keep it under about 200 lines of essentials. Instructions for specific jobs, such as PR reviews or database migrations, belong in <a href="https://code.claude.com/docs/en/skills">skills</a>, which load only when used.</p>
+
+<h3>7. Turn off MCP servers you don't use</h3>
+<p>Run <code>/mcp</code> and disable idle servers. Where a CLI exists (<code>gh</code>, <code>aws</code>, <code>gcloud</code>), Claude can run it directly, which adds nothing to context until it's used.</p>
+
+<h3>8. Cut long command output with a hook</h3>
+<p>Test runs and logs can dump thousands of lines into context. A <code>PreToolUse</code> hook can trim them before Claude sees them, for example keeping the last 100 lines of <code>npm test</code> or <code>pytest</code>, or only the lines with <code>ERROR</code>. Anthropic's <a href="https://code.claude.com/docs/en/costs">cost docs</a> include a ready-made hook script. Or delegate noisy work to a subagent, so only its summary comes back.</p>
+
+<h3>9. Be specific, and stop wrong turns early</h3>
+<p>"Improve this codebase" makes Claude read everything; "add input validation to the login function in auth.ts" doesn't. Use plan mode (Shift+Tab) for bigger changes, press Escape as soon as Claude heads the wrong way, and <code>/rewind</code> to go back. Code intelligence plugins for typed languages also save file reads, by replacing grep-and-read with "go to definition".</p>
+</div></section>
+
+<section class="band tight" id="background" data-toc="Background usage"><div class="wrap">
+<h2>Stop paying for work you didn't ask for</h2>
+
+<h3>10. Watch background and idle usage</h3>
+<p>Scheduled <code>/loop</code> tasks, goal check-ins and background command check-ins send your full context even while you're away. <code>/usage</code> lists the heaviest loops; stop the ones you don't need. Agent teams are the extreme case: Anthropic puts them at about 7 times the tokens of a normal session when teammates run in plan mode.</p>
+
+<h3>11. Switch off what you don't use</h3>
+<ul>
+<li><code>"feedbackDrafts": "off"</code> in <code>~/.claude/settings.json</code> stops Claude drafting bug reports for Anthropic with your tokens. <a href="{{ base }}/guides/claude-code-feedback-drafts/">What those cost</a>.</li>
+<li>Prompt suggestions send a small, mostly cached request after each response; turn them off if you never use them.</li>
+<li>Fast mode costs twice as much per token; leave it for when speed really matters.</li>
+</ul>
+
+<h3>12. On an API key, pay less per token</h3>
+<p>Everything above uses fewer tokens; you can also pay less for each one. Claude Code works with any Anthropic-compatible gateway through <code>ANTHROPIC_BASE_URL</code>. SayGM sells Claude about {{ ((1 - bs['claude-sonnet-5-5'].saygm['in'] / sn['in']) * 100)|round|int }}% below Anthropic's list price today; <a href="{{ base }}/cheapest-claude-api/">every Claude route, compared daily</a>.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Run <code>/usage</code> and fix whatever it flags; press <code>f</code>.</li>
+<li>Default to Sonnet; Opus only for the hard parts.</li>
+<li><code>/clear</code> between tasks; <code>/compact</code> before breaks, not after.</li>
+<li>API key? <code>"promptCacheTtl": "1h"</code>.</li>
+<li>Lower <code>/effort</code> for simple work.</li>
+<li><code>model: haiku</code> or <code>sonnet</code> on subagents.</li>
+<li>CLAUDE.md under 200 lines; unused MCP servers off.</li>
+</ul>
+<p>Building your own agents on the Claude API? The same leaks show up there: <a href="{{ base }}/audit/">get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free cost audit skill</a>, which also checks <code>.claude/agents/</code>.</p>
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/costs">Claude Code docs: manage costs effectively</a>, <a href="https://code.claude.com/docs/en/prompt-caching">prompt caching</a> and <a href="https://code.claude.com/docs/en/sub-agents">subagents</a>, checked 8 December 2026. Dollar figures are our estimates at list price from our daily price check.</p>
+</div></section>
+</article>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "_base.html" %}
+{% import "_macros.html" as mx %}
+{% block nav %}<a href="{{ base }}/">All prices</a><a href="#summary">Summary</a><a href="#models">Model prices</a><a href="#tradeoffs">When to pick each</a>{% if bench %}<a href="#test">Speed test</a>{% endif %}<a href="#faq">FAQ</a>{% endblock %}
+{% block cta_title %}Compare every route or audit your token spend{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Overview"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/alternatives/">Alternatives</a> › SayGM vs OpenRouter</p>
+<h1>SayGM vs OpenRouter: live prices, fees and trade-offs</h1>
+<p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}</p>
+<p class="lede"><b>Short answer:</b> across the {{ models|length }} models we track daily, <b>SayGM</b> is currently cheaper on {{ sg_wins }} models (mainly Claude, GPT and Gemini, often well below maker list price), while <b>OpenRouter</b> is cheaper on {{ or_wins_n }} open models and offers 600+ models, automatic provider fallbacks and free test tiers. Neither beats direct maker Batch APIs or EU cloud regions when you need async 50%-off jobs or regional compliance.</p>
+<div class="hi-line">
+<a class="btn" href="#models">See all {{ models|length }} models compared</a>
+<a class="btn ghost" href="/go/alt-hero/" rel="sponsored noopener" target="_blank">Open SayGM (affiliate)</a>
+<a class="btn ghost" href="{{ base }}/alternatives/openrouter/">Compare 18 gateways</a>
+</div>
+</div></section>
+
+<section class="band tight" id="summary" data-toc="At a glance"><div class="wrap">
+<h2>Side-by-side summary</h2>
+<div class="scroll"><table>
+<thead><tr><th>Factor</th><th>OpenRouter</th><th>SayGM</th></tr></thead>
+<tbody>
+<tr><td><b>Pricing model</b></td><td>Passes through provider rates + 5.5% credit fee ($0.80 min; 8% on Business)</td><td>Published per-token rates; no credit top-up fee</td></tr>
+<tr><td><b>Frontier models (Claude, GPT, Gemini)</b></td><td>Maker list price + 5.5% fee</td><td>Currently below maker list price on tracked frontier models</td></tr>
+<tr><td><b>Open models (DeepSeek, GLM, Qwen, Kimi)</b></td><td>Routes to cheapest active host; wins {{ or_wins_n }} tracked models today (some fp4/fp8)</td><td>Flat per-token pricing; sometimes higher than OpenRouter's cheapest host</td></tr>
+<tr><td><b>Catalogue &amp; routing</b></td><td>600+ models, free tiers, per-provider pinning and automatic fallbacks</td><td>Smaller curated catalogue of popular frontier and open models</td></tr>
+<tr><td><b>Prompt caching</b></td><td>Pass-through with provider stickiness so caches stay warm</td><td>Supported on most frontier models; check cache-read column per model</td></tr>
+<tr><td><b>Privacy &amp; regions</b></td><td>Zero-data-retention (ZDR) provider filters; EU routing on Business plan</td><td>Intel TDX enclave in transit; confidential <code>-tee</code> routes on selected open models; no fixed region published</td></tr>
+<tr><td><b>API compatibility</b></td><td>OpenAI-compatible (uses <code>maker/model</code> prefixes)</td><td>OpenAI- and Anthropic-compatible endpoints (bare model IDs)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tight" id="models" data-toc="Model prices"><div class="wrap">
+<h2>Live price comparison across all {{ models|length }} tracked models</h2>
+<p>USD per million tokens (input / output), standard uncached tier. OpenRouter rates include its 5.5% credit fee. Green marks whichever of the two is cheaper today on a standard 5:1 input-to-output mix.</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n hide-sm">Maker list</th><th class="n">OpenRouter (incl. 5.5%)</th><th class="n"><a href="/go/alt-table/" rel="sponsored noopener" target="_blank">SayGM</a></th><th class="n">Lower today</th></tr></thead>
+<tbody>
+{% for m in models %}
+<tr>
+<td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a> <span class="small">{{ m.maker }}</span></td>
+<td class="n hide-sm"><span class="io">{{ m.f.list_in }}<span class="sl"> / </span><span class="o">{{ m.f.list_out }}</span></span></td>
+<td class="n{% if not m.cheaper and m.save != 0 %} best{% endif %}"><span class="io">{{ m.f.or_in }}<span class="sl"> / </span><span class="o">{{ m.f.or_out }}</span></span></td>
+<td class="n{% if m.cheaper %} best{% endif %}"><span class="io">{{ m.f.sg_in }}<span class="sl"> / </span><span class="o">{{ m.f.sg_out }}</span></span></td>
+<td class="n">{% if m.cheaper %}<b>SayGM</b> <span class="small">−{{ m.save }}%</span>{% elif m.save == 0 %}Tie{% else %}<b>OpenRouter</b> <span class="small">−{{ -m.save }}%</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{{ mx.tablemeta(checked_human, checked_at) }}
+<p class="small">Remember to compare against direct maker APIs, AWS Bedrock, Google Vertex AI, Azure and Engy too—see the <a href="{{ base }}/#prices">full multi-provider price table</a> (including 85%-cached agent and 50%-off Batch API views).</p>
+</div></section>
+
+<section class="band tight" id="tradeoffs" data-toc="When to pick each"><div class="wrap">
+<h2>When each route makes sense</h2>
+<ul>
+<li><b>Choose OpenRouter</b> when you need 600+ models under one key, free models for prototyping, automatic fallbacks across multiple hosts, ZDR provider filters, or the lowest price on open models where its providers beat SayGM ({% if or_wins %}{% for w in or_wins %}{{ w.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}check the table above{% endif %}).</li>
+<li><b>Choose SayGM</b> when lowering live per-token spend on Claude, GPT or Gemini is your top priority and you've verified prompt caching, latency and data-handling terms on your workload. Keep a second provider configured as a fallback.</li>
+<li><b>Choose neither (buy direct, cloud, or BYOK)</b> when you need guaranteed EU data residency, a direct enterprise DPA/SLA, committed cloud-spend drawdown (AWS Bedrock, Google Vertex AI, Azure), or 50%-off Batch APIs for asynchronous workloads.</li>
+</ul>
+<p class="small">Disclosure: SayGM links on this site are affiliate links and earn us a commission at no extra cost to you. We have no commercial relationship with OpenRouter. Rankings and highlights follow the daily published numbers.</p>
+</div></section>
+
+{% if bench %}
+<section class="band tight" id="test" data-toc="Speed test"><div class="wrap">
+<h2>Measured speed and reliability</h2>
+{{ mx.bench_table(bench, bench_rows) }}
+</div></section>
+{% endif %}
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<div class="faq">
+{% for q in faq %}<div><h3>{{ q.q }}</h3><p>{{ q.a_html|safe }}</p></div>
+{% endfor %}
+</div>
+</div></section>
+
+{% set related = ['cheapest', 'index', 'fees', 'claude'] %}{% include "_related.html" %}
+{{ mx.author_box(site) }}
+</article>
+{% endblock %}

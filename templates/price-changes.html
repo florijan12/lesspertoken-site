@@ -1,0 +1,25 @@
+{% extends "_base.html" %}
+{% import "_macros.html" as mx %}
+{% block main %}
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/">Prices</a> › Change log</p>
+<h1>LLM API price change log</h1>
+<p class="lede">Every price change our daily check has recorded since {{ first_day }}: {{ n_changes }} so far. Each line is the cost of the same workload, 10M input + 2M output tokens, before and after, so changes to input and output prices show up together.</p>
+{{ mx.tablemeta(checked_human, checked_at) }}
+</div></section>
+<section class="band tight"><div class="wrap">
+{% for d in change_days %}
+<h2 class="cl-day">{{ d.day }}</h2>
+{% if d.rows %}<div class="scroll"><table>
+<thead><tr><th>Model</th><th>Where</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th></tr></thead>
+<tbody>{% for r in d.rows %}<tr><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.model }}</a></td><td>{{ r.route }}</td><td class="n">{{ r.was }}</td><td class="n">{{ r.now }}</td><td class="n cl-{{ 'down' if r.pct < 0 else 'up' }}">{{ '−' if r.pct < 0 else '+' }}{{ r.pct|abs }}%</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="small">No price changed by 1% or more since {{ d.since }}.</p>{% endif %}
+{% endfor %}
+<h2>How this log works</h2>
+<p>Twice a day we read SayGM's and OpenRouter's public price lists and the model makers' list prices. Once a day we save the cost of the same workload for every model; this page compares each saved day with the one before and lists changes of 1% or more. OpenRouter includes its 5.5% card fee. Days with no saved snapshot are skipped, so a change may have happened on any day since the previous entry.</p>
+<p>If a price can't be confirmed, the check keeps the last confirmed price and its date rather than guessing. Spotted something wrong? <button type="button" class="linkish" data-open="report">Report a wrong price</button>, or see our <a href="{{ base }}/corrections/">corrections</a>.</p>
+</div></section>
+</article>
+{% endblock %}

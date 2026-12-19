@@ -1,0 +1,155 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="#plans">Plans</a><a href="#api">Per token</a><a href="#calc">Calculator</a><a href="#which">Plan or API</a><a href="#drivers">Why it's expensive</a><a href="#less">Pay less</a>{% endblock %}
+{% block main %}
+{% macro day(r, inp, out, c) %}{{ usd(inp * c * r.cache + inp * (1 - c) * r.in * 1.25 + out * r.out) }}{% endmacro %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code pricing: what it costs ({{ pmonth }})</h1>
+<p class="byline">Prices checked {{ checked_human }}. Plan prices from claude.com, token prices from our daily price check.</p>
+<p class="lede"><b>Claude Code pricing in short:</b> Claude Code isn't free. It comes with every paid Claude plan: Pro at $20 a month ($17 billed yearly), Max at $100 and Ultra at $200, plus Team and Enterprise seats. Or you pay per token through the API, where Anthropic puts the average at about <b>$13 per developer per active day</b>, $150 to $250 a month, with 90% of users under $30 a day. Which is cheaper depends on how much you use it: below, the plans, what a day costs per token on each model, a calculator, and what makes the bill climb.</p>
+</div></section>
+
+<section class="band tight" id="plans" data-toc="1. The plans"><div class="wrap">
+<h2>1. Claude Code with a Claude plan</h2>
+<div class="scroll"><table>
+<thead><tr><th>Plan</th><th class="n">Price</th><th>Usage</th><th>API credits</th></tr></thead>
+<tbody>
+<tr><td>Free</td><td class="n">$0</td><td>No Claude Code</td><td>None</td></tr>
+<tr><td><b>Pro</b></td><td class="n">$20 / month ($17 yearly)</td><td>Baseline</td><td>None</td></tr>
+<tr><td><b>Max</b></td><td class="n">$100 / month</td><td>5× Pro</td><td>$100 / month</td></tr>
+<tr><td><b>Ultra</b></td><td class="n">$200 / month</td><td>10× Pro per week</td><td>$200 / month</td></tr>
+<tr><td>Team Standard</td><td class="n">$25 / seat ($20 yearly)</td><td>More than Pro</td><td rowspan="2">Up to $500 / month, pooled</td></tr>
+<tr><td>Team Premium</td><td class="n">$125 / seat ($100 yearly)</td><td>5× Standard</td></tr>
+<tr><td>Enterprise</td><td class="n">$20 / seat + usage</td><td>Usage billed at API rates</td><td>None</td></tr>
+</tbody></table></div>
+<p>A plan is a flat fee with usage limits that reset every five hours and every week. When you hit them, you wait, or turn on usage credits and pay API rates for the rest. Plan usage is shared with the Claude apps, so chatting at claude.ai uses the same allowance.</p>
+<p>Inside a plan's limits, the main conversation also gets a 1-hour prompt cache instead of 5 minutes, so breaks cost less. Past the limit, on usage credits, it drops to 5 minutes; see <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">"prompt cache has likely expired"</a>.</p>
+</div></section>
+
+<section class="band tight" id="api" data-toc="2. Paying per token"><div class="wrap">
+<h2>2. Claude Code on the API: what a day costs</h2>
+<p>With an API key (or Bedrock, Google Cloud or Microsoft Foundry), you pay for every token. Claude Code resends your conversation on each step, so most input is read from cache, and the part that isn't gets written to it at 1.25 times the input price. Our estimate for three kinds of day:</p>
+{% set days = [("Light day: a few tasks", 5, 0.1, 0.9), ("Typical working day", 15, 0.3, 0.9), ("Heavy agent day", 40, 0.8, 0.9)] %}
+<div class="scroll"><table>
+<thead><tr><th>Day</th><th class="n">Input</th><th class="n">Output</th>{% for r in prows %}<th class="n">{{ r.name|replace('Claude ','') }}</th>{% endfor %}</tr></thead>
+<tbody>{% for label, i, o, c in days %}<tr><td>{{ label }}</td><td class="n">{{ i }}M</td><td class="n">{{ (o*1000)|int }}k</td>{% for r in prows %}<td class="n">{{ day(r, i, o, c) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p class="small">Estimates at Anthropic's list prices, 90% of input read from cache and the rest written at the 5-minute rate; output includes thinking tokens. Haiku 5.5 is shown at its rate for prompts under 100,000 tokens; longer prompts cost 5 times as much. Your own numbers: run <code>/usage</code> in Claude Code.</p>
+<p>That lines up with Anthropic's own figures: about $13 per developer per active day across enterprise deployments, and under $30 a day for 90% of users. Most of that is Opus or Sonnet; the model you leave as default decides more of the bill than anything else.</p>
+</div></section>
+
+<section class="band tight" id="calc" data-toc="Calculator"><div class="wrap">
+<h2>Claude Code cost calculator</h2>
+<div class="calc">
+<form onsubmit="return false">
+<p class="label" style="margin-bottom:8px">How you use it</p>
+<div class="presets">
+<button type="button" class="chip" aria-pressed="false" data-in="5" data-out="0.1">Light</button>
+<button type="button" class="chip" aria-pressed="true" data-in="15" data-out="0.3">Typical</button>
+<button type="button" class="chip" aria-pressed="false" data-in="40" data-out="0.8">Heavy agent use</button>
+</div>
+<div class="field"><label for="c-model">Main model</label><select id="c-model">{% for r in prows %}<option value="{{ r.slug }}"{% if r.slug == 'claude-sonnet-5-5' %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+<div class="two">
+<div class="field"><label for="c-in">Input tokens per day (millions)</label><input id="c-in" type="number" min="0" step="1" value="15" inputmode="decimal"></div>
+<div class="field"><label for="c-out">Output tokens per day (millions)</label><input id="c-out" type="number" min="0" step="0.1" value="0.3" inputmode="decimal"></div>
+</div>
+<div class="field"><label for="c-days">Days you use it per month: <span id="c-days-val">20</span></label><input id="c-days" type="range" min="1" max="31" step="1" value="20"></div>
+<p class="note" id="c-note" aria-live="polite"></p>
+</form>
+<div class="result" aria-live="polite">
+<p class="small" style="margin:0">Per month on the API, at list price</p>
+<div class="big" id="c-month">$0</div>
+<dl>
+<dt>Per day at list price</dt><dd id="c-day">$0</dd>
+<dt>OpenRouter, incl. 5.5% fee</dt><dd id="c-or">$0</dd>
+<dt>SayGM</dt><dd id="c-sg">$0</dd>
+<dt>Closest plan</dt><dd id="c-plan">—</dd>
+</dl>
+<a class="btn ghost" href="{{ base }}/cheapest-claude-api/">Compare every Claude route</a>
+</div>
+</div>
+<p class="small" style="margin-top:10px">Assumes 90% of input read from cache, the rest written at the 5-minute rate. Plans have usage limits rather than a token count, so "closest plan" compares price only.</p>
+</div></section>
+
+<section class="band tight" id="which" data-toc="3. Plan or API"><div class="wrap">
+<h2>3. Plan or API: which is cheaper?</h2>
+<ul>
+<li><b>You code with it most days:</b> a plan. At Anthropic's average of $150 to $250 a month in API tokens, Max ($100) or Ultra ($200) usually costs less, and Pro ($20) covers lighter daily use until you hit its limits.</li>
+<li><b>You use it now and then:</b> the API. A few light days a month cost less than Pro, and there's nothing to cancel.</li>
+<li><b>A team:</b> Team Standard or Premium seats for people who use it daily; Enterprise bills usage at API rates on top of the seat.</li>
+<li><b>Running it in scripts or CI:</b> the API. Plans are for you at the keyboard; automation belongs on an API key with a spend limit.</li>
+</ul>
+<p>Max and Ultra also include API credits worth the plan price, which covers scripts or a small app on the side. Those monthly credits can't be spent in Claude Code itself.</p>
+</div></section>
+
+<section class="band tight" id="drivers" data-toc="4. Why it gets expensive"><div class="wrap">
+<h2>4. What makes Claude Code expensive</h2>
+<ul>
+<li><b>The model.</b> Opus 5.5 costs twice Sonnet 5.5 per token, and Fable 5.2 four times. Subagents that don't set a model use your main one; see <a href="{{ base }}/guides/claude-code-subagents/">Claude Code subagents</a>.</li>
+<li><b>Long sessions.</b> Every step resends the whole conversation. A one-line question in a session that's been open all day still pays to re-read all of it. <code>/clear</code> between unrelated tasks is the cheapest habit there is.</li>
+<li><b>Cache misses after a break.</b> After 5 minutes on the API (an hour on a plan), the next message re-processes everything at the write price. <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">What that costs and how to avoid it</a>.</li>
+<li><b>Thinking.</b> Thinking tokens are billed as output, the expensive side. Lower <code>/effort</code> for simple tasks.</li>
+<li><b>Subagents, agent teams and background work.</b> Each subagent and teammate spends its own tokens; Anthropic says agent teams in plan mode use about 7 times the tokens of a normal session. Scheduled tasks and idle check-ins send your full context even while you're away.</li>
+<li><b>Big CLAUDE.md files and MCP servers.</b> They're loaded into every request. Keep CLAUDE.md short and turn off servers you don't use.</li>
+<li><b>Fast mode.</b> Twice the price per token on Opus 5.5 and Fable 5.2.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="check" data-toc="5. Check your cost"><div class="wrap">
+<h2>5. How to see what you're spending</h2>
+<ul>
+<li><b><code>/usage</code></b> shows the session's estimated cost at list price on the API, and on a plan, what's using your allowance (skills, subagents, MCP servers) with suggested fixes. Press <code>f</code> to have Claude Code apply the ones it can.</li>
+<li><b>The Prompt cache (main) line</b> in <code>/usage</code> shows how much input came from cache. Under about 80% in a long session usually means misses worth fixing.</li>
+<li><b>Teams:</b> the Claude Console's cost page and Claude Code dashboard (API), or the spend report in claude.ai's org analytics (Team and Enterprise).</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="less" data-toc="6. Pay less"><div class="wrap">
+<h2>6. How to pay less for Claude Code</h2>
+<p>The full list, ranked by how much each saves: <a href="{{ base }}/guides/save-tokens-claude-code/">how to save tokens in Claude Code</a>.</p>
+<ul>
+<li><b>Default to Sonnet 5.5</b> and switch to Opus with <code>/model</code> only for the hard parts.</li>
+<li><b><code>/clear</code> between tasks</b>, and <code>/compact</code> before a long break rather than after.</li>
+<li><b>On an API key, set <code>"promptCacheTtl": "1h"</code></b> if you often pause for more than 5 minutes.</li>
+<li><b>Give subagents a cheaper model</b> with <code>model: haiku</code> or <code>sonnet</code>.</li>
+<li><b>Buy the tokens cheaper.</b> Claude Code works with any Anthropic-compatible gateway through <code>ANTHROPIC_BASE_URL</code>. SayGM sells Claude about {{ ((1 - sn5.sg_in / sn5.in) * 100)|round|int }}% below Anthropic's list price today; see <a href="{{ base }}/cheapest-claude-api/">every Claude route compared</a>.</li>
+</ul>
+<p>Anthropic's full price list, with caching and batch prices, is on our <a href="{{ base }}/claude-api-pricing/">Claude API pricing</a> page.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/costs">Claude Code docs: manage costs effectively</a> (average cost per developer, cost drivers, /usage), <a href="https://claude.com/pricing">Claude plans</a> and <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic API pricing</a>, checked 8 December 2026. Daily costs are our estimates at list price. We earn a reward if you sign up to SayGM through our links; your price is the same.</p>
+</div></section>
+</article>
+<script>
+{
+const D={{ pjs|safe }};
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+const num=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:0};
+const C=0.9;
+const cost=(i,o,p)=>i*C*p.c+i*(1-C)*p.i*1.25+o*p.o;
+function update(){
+const m=D.find(x=>x.slug===$('c-model').value)||D[0];
+const i=num($('c-in').value),o=num($('c-out').value),d=num($('c-days').value);
+$('c-days-val').textContent=d;
+const day=cost(i,o,{i:m.in,o:m.out,c:m.cache});
+const orv=m.or_in!=null?cost(i,o,{i:m.or_in,o:m.or_out,c:m.or_cache!=null?m.or_cache:m.or_in}):null;
+const sg=m.sg_in!=null?cost(i,o,{i:m.sg_in,o:m.sg_out,c:m.sg_cache!=null?m.sg_cache:m.sg_in}):null;
+const month=day*d;
+$('c-day').textContent=fmt.format(day);
+$('c-month').textContent=fmt.format(month);
+$('c-or').textContent=orv!=null?fmt.format(orv*d):'not sold';
+$('c-sg').textContent=sg!=null?fmt.format(sg*d):'not sold';
+$('c-plan').textContent=month<20?'API is cheaper than Pro ($20)':month<100?'Pro ($20), if its limits are enough':month<200?'Max ($100)':'Ultra ($200)';
+$('c-note').textContent=m.slug==='claude-haiku-5-5'?'Haiku 5.5 prompts over 100k tokens cost 5× more; long Claude Code sessions often pass that.':'';
+}
+['c-model','c-in','c-out','c-days'].forEach(id=>$(id).addEventListener('input',()=>{document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed','false'));update()}));
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{$('c-in').value=b.dataset.in;$('c-out').value=b.dataset.out;update();document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+update();
+}
+</script>
+{% endblock %}

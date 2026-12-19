@@ -1,0 +1,111 @@
+{% extends "_base.html" %}
+{% set a3 = bs["gpt-6-3-astra"] %}{% set a2 = bs["gpt-6-2-astra"] %}{% set s2 = bs["gpt-6-2-sol"] %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#prices">Prices</a><a href="#caching">Caching</a><a href="#bills">Bigger bills</a><a href="#persistent">Persistent mode</a><a href="{{ base }}/check/">Free cost check</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>GPT-6.3 Astra API cost and prompt caching: what changed from GPT-6.2</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 14 December 2026. Checked against OpenAI's docs on 14 December 2026.</p>
+<p class="lede"><b>Short answer:</b> GPT-6.3 Astra, released on 11 December, costs exactly the same per token as GPT-6.2 Astra: $8 per million input tokens, $0.40 cached and $40 output. Prompt caching works the same way too. What can make your bill bigger is the number of tokens: in one published test 6.3 wrote about three times as much output for the same prompt, and the new Persistent mode can reason for up to 24 hours.</p>
+<div class="quickfix"><b>Before you switch from 6.2 to 6.3:</b> keep your system prompt in a <code>developer</code> message (not <code>instructions</code>), set <code>max_output_tokens</code>, pick a reasoning effort on purpose, and run 20 to 50 of your real tasks on both models to compare the bill, not just the quality.</div>
+</div></section>
+
+<section class="band tight" id="prices" data-toc="1. Prices"><div class="wrap">
+<h2>1. What GPT-6.3 Astra costs</h2>
+<div class="scroll"><table>
+<thead><tr><th>Model, route</th><th class="r">Input</th><th class="r">Cached input</th><th class="r">Output</th></tr></thead>
+<tbody>
+<tr><td><a href="{{ base }}/models/gpt-6-3-astra/">GPT-6.3 Astra</a>, OpenAI list price</td><td class="r">{{ a3.f.list_in }}</td><td class="r">$0.40</td><td class="r">{{ a3.f.list_out }}</td></tr>
+<tr><td>GPT-6.3 Astra, SayGM</td><td class="r">{{ a3.f.sg_in }}</td><td class="r">{{ a3.f.sg_cache }}</td><td class="r">{{ a3.f.sg_out }}</td></tr>
+<tr><td><a href="{{ base }}/models/gpt-6-2-astra/">GPT-6.2 Astra</a>, OpenAI list price</td><td class="r">{{ a2.f.list_in }}</td><td class="r">$0.40</td><td class="r">{{ a2.f.list_out }}</td></tr>
+<tr><td>GPT-6.2 Astra, SayGM</td><td class="r">{{ a2.f.sg_in }}</td><td class="r">{{ a2.f.sg_cache }}</td><td class="r">{{ a2.f.sg_out }}</td></tr>
+<tr><td><a href="{{ base }}/models/gpt-6-2-sol/">GPT-6.2 Sol</a>, OpenAI list price</td><td class="r">{{ s2.f.list_in }}</td><td class="r">$0.10</td><td class="r">{{ s2.f.list_out }}</td></tr>
+</tbody></table></div>
+<p class="small">USD per million tokens, short-context requests. Prices checked {{ checked_human }}.</p>
+<ul>
+<li><b>Same list price as 6.2 Astra.</b> OpenAI kept every per-token rate unchanged.</li>
+<li><b>Smaller gateway discount, for now.</b> SayGM sells 6.3 Astra about {{ ((1 - a3.saygm["in"] / a3.list["in"]) * 100)|round|int }}% below list, against about {{ ((1 - a2.saygm["in"] / a2.list["in"]) * 100)|round|int }}% for 6.2 Astra, so on SayGM today 6.2 Astra is the cheaper Astra. New models often get deeper gateway discounts after a few weeks; the <a href="{{ base }}/models/gpt-6-3-astra/">model page</a> tracks it twice a day.</li>
+<li><b>Sol is still a quarter of the price.</b> There's no GPT-6.3 Sol; GPT-6.2 Sol remains OpenAI's mid-tier model at $2 / $10.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="caching" data-toc="2. Caching: same rules"><div class="wrap">
+<h2>2. Prompt caching: the same rules as GPT-6.2</h2>
+<p>OpenAI's prompt caching guide groups GPT-6.3 Astra with the other GPT-5.6-and-later models, so everything you know from 6.2 still applies:</p>
+<ul>
+<li><b>Automatic, with optional breakpoints.</b> A breakpoint is placed at the latest eligible message; you can set your own with <code>prompt_cache_breakpoint</code>.</li>
+<li><b>Minimum 1,024 tokens</b> of visible input before anything is cached.</li>
+<li><b>Reads cost 5% of input</b> ($0.40 per million), one of the five models with the 0.05× read rate.</li>
+<li><b>Writes cost 1.25× input</b> for the default 30-minute cache, or 2.5× for the 12-hour cache (<code>prompt_cache_options.ttl</code>, Responses API only).</li>
+</ul>
+<h3>The four ways your cache still breaks</h3>
+<ol>
+<li><b>System prompt in <code>instructions</code>.</b> From GPT-6.2 on, top-level <code>instructions</code> are placed after the input and billed at the full input price on every call, even on a cache hit. Put reusable instructions in the first <code>developer</code> message instead. <a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/">How to check and fix it</a></li>
+<li><b>Changing the reasoning effort between calls.</b> It can rewrite hidden instructions at the start of the prompt. On GPT-6 models, append a <code>configuration_update</code> input item instead of changing <code>reasoning.effort</code>.</li>
+<li><b>Changing tools.</b> Keep tool names, schemas and order identical; restrict them with <code>allowed_tools</code> or <code>tool_choice: "none"</code> rather than removing them.</li>
+<li><b>Compaction.</b> Summarising or trimming history (<code>context_management</code>) stops reuse from the first changed token onward.</li>
+</ol>
+<h3>Check it in two calls</h3>
+<pre><code>from openai import OpenAI
+client = OpenAI()
+SYSTEM = open("system_prompt.md").read()   # over 1,024 tokens
+
+def ask(text):
+    r = client.responses.create(
+        model="gpt-6.3-astra",
+        input=[
+            {"role": "developer", "content": [{"type": "input_text", "text": SYSTEM}]},
+            {"role": "user", "content": text},
+        ],
+        max_output_tokens=2000,
+    )
+    d = r.usage.input_tokens_details
+    print(r.usage.input_tokens, d.cached_tokens, d.cache_write_tokens)
+
+ask("Summarise the open issues.")
+ask("Now list the three most urgent.")   # cached_tokens should cover SYSTEM</code></pre>
+<p class="small"><code>cached_tokens</code> counts tokens billed at the read price and leaves out tokens charged as writes; <code>cache_write_tokens</code> is split into 30-minute and 12-hour writes.</p>
+<p><b>What it's worth:</b> an agent with an 8,000-token system prompt running 500 tasks of 40 steps a month pays $1,280 for that prompt in <code>instructions</code> on 6.3 Astra, and about $102 as a cached developer message: one write per task, 39 reads.</p>
+</div></section>
+
+<section class="band tight" id="bills" data-toc="3. Why bills grow"><div class="wrap">
+<h2>3. Same price per token, bigger bills</h2>
+<p>Caching only discounts input. On Astra, output costs five times input, and that's where 6.3 can cost more:</p>
+<ul>
+<li><b>More output per task.</b> In AIML API's hands-on test, 6.3 Astra used 13,625 completion tokens where 6.2 Astra used 4,200 for the same short prompt. One test isn't a rule, but if your tasks behave like that, 1,000 tasks cost about $545 in output on 6.3 against $168 on 6.2.</li>
+<li><b>Persistent mode</b> (below) is built to keep working for hours.</li>
+<li><b>Audio and video input.</b> 6.3 Astra accepts audio directly and can inspect recordings with the video tool; long media adds input tokens fast.</li>
+</ul>
+<p><b>What to do:</b> set <code>max_output_tokens</code> to the longest answer you need, use the lowest reasoning effort that passes your tests, and compare total cost per task on 6.2 and 6.3 before moving everything.</p>
+</div></section>
+
+<section class="band tight" id="persistent" data-toc="4. Persistent mode"><div class="wrap">
+<h2>4. Persistent mode: a 24-hour job, billed by the token</h2>
+<p>Persistent reasoning is new in GPT-6.3 Astra. You set <code>reasoning.experimental.persistent.deadline</code> to <code>"24h"</code> (the only supported value), include the hosted clock tool, and leave the reasoning effort unset. OpenAI says plainly that it can increase token usage and cost.</p>
+<ul>
+<li><b>Run it in background mode</b> and poll for the result; in background mode, time in the queue counts towards the deadline.</li>
+<li><b>Not available</b> with a fixed reasoning effort, the Conversations API, the <code>truncation</code> parameter or multi-agent runs.</li>
+<li><b>Try it on a few tasks first</b> and compare token usage against a normal reasoning effort, as OpenAI suggests, before you let it loose on a queue.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist before switching to GPT-6.3 Astra</h2>
+<ul>
+<li>System prompt in a <code>developer</code> message, byte-identical and first.</li>
+<li><code>max_output_tokens</code> set; reasoning effort chosen on purpose.</li>
+<li>Effort changes through <code>configuration_update</code>; tools stable.</li>
+<li>20 to 50 real tasks run on 6.2 and 6.3: compare cost per task, not just quality.</li>
+<li>Persistent mode only for jobs that need it, in background mode.</li>
+</ul>
+<p>Want this checked in your own code? Paste a public repo into the <a href="{{ base }}/check/">free LLM cost check</a>, or <a href="{{ base }}/audit/">ask for a free hand audit</a>. Every model's cache prices and minimums are in <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
+<p class="small">Sources: <a href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI prompt caching guide</a>, <a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3 Astra model page</a>, <a href="https://developers.openai.com/api/docs/guides/persistent-reasoning">OpenAI persistent reasoning guide</a>, <a href="https://community.openai.com/t/introducing-gpt-6-3-astra-with-stronger-coding-native-audio-and-video-understanding-and-persistent-mode/1429732">OpenAI's GPT-6.3 Astra announcement</a>, <a href="https://aimlapi.com/blog/gpt-6-3-astra-review">AIML API's GPT-6.3 Astra test</a>, read 14 December 2026.</p>
+</div></section>
+</article>
+{% endblock %}

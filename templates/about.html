@@ -1,0 +1,40 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="{{ base }}/skill/">Free skill</a><a href="#contact">Contact</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="About"><div class="wrap">
+<h1>About {{ site.brand }}</h1>
+<p class="lede">{{ site.brand }} compares what the same AI models cost across direct maker APIs, big clouds and gateways, checks the prices every day, and publishes audits of real projects that show where tokens get wasted. It's a small independent site run by {% if site.author.url %}<a href="{{ site.author.url }}" rel="author">{{ site.author.name }}</a>{% else %}{{ site.author.name or site.brand }}{% endif %}, who also maintains the open-source <a href="https://github.com/florijan12/llm-cost-audit">llm-cost-audit skill</a>. It is not affiliated with any model maker, cloud or gateway.</p>
+</div></section>
+
+<section class="band tight" id="prices" data-toc="How we check prices"><div class="wrap">
+<h2>How we check prices</h2>
+<ul>
+<li><b>Every day, automatically.</b> A scheduled job reads OpenRouter's per-provider price list, SayGM's public model list, Engy's pricing API, and cloud/host feeds for each of the {{ n_models }} models we track, then rebuilds the site. Every page shows the date of the last update.</li>
+<li><b>OpenRouter at its cheapest.</b> For open models, where several providers compete, we take the cheapest provider that is currently up, and we add OpenRouter's 5.5% card fee because that's what you pay when you top up by card.</li>
+<li><b>Big moves are held, not guessed.</b> If a price moves by more than 60% in a day, the job keeps the last confirmed price until someone checks it, and the page says when that price was last confirmed.</li>
+<li><b>List prices from the makers and clouds.</b> Anthropic, OpenAI, Google, AWS Bedrock, Google Vertex AI and Azure prices come from their own pricing pages and catalogs, linked at the bottom of every page.</li>
+<li><b>Lowest route highlighted objectively.</b> Every table highlights whichever tracked route is lowest on a standard 5:1 input-to-output mix—whether that's a maker's direct API, a cloud, OpenRouter, SayGM or Engy—and lists privacy, region and SLA trade-offs alongside price.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="money" data-toc="How we earn money"><div class="wrap">
+<h2>How we earn money</h2>
+<p>Some gateway links on this site (currently SayGM and Engy) are affiliate links: we earn a commission if you sign up and add credit. Your price is the same either way, and we never accept payment to alter a ranking, highlight a provider or change a verdict. We have no commercial relationship with OpenRouter, Anthropic, OpenAI, Google, AWS or Azure. Every page carries a disclosure at the top.</p>
+<p>Affiliate commissions help keep the daily price tracking, the open-source cost audits, the <a href="{{ base }}/check/">repo scanner</a> and the <a href="{{ base }}/skill/">MIT-licensed cost audit skill</a> free.</p>
+</div></section>
+
+<section class="band tight" id="publish" data-toc="What we publish"><div class="wrap">
+<h2>What we publish</h2>
+<ul>
+{% for p in posts %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a> ({{ p.date_human }})</li>
+{% endfor %}</ul>
+<p>Audits name the exact commit we read and say which numbers are estimates. When we find a bug in an open-source project, we also report it to its maintainers, with the fix.</p>
+</div></section>
+
+<section class="band tight" id="contact" data-toc="Contact"><div class="wrap">
+<h2>Contact and corrections</h2>
+<p>Spotted a wrong price, a broken link or an unfair comparison? Send a message to <a href="https://x.com/lesspertoken" rel="me">@lesspertoken on X</a>. For the cost audit skill, open an issue on <a href="https://github.com/florijan12/llm-cost-audit/issues">its GitHub repository</a>. We correct confirmed price errors as soon as we can. More ways to reach us are on the <a href="{{ base }}/contact/">contact page</a>; see also our <a href="{{ base }}/privacy/">privacy policy</a> and <a href="{{ base }}/terms/">terms</a>.</p>
+</div></section>
+</article>
+{% endblock %}

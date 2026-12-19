@@ -1,0 +1,74 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="{{ base }}/skill/">Free skill</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block cta_title %}Found the waste? Pay less for the tokens you keep{% endblock %}
+{% block main %}
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>LLM cost audit: a free AI skill that finds wasted tokens</h1>
+<p class="lede">Point Claude (or any agent that supports Agent Skills) at your project and ask "why is our LLM bill so high?". It scans your code's API calls, flags the waste and tells you in dollars what each fix would save.</p>
+<p><a class="btn" href="{{ base }}/llm-cost-audit.skill" download>Download llm-cost-audit.skill</a> <a class="btn ghost" href="{{ skill_repo }}">Read the code on GitHub</a></p>
+<p class="small">Version {{ skill_version }}, MIT license, <a href="{{ skill_repo }}">source on GitHub</a>. Two Python scripts (Python 3.8 or later, no packages) and a Markdown playbook; nothing is sent anywhere. Prices inside checked {{ skill_prices_human }}.</p>
+</div></section>
+
+<section class="band tight" id="what" data-toc="What it does"><div class="wrap">
+<h2>What it does</h2>
+<ul>
+<li><b>Scans</b> the codebase for Anthropic, OpenAI, Gemini, LiteLLM and Vercel AI SDK calls, and for calls made through LangChain, Pydantic AI, LlamaIndex, CrewAI, DSPy, AutoGen, Haystack, Semantic Kernel, the OpenAI Agents SDK, smolagents and Mastra. It warns when caching is switched on for direct Anthropic only, the gap we found in <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a>.</li>
+<li><b>Flags</b> likely waste: no caching, timestamps or random IDs that break the cache, a new <code>prompt_cache_key</code> per request, GPT-6.2 system prompts in the uncached <code>instructions</code> field, unbounded chat history, frontier models on simple tasks, missing output limits, per-item loops that could be batch jobs, and premium modes such as Claude fast mode.</li>
+<li><b>Checks Claude Code setups:</b> subagents in <code>.claude/agents/</code> that run on the main model, often Opus, and agent libraries too big for every request.</li>
+<li><b>Estimates</b> the monthly saving of each fix from real per-token prices.</li>
+<li><b>Writes a report</b> ordered by dollars saved, with before and after code, and applies the fixes if you ask.</li>
+</ul>
+<p>It covers the six techniques from <a href="{{ base }}/blog/token-saving-basics/">How to cut your LLM API bill</a>: caching, routing to a smaller model, shorter outputs, batch APIs, trimming context and where you buy the tokens.</p>
+</div></section>
+
+<section class="band tight" id="install" data-toc="Install"><div class="wrap">
+<h2>Install</h2>
+<ul>
+<li><b>Claude apps:</b> download the file above and upload it under Skills in Claude's settings.</li>
+<li><b>Claude Code:</b> the .skill file is a zip. Unzip it and copy the <code>llm-cost-audit</code> folder into <code>~/.claude/skills/</code> (all projects) or <code>.claude/skills/</code> in one project.</li>
+<li><b>Other agents:</b> any agent that reads <code>SKILL.md</code> skills can use the unzipped folder as is.</li>
+</ul>
+<p>Then ask: "audit our LLM costs".</p>
+</div></section>
+
+<section class="band tight" id="example" data-toc="Example"><div class="wrap">
+<h2>Example</h2>
+<p>A coding agent on Claude Sonnet 5.5 with 50M input and 2M output tokens a month. The scan found a timestamp at the top of the system prompt that broke caching on every call. Fixing the code comes first; where you buy the tokens is an optional last step.</p>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th class="n">Monthly cost</th></tr></thead>
+<tbody>
+<tr><td>Bill today, list price</td><td class="n">${{ "%.2f"|format(ex.now) }}</td></tr>
+<tr class="you"><td><b>1. Fix the cache</b> (85% of input read from cache)</td><td class="n">${{ "%.2f"|format(ex.cache) }} <span class="save-tag">−{{ ex.cache_pct }}%</span></td></tr>
+<tr><td><b>2. Cap output length</b> (30% shorter answers)</td><td class="n">${{ "%.2f"|format(ex.short) }} <span class="save-tag">−{{ ex.short_pct }}%</span></td></tr>
+<tr><td>Optional: switch to lowest tracked gateway (e.g. SayGM)</td><td class="n">${{ "%.2f"|format(ex.gw) }} <span class="save-tag">−{{ ex.gw_pct }}%</span></td></tr>
+</tbody></table></div>
+<p class="small">Each step builds on the one above. Numbers from the skill's own estimator and price snapshot, checked {{ skill_prices_human }}; cache writes aren't counted. Steps 1 and 2 save the same share wherever you buy tokens. Gateway prices change often, and on some open models OpenRouter is currently cheaper; the estimator says so when that's the case.</p>
+</div></section>
+
+<section class="band tight" id="report" data-toc="Sample report"><div class="wrap">
+<h2>Sample report</h2>
+<p>What you get back, shortened. This is a demo project, not a real audit; our <a href="{{ base }}/blog/open-source-llm-cost-audits/">audits of open-source projects</a> are real ones.</p>
+<div class="report">
+<p><b>LLM cost audit: support-agent (demo)</b></p>
+<p><b>Estimated saving:</b> ${{ "%.2f"|format(ex.total_save) }} a month ({{ ex.short_pct }}%), about ${{ "{:,.0f}".format(ex.total_year) }} a year, on 50M input and 2M output tokens a month on Claude Sonnet 5.5 (from your usage export).</p>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Technique</th><th>Where</th><th>What's happening</th><th class="n">Est. saving</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Caching</td><td><code>agent/prompt.py:12</code></td><td>The system prompt starts with the current time, so the 8,000-token prefix never matches and every call pays full input price.</td><td class="n">${{ "%.2f"|format(ex.cache_save) }}/mo</td><td>10 min</td></tr>
+<tr><td>2</td><td>Shorter outputs</td><td><code>agent/run.py:48</code></td><td>No <code>max_tokens</code>; replies often restate the whole file before the change.</td><td class="n">${{ "%.2f"|format(-ex.short_save) }}/mo</td><td>30 min</td></tr>
+</tbody></table></div>
+<p><b>Fix 1, before:</b></p>
+<pre><code>system = f"Current time: {datetime.now()}\n\n" + AGENT_INSTRUCTIONS</code></pre>
+<p><b>After:</b> keep the stable part first and cache it; send the time with the user's message instead.</p>
+<pre><code>system = [{"type": "text", "text": AGENT_INSTRUCTIONS,
+           "cache_control": {"type": "ephemeral"}}]
+messages = [{"role": "user", "content": f"(time: {datetime.now()}) {question}"}]</code></pre>
+<p class="small">Confirm it with <code>cache_read_input_tokens</code> in the usage block: it should be above 0 from the second call on. Caveat: the 85% hit rate assumes calls are less than 5 minutes apart; check your traffic.</p>
+</div>
+</div></section>
+
+<section class="band tight" id="disclosure" data-toc="Disclosure"><div class="wrap">
+<h2>Disclosure</h2>
+<p>{{ site.brand }} earns an affiliate commission on SayGM and Engy links at no extra cost to you. The skill reports gateway prices neutrally next to direct list prices and recommends direct or cloud regional routes for secrets and regulated client data. Every code-level fix saves money whichever provider you use.</p>
+</div></section>
+{% endblock %}

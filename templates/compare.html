@@ -1,0 +1,176 @@
+{% extends "_base.html" %}
+{% import "_macros.html" as mx %}
+{% block nav %}<a href="#prices">Prices</a><a href="{{ base }}/price-index/">Price index</a><a href="{{ base }}/alternatives/">Alternatives</a><a href="{{ base }}/guides/">Guides</a><a href="{{ base }}/check/">Free cost check</a><a href="{{ base }}/blog/">Blog</a>{% endblock %}
+{% block main %}
+<section class="band hero" id="overview" data-toc="Price overview">
+<div class="wrap">
+<div class="hero-copy">
+<h1>LLM API prices compared across <em>direct, cloud and gateways</em></h1>
+<p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}. <a href="#method">How we check</a></p>
+<p class="lede">Independent daily prices for Claude, GPT, Gemini and open models across makers' direct APIs, AWS Bedrock, Google Vertex AI, Azure, OpenRouter, SayGM and Engy—showing whichever route costs least today and the trade-offs of each. <a href="#choose">How to choose a route</a></p>
+<div class="hi-line">
+<a class="btn" href="#prices">See all model prices</a>
+<a class="btn ghost" href="{{ base }}/check/">Scan a repo for wasted tokens</a>
+<span class="small">Updated twice daily. Compare <a href="{{ base }}/alternatives/openrouter/">18 gateways side by side</a> or track the daily <a href="{{ base }}/price-index/">AI API price index</a>.</span>
+</div>
+</div>
+<div id="lpt-hero-chart">
+<div class="chart">
+<div class="chart-head">
+<h2 id="chart-title">Monthly cost at 10M input + 2M output tokens</h2>
+<div class="legend"><span><i class="key" style="background:var(--or)"></i>Maker list price</span><span><i class="key" style="background:var(--good)"></i>Lowest tracked route</span></div>
+</div>
+<div id="chart-rows"></div>
+<p class="small" style="margin-top:8px">Each row labels the lowest tracked route today and how much it differs from maker list price. <span id="chart-note"></span></p>
+</div>
+</div>
+</div></section>
+
+<section class="band tight" id="prices" data-toc="Prices"><div class="wrap">
+<h2>Prices per <em>million tokens</em></h2>
+<p>Input / output per million tokens, in US dollars. OpenRouter includes its 5.5% credit fee. Green marks the lowest tracked route in each row. Click any model for cached-input rates, regional clouds and full trade-offs.</p>
+<div id="lpt-price-explorer" data-checked-human="{{ checked_human }}" data-checked-at="{{ checked_at }}">
+<div class="controls">
+<div class="field"><label for="tbl-search">Find a model</label><input id="tbl-search" type="search" placeholder="Claude, GPT, DeepSeek…" autocomplete="off"></div>
+<div class="field"><label for="tbl-sort">Sort by</label><select id="tbl-sort"><option value="maker">Maker</option><option value="save">Biggest spread vs list</option><option value="cheap">Lowest cost</option></select></div>
+</div>
+<div class="presets" id="tbl-modes" role="group" aria-label="Workload view" style="margin:12px 0 6px">
+<button type="button" class="chip tbl-mode" data-mode="std" aria-pressed="true">Standard (per 1M tokens)</button>
+<button type="button" class="chip tbl-mode" data-mode="cache" aria-pressed="false">Coding agent (85% cached)</button>
+<button type="button" class="chip tbl-mode" data-mode="batch" aria-pressed="false">Batch API (50% off direct)</button>
+</div>
+<p class="small" id="tbl-mode-note" style="margin:0 0 18px">Showing standard per-1M input / output rates (5:1 uncached mix for "Vs list"). Switch views to see how prompt caching or direct Batch APIs change which route is cheapest.</p>
+
+<h3 id="frontier-prices">Frontier models: Claude, GPT and Gemini</h3>
+<div class="scroll">
+<table>
+<thead><tr><th>Model</th><th class="n">List price</th><th class="n hide-sm">Big clouds</th><th class="n">OpenRouter</th><th class="n"><a href="/go/home-table/" rel="sponsored noopener" target="_blank">SayGM</a></th><th class="n">Vs list</th></tr></thead>
+<tbody class="tbl-body" data-kind="frontier">
+{% for g in groups if g.name != "Open models" %}
+<tr class="grp"><th colspan="6">{{ g.name }}</th></tr>
+{% for m in g.models %}
+<tr data-slug="{{ m.slug }}" data-name="{{ m.name }}" data-save="{{ m.best_vs_list }}" data-sg="{{ m.best_blend }}"><td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a>{% if m.note %}*{% endif %}{% if m.tag %} <span class="tag">{{ m.tag }}</span>{% endif %}</td><td class="n{% if m.best_route == m.maker %} best{% endif %}"><span class="io">{{ m.f.list_in }}<span class="sl"> / </span><span class="o">{{ m.f.list_out }}</span></span></td><td class="n cloud hide-sm{% if m.cloud and m.best_route in ('AWS Bedrock', 'Google Vertex AI', 'Azure') %} best{% endif %}">{% if m.cloud %}{{ m.cloud.in }} / {{ m.cloud.out }}<span class="where">{{ m.cloud.where }}</span>{% else %}<span class="na" title="Not found on AWS Bedrock, Google Vertex AI or Azure">—</span>{% endif %}</td><td class="n{% if m.best_route == 'OpenRouter' %} best{% endif %}"><span class="io">{{ m.f.or_in }}<span class="sl"> / </span><span class="o">{{ m.f.or_out }}</span></span></td><td class="n{% if m.best_route == 'SayGM' %} best{% endif %}"><span class="io">{{ m.f.sg_in }}<span class="sl"> / </span><span class="o">{{ m.f.sg_out }}</span></span></td><td class="n save{% if m.best_vs_list <= 0 %} worse{% endif %}">{% if m.best_vs_list > 0 %}−{{ m.best_vs_list }}%{% else %}list{% endif %}<span class="where">{{ m.best_route }}</span></td></tr>
+{% endfor %}
+{% endfor %}
+<tr class="tbl-empty" style="display:none"><td colspan="6" class="empty">No Claude, GPT or Gemini model matches.</td></tr>
+</tbody>
+</table>
+</div>
+{{ mx.tablemeta(checked_human, checked_at) }}
+
+<h3 id="open-prices" style="margin-top:36px">Open models: DeepSeek, GLM, Qwen and Kimi</h3>
+<div class="scroll">
+<table>
+<thead><tr><th>Model</th><th class="n hide-sm">List price</th><th class="n">OpenRouter†</th><th class="n"><a href="/go/home-table/" rel="sponsored noopener" target="_blank">SayGM</a></th><th class="n"><a href="/go/engy-home-table/" rel="sponsored noopener" target="_blank">Engy</a></th><th class="n">Vs list</th></tr></thead>
+<tbody class="tbl-body" data-kind="open">
+{% for g in groups if g.name == "Open models" %}{% for m in g.models %}
+<tr data-slug="{{ m.slug }}" data-name="{{ m.name }}" data-save="{{ m.best_vs_list }}" data-sg="{{ m.best_blend }}"><td><a href="{{ base }}/models/{{ m.slug }}/">{{ m.name }}</a>{% if m.note %}*{% endif %}{% if m.tag %} <span class="tag">{{ m.tag }}</span>{% endif %}</td><td class="n hide-sm{% if m.best_route == m.maker %} best{% endif %}"><span class="io">{{ m.f.list_in }}<span class="sl"> / </span><span class="o">{{ m.f.list_out }}</span></span></td><td class="n{% if m.best_route == 'OpenRouter' %} best{% endif %}"><span class="io">{{ m.f.or_in }}<span class="sl"> / </span><span class="o">{{ m.f.or_out }}</span></span></td><td class="n{% if m.best_route == 'SayGM' %} best{% endif %}"><span class="io">{{ m.f.sg_in }}<span class="sl"> / </span><span class="o">{{ m.f.sg_out }}</span></span></td><td class="n{% if m.best_route == 'Engy' %} best{% endif %}">{% if m.f.en_in %}<span class="io">{{ m.f.en_in }}<span class="sl"> / </span><span class="o">{{ m.f.en_out }}</span></span>{% else %}<span class="na">—</span>{% endif %}</td><td class="n save{% if m.best_vs_list <= 0 %} worse{% endif %}">{% if m.best_vs_list > 0 %}−{{ m.best_vs_list }}%{% else %}list{% endif %}<span class="where">{{ m.best_route }}</span></td></tr>
+{% endfor %}{% endfor %}
+<tr class="tbl-empty" style="display:none"><td colspan="6" class="empty">No open model matches.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="small" style="margin-top:10px">"Vs list" compares the lowest tracked route against the model maker's list price. Green marks the lowest route in each row for the active workload view. Click any model to compare cached rates, cloud regions and direct hosts.</p>
+<details class="notes-more" id="half"><summary>Why do gateway, cloud and direct prices differ? Notes on individual models</summary>
+<p>Direct APIs (Anthropic, OpenAI, Google) publish list prices, give earliest access to new features, and offer 50%-off Batch APIs. Big clouds (AWS Bedrock, Google Vertex AI, Azure) usually bill list price on global endpoints (~10% more for regional EU/US endpoints) and draw from committed cloud spend. OpenRouter passes through provider prices plus a 5.5% credit fee (8% on Business) across 600+ models. Discount gateways such as SayGM (which routes through Bittensor miners) and Engy publish selected models below list price; verify rate limits, caching behavior and data terms before moving production workloads.</p>
+<p class="small">{% for m in noted %}*{{ m.note }} {% endfor %}†OpenRouter's price for open models reflects its cheapest active provider, which may run fp4 or fp8 quantized weights. Big clouds: cheapest standard endpoint of AWS Bedrock, Google Vertex AI and Azure before committed-use discounts; — means none of the three lists it{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}.</p>
+</details>
+</div></section>
+
+{{ mx.calculator(site, "Estimate your monthly API cost") }}
+
+{{ mx.switch(site, "claude-sonnet-5-5", "Claude Sonnet 5.5", true) }}
+
+<section class="band tight" id="check" data-toc="Check your repo"><div class="wrap">
+<h2>Is your code <em>wasting tokens?</em></h2>
+<p>Paste a public GitHub repo. In under a minute you'll see Claude calls without prompt caching, timestamps that break the cache, calls with no output limit and more, each with the file, the line and the fix. Free, no signup.</p>
+<style>#check form{grid-template-columns:minmax(0,1fr) auto;align-items:end;max-width:760px}@media(max-width:820px){ #check form{grid-template-columns:minmax(0,1fr)}}</style>
+<form class="calc" action="{{ base }}/check/" method="get">
+<div class="field"><label for="home-repo">Public GitHub repo</label><input id="home-repo" name="repo" type="url" required placeholder="https://github.com/owner/repo" autocomplete="off"></div>
+<div><button class="btn" type="submit">Check this repo</button></div>
+</form>
+<p class="small" style="margin-top:10px">Your browser reads the files straight from GitHub; nothing is sent to us. Want a person to look? <a href="{{ base }}/audit/">Free hand audit</a>.</p>
+</div></section>
+
+<section class="band tight" id="choose" data-toc="How to choose"><div class="wrap">
+<h2>How to choose the right route</h2>
+<p>Per-token price is only one factor. Here is how the six main route categories compare on pricing, caching, batching and compliance.</p>
+<div class="scroll" style="margin:18px 0 20px">
+<table>
+<thead><tr><th>Route type</th><th>Pricing vs list</th><th>Prompt caching</th><th>50% Batch API</th><th>EU residency / DPA</th><th>Watch out for</th></tr></thead>
+<tbody>
+<tr><td><b>Direct maker APIs</b><span class="where">Anthropic, OpenAI, Google</span></td><td>List price</td><td>Full native support</td><td>Yes (async 24h)</td><td>Formal DPA; EU on OpenAI</td><td>Full list rate on live requests; separate key per maker</td></tr>
+<tr><td><b>Big clouds</b><span class="where">Bedrock, Vertex AI, Azure</span></td><td>List (global); +10% regional</td><td>Native (Bedrock uses <code>cachePoint</code>)</td><td>Yes (selected models)</td><td>Yes — EU &amp; US regions + cloud DPA</td><td>Regional surcharge; newer models can lag direct launch</td></tr>
+<tr><td><b>OpenRouter</b><span class="where">600+ models, one key</span></td><td>Provider price + 5.5% fee</td><td>Pass-through (provider-sticky)</td><td>No</td><td>ZDR filters; EU on Business (8%)</td><td>5.5% credit fee; cheapest open hosts may run fp4/fp8</td></tr>
+<tr><td><b><a href="/go/home-table/" rel="sponsored noopener" target="_blank">SayGM</a></b><span class="where">Discount gateway (affiliate)</span></td><td>Below list on Claude, GPT, Gemini</td><td>Supported on most models</td><td>No</td><td>Intel TDX enclave; no fixed region</td><td>Prepaid; rates &amp; availability can change; keep a fallback</td></tr>
+<tr><td><b><a href="/go/engy-home-table/" rel="sponsored noopener" target="_blank">Engy</a></b><span class="where">Open-model gateway (affiliate)</span></td><td>Below list on selected open models</td><td>Automatic where listed</td><td>No</td><td>Check terms per model</td><td>Open models only; narrower catalogue than OpenRouter</td></tr>
+<tr><td><b>BYOK / self-hosted</b><span class="where">LiteLLM, Cloudflare, Vercel</span></td><td>0% token markup (your keys)</td><td>Native provider caching</td><td>Native provider batch</td><td>Depends on your underlying keys</td><td>You manage provider accounts (or self-host for LiteLLM)</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Need prompts kept inside Europe? See <a href="{{ base }}/guides/eu-data-residency-llm-api/">every EU data residency route and what it costs</a>. Comparing gateways in detail? See <a href="{{ base }}/saygm-vs-openrouter/">SayGM vs OpenRouter</a> or <a href="{{ base }}/alternatives/openrouter/">all 18 OpenRouter alternatives</a>.</p>
+{% if alt %}<div class="hi-line" style="margin:12px 0 0"><a class="btn ghost" href="{{ base }}/alternatives/openrouter/">Compare all gateways side by side</a><a class="btn ghost" href="{{ base }}/cheapest-llm-api/">See cheapest route per model</a></div>{% endif %}
+</div></section>
+
+<section class="band tight" id="privacy" data-toc="Privacy"><div class="wrap">
+<h2>How different routes handle <em>your prompts</em></h2>
+<div class="cols">
+<div>
+<p>For closed models (Claude, GPT, Gemini), the model maker or cloud host always processes your prompt regardless of which gateway sits in front. What changes between routes is who can inspect requests in transit, what metadata is logged, and which legal region processes the traffic.</p>
+<p>Direct APIs and major clouds offer formal DPAs and regional endpoints (Bedrock EU, Vertex EU, OpenAI EU projects). Pass-through gateways like OpenRouter or Requesty offer provider-level zero-data-retention filters or EU routing. Enclave-based gateways such as SayGM (Intel TDX) or Venice seal requests at the gateway—and for open models, confidential <code>-tee</code> or encrypted routes extend that seal into inference.</p>
+</div>
+<div>{{ mx.routes() }}</div>
+</div>
+</div></section>
+
+<section class="band tight" id="guides" data-toc="Guides and audits"><div class="wrap">
+<h2>Pay for fewer tokens: guides and audits</h2>
+<p>A cache miss or a runaway agent can cost more than any price difference between gateways. Fix those first.</p>
+<ul class="fixlinks" id="fixes">
+<li><a href="{{ base }}/guides/claude-code-prompt-cache-expired/">Claude Code "prompt cache has likely expired"</a></li>
+<li><a href="{{ base }}/guides/claude-prompt-caching-not-working/">Claude prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/gemini-4-context-caching-not-working/">Gemini 4 context caching not working</a></li>
+<li><a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/gpt-6-3-astra-cost-caching/">GPT-6.3 Astra cost and caching</a></li>
+<li><a href="{{ base }}/guides/gpt-6-2-prompt-caching-not-working/">GPT-6.2 prompt caching not working</a></li>
+<li><a href="{{ base }}/guides/prompt-caching-by-model/">Prompt caching by model</a></li>
+<li><a href="{{ base }}/guides/save-tokens-claude-code/">Save tokens in Claude Code: 12 fixes</a></li>
+<li><a href="{{ base }}/guides/claude-code-autocompact-400k/">Claude Code autocompact near 400K</a></li>
+<li><a href="{{ base }}/guides/claude-code-1m-usage-credits/">"Usage credits required for 1M context"</a></li>
+<li><a href="{{ base }}/guides/claude-code-feedback-drafts/">Turn off Claude Code feedback drafts</a></li>
+<li><a href="{{ base }}/guides/claude-code-spend-limit/">"You've hit your org's monthly spend limit"</a></li>
+<li><a href="{{ base }}/guides/claude-code-429-request-rejected/">Claude Code "Request rejected (429)"</a></li>
+<li><a href="{{ base }}/claude-api-pricing/">Claude API pricing, every model</a></li>
+<li><a href="{{ base }}/claude-code-cost/">Claude Code pricing</a></li>
+<li><a href="{{ base }}/guides/claude-api-key/">How to get a Claude API key</a></li>
+<li><a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API, every model ranked</a></li>
+</ul>
+<h3 id="audits" style="margin-top:28px">Latest cost audits</h3>
+<ul class="audits">
+{% for p in posts[:3] %}<li><a href="{{ base }}/blog/{{ p.slug }}/"><b>{{ p.title }}</b></a><span>{{ p.og_stat }}, {{ p.date_human }}</span></li>
+{% endfor %}</ul>
+<p class="small">Earlier: {% for p in posts[3:] %}<a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title.split(":")[0] }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p><a href="{{ base }}/blog/">All audits and posts</a> · <a href="{{ base }}/guides/">All guides</a> · <a href="{{ base }}/skill/">Free cost-audit skill</a> · <a href="{{ base }}/mcp/">Price MCP server</a> · <a href="{{ base }}/check/">Instant repo cost check</a></p>
+<div class="hi-line" style="margin:4px 0 0"><a class="btn" href="{{ base }}/audit/">Get a free audit of your repo</a></div>
+</div></section>
+
+<section class="band tight" id="method" data-toc="How we check"><div class="wrap">
+<h2>How we check prices</h2>
+<div class="cols">
+<p><b>Prices</b> are pulled daily from the makers' published pricing pages (Anthropic, OpenAI, Google), cloud catalogs (AWS Bedrock, Google Vertex AI, Azure), OpenRouter's per-provider price API (including its 5.5% credit fee), SayGM's public model list, and Engy's pricing API. The date at the top shows the last refresh.</p>
+<p>{% if bench %}<b>Speed, reliability and real cost</b> come from our own runs sending identical prompts through multiple gateways under the same settings, recording time to first token, success rate and billed cost.{% else %}We compare like for like: the same model, the same token counts and standard (non-batch) pricing across every route. Percentage spreads use a 5:1 input-to-output mix without caching unless the calculator says otherwise.{% endif %}</p>
+</div>
+{% if bench %}<div style="margin-top:12px">{{ mx.bench_table(bench, bench_rows) }}</div>{% endif %}
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<div class="faq">
+{% for q in faq %}<div><h3>{{ q.q }}</h3><p>{{ q.a_html|safe }}</p></div>
+{% endfor %}
+</div>
+</div></section>
+
+{{ mx.author_box(site) }}
+{% endblock %}

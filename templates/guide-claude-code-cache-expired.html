@@ -1,0 +1,104 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#means">Meaning</a><a href="#cost">Cost</a><a href="#now">What to do</a><a href="#prevent">Prevent</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+{% set op = bs['claude-opus-5-5'].list %}{% set sn = bs['claude-sonnet-5-5'].list %}
+{% macro usd(x) %}${{ "%.2f"|format(x) }}{% endmacro %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code "prompt cache has likely expired": what it means and what to do</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 7 December 2026.</p>
+<p class="lede"><b>Short answer:</b> the notice means your Claude Code session sat idle longer than its prompt cache lasts (five minutes or one hour, depending on how you pay). Your conversation is still there. But your next message has to process all of it again instead of reading it from cache, so that one turn is slower and costs far more than usual. The number of tokens in the notice is roughly the size of your whole conversation, not something the idle time adds. Below: why it happens, what that turn costs, what to do before you press Enter, and how to stop it happening.</p>
+<p class="series">Calling Claude from your own code? The same expiry rules apply there; see <a href="{{ base }}/guides/claude-prompt-caching-not-working/#cache-expired">Claude prompt caching not working?</a> For cache lifetimes on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
+</div></section>
+
+<section class="band tight" id="means" data-toc="1. What it means"><div class="wrap">
+<h2>1. What the message means</h2>
+<p>Claude doesn't remember anything between requests. Every time you send a message, Claude Code sends the whole context again: system prompt, tool definitions, CLAUDE.md, every earlier message and tool result, then your new message. Prompt caching is what makes that affordable. The API recognises the part it has already processed and bills it at the cached rate, a small fraction of the normal input price.</p>
+<p>That cache only lives for a fixed time after the last request. Each request resets the clock, so it stays warm while you keep working. When you come back after a longer break, the cached copy is gone, and the next request processes everything from scratch and writes the cache again. Claude Code tracks the idle time against the cache lifetime and shows the notice before you send, so you can decide what to do.</p>
+<ul>
+<li><b>"Idle"</b> is the time since Claude Code last sent a request in this conversation or Claude last answered.</li>
+<li><b>"Likely"</b>: Claude Code can't see the server's cache, only the clock. The cache is kept for <i>at least</i> its lifetime, so it's almost always gone, but not guaranteed.</li>
+<li><b>The token count</b> is the input size of your last request, which is basically the whole conversation. Being idle a day instead of an hour doesn't change it; a longer conversation does.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="ttl" data-toc="2. How long it lasts"><div class="wrap">
+<h2>2. How long Claude Code's prompt cache lasts</h2>
+<p>Claude Code picks the cache lifetime (TTL) per request. For your main conversation, the defaults are:</p>
+<div class="scroll"><table>
+<thead><tr><th>How you use Claude Code</th><th>Main conversation cache</th><th>Subagents, compaction, other helpers</th></tr></thead>
+<tbody>
+<tr><td>Claude subscription (Pro, Max, Team), within your plan's usage</td><td>1 hour</td><td>5 minutes (a few helpers get 1 hour)</td></tr>
+<tr><td>Subscription after you pass the plan limit and draw on usage credits</td><td>5 minutes</td><td>5 minutes</td></tr>
+<tr><td>API key, Amazon Bedrock, Google Cloud, Microsoft Foundry</td><td>5 minutes</td><td>5 minutes</td></tr>
+</tbody></table></div>
+<p>The middle row catches people out: the cache drops from an hour to five minutes exactly when you start paying per token. If you see this notice after a short coffee break, that's usually why.</p>
+<p>Anthropic's own docs also list actions that throw the cache away even when you weren't idle: switching model with <code>/model</code>, changing effort level (on most models), toggling fast mode, connecting an MCP server whose tools load up front, and <code>/compact</code>. Those cause the same slow, expensive turn without this notice.</p>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="3. What it costs"><div class="wrap">
+<h2>3. What the next message costs</h2>
+<p>When the cache is warm, the earlier conversation is read at the cached rate. When it has expired, it's written to the cache again, which costs more than the normal input price: 1.25 times for a five-minute cache and 2 times for a one-hour cache. Take a 300,000-token session at list price:</p>
+<div class="scroll"><table>
+<thead><tr><th>That one turn</th><th>Claude Opus 5.5</th><th>Claude Sonnet 5.5</th></tr></thead>
+<tbody>
+<tr><td>Cache warm (read)</td><td>{{ usd(0.3 * op.cache) }}</td><td>{{ usd(0.3 * sn.cache) }}</td></tr>
+<tr><td>Expired, rewritten with 5-minute cache</td><td>{{ usd(0.3 * op['in'] * 1.25) }}</td><td>{{ usd(0.3 * sn['in'] * 1.25) }}</td></tr>
+<tr><td>Expired, rewritten with 1-hour cache</td><td>{{ usd(0.3 * op['in'] * 2) }}</td><td>{{ usd(0.3 * sn['in'] * 2) }}</td></tr>
+</tbody></table></div>
+<p>Input only; output is the same either way. So the first message back costs 25 to 40 times what it would with a warm cache. On a subscription you don't see dollars, but the same tokens count against your usage limit, which is why one short message after a break can take a visible bite out of a session.</p>
+<p>It adds up. Requesty, an LLM router, looked at 30 days of coding-tool traffic (24 October to 22 November 2026) and found that rebuilding expired caches made up 23.1% of the Claude bill, against 9.3% on GPT models. Pauses of 5 to 30 minutes were the main cause.</p>
+</div></section>
+
+<section class="band tight" id="now" data-toc="4. What to do now"><div class="wrap">
+<h2>4. What to do when you see it</h2>
+<p>Nothing is broken, and there's no wrong choice that loses work. Pick based on what comes next:</p>
+<h3>You're continuing the same task: just send</h3>
+<p>Pay the rewrite once. The cache is warm again after that turn, and the following messages are cheap. If you have several things to ask, put them in that first message rather than a quick "are you there?".</p>
+<h3>The conversation is long and you only need its gist: <code>/compact</code></h3>
+<p><code>/compact</code> replaces the history with a summary. After a break, the summary request can't use the cache either, so it reads the whole history at the normal input price (about {{ usd(0.3 * op['in']) }} for 300,000 tokens on Opus 5.5, plus the summary it writes). That's less than a one-hour rewrite, and every later turn then works from a much shorter context. Worth it if you'll keep going for a while; not worth it for one last question.</p>
+<h3>You're starting something new: <code>/clear</code></h3>
+<p>If the old context isn't needed, <code>/clear</code> and start fresh with a two-line brief. That skips the big turn entirely. Claude still has your files and CLAUDE.md.</p>
+<p>What doesn't help: <code>/rewind</code> to an earlier turn only reuses a cache that's still warm, and switching to a cheaper model mid-session starts a fresh, uncached cache for that model anyway.</p>
+</div></section>
+
+<section class="band tight" id="prevent" data-toc="5. Prevent it"><div class="wrap">
+<h2>5. How to see it less often</h2>
+<h3>Use the one-hour cache on an API key or cloud provider</h3>
+<p>Since v2.1.242, you can choose the main conversation's TTL yourself. In <code>~/.claude/settings.json</code>:</p>
+<div class="ex"><pre><code>{
+  "promptCacheTtl": "1h"
+}</code></pre></div>
+<p>or set <code>CLAUDE_CODE_PROMPT_CACHE_TTL=1h</code>. Subagents keep five minutes unless you also set <code>subagentPromptCacheTtl</code> (or <code>CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL</code>). Both accept only <code>5m</code> or <code>1h</code>. The one-hour cache costs 2 times the input price to write instead of 1.25 times, so it pays off when you often pause for 5 to 60 minutes, and costs a little more if you work in tight bursts. The same setting keeps an hour for subscribers who have gone past their plan limit.</p>
+<p>To check which one you're getting, run <code>claude -p "hello" --output-format json</code> and look at <code>usage.cache_creation</code>: one-hour writes show up as <code>ephemeral_1h_input_tokens</code>, five-minute writes as <code>ephemeral_5m_input_tokens</code>.</p>
+<h3>Compact before a long break, not after</h3>
+<p>While the cache is warm, <code>/compact</code> reads the history from cache and costs a fraction of its size. Running it before lunch rather than after makes both the compaction and the turn after it cheap. Newer versions can also compact a long, idle one-hour session for you; set <code>idleCompaction</code> to <code>false</code> to turn that off (v2.1.290 or later).</p>
+<h3>Keep sessions shorter</h3>
+<p>The rewrite costs whatever the conversation weighs. A session that's 80,000 tokens instead of 400,000 makes every expired cache five times cheaper. Start a new session per task, and keep CLAUDE.md and installed <a href="{{ base }}/guides/claude-code-using-too-many-tokens/">subagent descriptions</a> lean.</p>
+<h3>Watch your hit rate</h3>
+<p>Run <code>/usage</code>. Since v2.1.251 it shows a <b>Prompt cache (main)</b> line with the session's hit ratio, the number of misses and whether the cache is warm right now. From v2.1.260 it also names the likely cause of the last miss, such as changed tool definitions. A status line script can show the same numbers all the time.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Continuing the task? Send, and batch your questions into that first message.</li>
+<li>Long session you'll keep using? <code>/compact</code>, ideally before the break.</li>
+<li>New task? <code>/clear</code>.</li>
+<li>On an API key or Bedrock and often pause? Set <code>"promptCacheTtl": "1h"</code>.</li>
+<li>Check <code>/usage</code> for the Prompt cache (main) hit rate.</li>
+<li>More ways to cut usage: <a href="{{ base }}/guides/save-tokens-claude-code/">how to save tokens in Claude Code</a>.</li>
+<li>Long sessions on Opus 5.5 or Sonnet 5.5? See why Claude Code now <a href="{{ base }}/guides/claude-code-autocompact-400k/">autocompacts near 400K tokens</a>.</li>
+<li>Don't want Claude drafting bug reports with your tokens? See <a href="{{ base }}/guides/claude-code-feedback-drafts/">feedback drafts</a>.</li>
+</ul>
+<p>What does Claude Code cost overall? See <a href="{{ base }}/claude-code-cost/">how much Claude Code costs</a>. Paying per token? <a href="{{ base }}/cheapest-claude-api/">Compare where Claude is cheapest</a>. Building your own agent? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself.</p>
+<p class="small">Sources: <a href="https://code.claude.com/docs/en/prompt-caching">Claude Code docs: how Claude Code uses prompt caching</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://www.jdhodges.com/blog/claude-code-prompt-cache-has-likely-expired/">J.D. Hodges on the notice</a>, <a href="https://letsdatascience.com/news/requesty-finds-claudes-5-minute-cache-expiry-inflates-coding-390c1052">report on Requesty's cache-expiry data</a>, all checked 7 December 2026. Prices are list prices from our daily price check.</p>
+</div></section>
+</article>
+{% endblock %}

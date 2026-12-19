@@ -1,0 +1,92 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/audit/">Hand audit</a><a href="{{ base }}/skill/">Free skill</a><a href="{{ base }}/mcp/">MCP server</a>{% endblock %}
+{% block main %}
+<style>
+.finding{border-top:1px solid var(--rule);padding-top:14px;margin-top:14px}
+.sev{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:2px 7px;border:1px solid}
+.sev-high{color:#b91c1c;background:light-dark(#fef2f2,rgba(248,113,113,.12));border-color:light-dark(#fecaca,rgba(248,113,113,.3))}
+.sev-med{color:light-dark(#b45309,#fbbf24);background:light-dark(#fffbeb,rgba(251,191,36,.12));border-color:light-dark(#fde68a,rgba(251,191,36,.3))}
+.sev-low{color:var(--mute);background:var(--bg);border-color:var(--rule)}
+#c-report pre{white-space:pre-wrap;word-break:break-word}
+#c-status{min-height:1.4em}
+</style>
+<article class="post">
+<section class="band" id="top"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/audit/">Audits</a> › Quick check</p>
+<h1>LLM cost check for your GitHub repo</h1>
+<p class="lede">Paste a public repo. In under a minute you get the usual token-wasters in its Claude, OpenAI and Gemini calls, each with the file, the line and the fix. Free, no signup.</p>
+<form id="check-form" class="calc check-form" novalidate>
+<div class="field"><label for="c-repo">Public GitHub repo (or a folder in it)</label>
+<input id="c-repo" type="url" required placeholder="https://github.com/owner/repo" autocomplete="off"></div>
+<div><button id="c-go" class="btn" type="submit">Check this repo</button></div>
+<p id="c-status" class="small" role="status" aria-live="polite"></p>
+</form>
+<p class="small">Your browser reads the files straight from GitHub. Nothing about the repo is sent to us. Prefer a person to read your code? Ask for a <a href="{{ base }}/audit/">free hand audit</a>.</p>
+
+<div id="c-report"></div>
+<div id="c-after" hidden>
+<div class="report-actions">
+<button id="c-copy" class="btn ghost" type="button">Copy link</button>
+<button id="c-md" class="btn ghost" type="button">Copy as Markdown</button>
+<a id="c-issue" class="btn ghost" href="#" target="_blank" rel="noopener" hidden>Open as a GitHub issue</a>
+<a class="btn" href="#action">Check every pull request</a>
+</div>
+<p class="small" style="margin-top:8px">The issue opens pre-filled in the repo on GitHub; nothing is posted until you press Submit there. Read the findings first: the check matches patterns, so some may not apply.</p>
+<h2>Want a person to look?</h2>
+<p>This check matches patterns, so it can miss things and flag things that are fine. A <a href="{{ base }}/audit/">hand audit</a> reads every call, sizes your prompts and works out monthly savings from your own volumes. It's free for public repos. For private code, run the <a href="{{ base }}/skill/">free cost-audit skill</a> on your own machine.</p>
+</div>
+
+<h2 id="action">Run it on every pull request</h2>
+<p>The same checks as a free GitHub Action: every pull request that touches LLM code gets one comment with each problem, the line and the fix, before it merges. It runs in your own CI, so it works on private repos and your code never leaves GitHub.</p>
+<pre><code>name: LLM cost check
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  llm-cost-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: florijan12/llm-cost-check@v1</code></pre>
+<p>Save it as <code>.github/workflows/llm-cost-check.yml</code>. <a href="https://github.com/florijan12/llm-cost-check">Source and options on GitHub</a> · <a href="https://github.com/florijan12/llm-cost-check/pull/1">see it comment on a real pull request</a>.</p>
+
+<div class="quickfix" id="pro">
+<p style="margin-top:0"><b>Coming next: LLM Cost Check Pro</b>, planned at $29 a month per organisation.</p>
+<ul>
+<li>A monthly dollar estimate for every finding, from your own traffic</li>
+<li>Block merges that add cost above a limit you set</li>
+<li>Slack alerts and a weekly cost report across all your repos</li>
+</ul>
+<form id="wl-form" action="{{ base }}/api/waitlist" method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input type="hidden" name="plan" value="action-pro"><input type="hidden" name="source" value="/check/">
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label for="wl-email" class="small" style="width:100%">Get one email when it launches:</label>
+<input id="wl-email" name="email" type="email" required placeholder="you@company.com" style="flex:1;min-width:200px">
+<button class="btn" type="submit">Join the waitlist</button>
+</form>
+<p id="wl-msg" class="small" role="status" aria-live="polite"></p>
+<p class="small" style="margin-bottom:0">We store only your email, to send that one message. <a href="{{ base }}/privacy/">Privacy</a>.</p>
+</div>
+<script>
+(function(){var f=document.getElementById("wl-form"),m=document.getElementById("wl-msg");
+var q=new URLSearchParams(location.search).get("joined");if(q==="1")m.textContent="You're on the list. We'll email you once, when it launches.";if(q==="0")m.textContent="Something went wrong. Check the address and try again.";
+f.addEventListener("submit",function(e){e.preventDefault();var d=Object.fromEntries(new FormData(f));
+fetch(f.action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){m.textContent=j.message;if(j.ok)f.reset()}).catch(function(){m.textContent="Couldn't send. Please try again."})})})();
+</script>
+
+<h2>What it checks</h2>
+<ul>
+<li><b>Claude calls without prompt caching.</b> Claude only caches when you ask with <code>cache_control</code>, and cached input costs 90 to 97.5% less. <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Why caching fails</a></li>
+<li><b>Timestamps, IDs or random values near the system prompt.</b> They break caching on every provider. <a href="{{ base }}/blog/firecrawl-cost-audit/">Example from Firecrawl</a></li>
+<li><b>Explicit Gemini caches</b>, which fail on Gemini 4. <a href="{{ base }}/guides/gemini-4-context-caching-not-working/">What to do instead</a></li>
+<li><b>Calls with no output limit.</b> Output tokens are the expensive ones.</li>
+<li><b>Chat history that only grows</b>, so each turn costs more than the last.</li>
+<li><b>Background jobs that could use a batch API</b> at half price.</li>
+<li><b>The top model on simple tasks</b> like classification or extraction, with the cheaper model to test.</li>
+</ul>
+<p>It reads Python, JavaScript and TypeScript code that uses the Anthropic, OpenAI, Google Gen AI, Vercel AI, LangChain or LiteLLM SDKs, up to {{ max_files }} files per repo. Model prices come from our <a href="{{ base }}/prices.json">daily price data</a>.</p>
+</div></section>
+</article>
+<script src="{{ base }}/llm-check.js" defer></script>
+{% endblock %}

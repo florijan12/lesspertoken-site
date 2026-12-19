@@ -1,0 +1,149 @@
+{% extends "_base.html" %}
+{% import "_macros.html" as mx %}
+{% block nav %}<a href="#prices">Prices</a><a href="#extras">What changes the price</a><a href="#calc">Calculator</a><a href="#subscription">API vs plan</a><a href="#cheaper">Cheaper routes</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude API pricing ({{ pmonth }})</h1>
+<p class="byline">Prices checked {{ checked_human }}. We check them every day against Anthropic's price list.</p>
+<p class="lede"><b>Short answer:</b> per million tokens, Claude Haiku 5.5 costs {{ usd(hk5.in) }} input and {{ usd(hk5.out) }} output, Sonnet 5.5 {{ usd(sn5.in) }} and {{ usd(sn5.out) }}, Opus 5.5 {{ usd(op5.in) }} and {{ usd(op5.out) }}, and Fable 5.2 {{ usd(fb5.in) }} and {{ usd(fb5.out) }}. Most real bills come in well below that: cache reads cost 2.5 to 10% of the input price, and the Batch API halves everything. Below: every price, what changes it, a calculator, and when a subscription is cheaper.</p>
+</div></section>
+
+<section class="band tight" id="prices" data-toc="Prices per model"><div class="wrap">
+<h2>Claude API prices per million tokens</h2>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">Input</th><th class="n">Output</th><th class="n">Cache read</th><th class="n">Cache write 5 min</th><th class="n">Cache write 1 h</th><th class="n">Batch in / out</th></tr></thead>
+<tbody>
+{% for r in prows %}<tr><td><b><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a></b>{% if r.slug == 'claude-haiku-5-5' %}<span class="where">prompts up to 100k tokens</span>{% endif %}</td><td class="n">{{ usd(r.in) }}</td><td class="n">{{ usd(r.out) }}</td><td class="n">{{ usd(r.cache) }}</td><td class="n">{{ usd(r.w5) }}</td><td class="n">{{ usd(r.w1h) }}</td><td class="n">{{ usd(r.bin) }} / {{ usd(r.bout) }}</td></tr>
+{% if r.slug == 'claude-haiku-5-5' %}<tr><td><b>Claude Haiku 5.5</b><span class="where">prompts over 100k tokens</span></td><td class="n">{{ usd(r.in * 5) }}</td><td class="n">{{ usd(r.out * 5) }}</td><td class="n">{{ usd(r.cache * 5) }}</td><td class="n">{{ usd(r.w5 * 5) }}</td><td class="n">{{ usd(r.w1h * 5) }}</td><td class="n">{{ usd(r.bin * 5) }} / {{ usd(r.bout * 5) }}</td></tr>{% endif %}
+{% endfor %}</tbody></table></div>
+{{ mx.tablemeta(checked_human, checked_at) }}
+<p class="small">Anthropic's list prices on the Claude API, standard (global) routing, in US dollars. Cache reads also refresh the cache. Fable 5.2 is Anthropic's top model; Mythos 5.2, the same model with fewer safeguards, costs the same but needs approval.</p>
+<h3>Older models still on sale</h3>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">Input</th><th class="n">Cache read</th><th class="n">Output</th></tr></thead>
+<tbody>{% for n, i, c, o in older %}<tr><td>{{ n }}</td><td class="n">{{ usd(i) }}</td><td class="n">{{ usd(c) }}</td><td class="n">{{ usd(o) }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small">Every older model is the same price as or more expensive than the newest one in its family, so moving up a version usually costs nothing extra. Claude 4.7 and later models use a newer tokenizer that turns the same text into about 30% more tokens than Claude 4.6 and earlier, so compare real bills, not just prices.</p>
+</div></section>
+
+<section class="band tight" id="extras" data-toc="What changes the price"><div class="wrap">
+<h2>What changes the price</h2>
+<h3>Prompt caching: up to 97.5% off repeated input</h3>
+<p>Claude only caches when the request asks for it with <code>cache_control</code>. Writing to the cache costs 1.25 times the input price for a 5-minute cache and 2 times for a 1-hour cache; reading costs a fraction of it. That fraction is smaller on the newest models: 0.025 times input on Fable 5.2, 0.05 times on Opus 5.5 and Sonnet 5.5, and 0.1 times on everything else. A 5-minute cache pays off after one read, a 1-hour cache after two. <a href="{{ base }}/guides/claude-prompt-caching-not-working/">Cache reads stuck at 0?</a></p>
+<h3>Batch API: half price</h3>
+<p>Requests that can wait (up to 24 hours) cost 50% less on input and output. Caching multipliers apply on top, and the two discounts stack. Fast mode isn't available in batch.</p>
+<h3>Long prompts: only Haiku 5.5 charges more</h3>
+<p>Fable, Opus and Sonnet charge the same per-token rate across their full 1M-token context. Claude Haiku 5.5 prices each request by prompt length: over 100,000 input tokens (cache reads and writes included), every token in that request costs 5 times more.</p>
+<h3>Fast mode: twice the price</h3>
+<p>Up to 2.5 times faster output, at {{ usd(fb5.fast[0]) }} / {{ usd(fb5.fast[1]) }} on Fable 5.2 and {{ usd(op5.fast[0]) }} / {{ usd(op5.fast[1]) }} on Opus 5.5 per million input/output tokens. Caching multipliers still apply.</p>
+<h3>US-only processing: 10% more</h3>
+<p>Setting <code>inference_geo: "us"</code> on Claude 4.6 and later multiplies every token price by 1.1. The default global routing uses the prices above. On Bedrock and Google Cloud, regional endpoints carry a similar 10% premium.</p>
+<h3>Tools</h3>
+<ul>
+<li><b>Any tools:</b> Claude adds a hidden tool-use system prompt, 286 input tokens on the current models, plus your tool definitions.</li>
+<li><b>Web search:</b> $10 per 1,000 searches, plus the results as input tokens.</li>
+<li><b>Web fetch:</b> no extra charge beyond the tokens of the fetched page.</li>
+<li><b>Code execution:</b> free alongside web search or fetch; otherwise 1,550 free container hours a month, then $0.05 per hour.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="calc" data-toc="Calculator"><div class="wrap">
+<h2>Claude API cost calculator</h2>
+<div class="calc">
+<form onsubmit="return false">
+<div class="field"><label for="p-model">Model</label><select id="p-model">{% for r in prows %}<option value="{{ r.slug }}"{% if r.slug == 'claude-sonnet-5-5' %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+<div class="two">
+<div class="field"><label for="p-in">Input tokens / month (millions)</label><input id="p-in" type="number" min="0" step="1" value="10" inputmode="decimal"></div>
+<div class="field"><label for="p-out">Output tokens / month (millions)</label><input id="p-out" type="number" min="0" step="1" value="2" inputmode="decimal"></div>
+</div>
+<div class="field"><label for="p-cache">Input read from cache: <span id="p-cache-val">0%</span></label><input id="p-cache" type="range" min="0" max="95" step="5" value="0"></div>
+<div class="field"><label><input id="p-batch" type="checkbox"> Batch API (half price, results within 24 hours)</label></div>
+<p class="note" id="p-note" aria-live="polite"></p>
+</form>
+<div class="result" aria-live="polite">
+<p class="small" style="margin:0">At Anthropic's list price</p>
+<div class="big" id="p-list">$0</div>
+<dl>
+<dt>OpenRouter, incl. 5.5% fee</dt><dd id="p-or">$0</dd>
+<dt><a href="/go/pricing-calc/" rel="sponsored noopener" target="_blank">SayGM</a> <span class="small">(affiliate)</span></dt><dd id="p-sg">$0</dd>
+<dt>Per year at list price</dt><dd id="p-year">$0</dd>
+</dl>
+<a class="btn ghost" href="{{ base }}/cheapest-claude-api/">Compare every Claude route</a>
+</div>
+</div>
+<p class="small" style="margin-top:10px">Cache writes and the Haiku 5.5 long-prompt rate aren't included. The SayGM figure always uses its standard per-token prices, without a batch discount. Coding agents usually read 80 to 90% of their input from cache.</p>
+</div></section>
+
+<section class="band tight" id="examples" data-toc="Worked examples"><div class="wrap">
+<h2>What a month costs: three examples</h2>
+{% set ex = [("Support chatbot on Sonnet 5.5", sn5, 5, 1, 0.3), ("Coding agent on Opus 5.5", op5, 50, 2, 0.85), ("Bulk tagging on Haiku 5.5 (batch)", hk5, 20, 2, 0)] %}
+<div class="scroll"><table>
+<thead><tr><th>Workload</th><th class="n">Input</th><th class="n">Output</th><th class="n">Cached</th><th class="n">Per month</th></tr></thead>
+<tbody>{% for label, r, i, o, c in ex %}{% set b = 0.5 if 'batch' in label else 1 %}<tr><td>{{ label }}</td><td class="n">{{ i }}M</td><td class="n">{{ o }}M</td><td class="n">{{ (c*100)|round|int }}%</td><td class="n">{{ usd(((i*(1-c))*r.in + i*c*r.cache + o*r.out) * b) }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small">List prices, cache writes not counted. Without caching, the coding agent would cost {{ usd(50*op5.in + 2*op5.out) }} a month: caching is the biggest lever on any Claude bill.</p>
+</div></section>
+
+<section class="band tight" id="subscription" data-toc="API vs subscription"><div class="wrap">
+<h2>Claude API or a Claude subscription?</h2>
+<p>Using Claude Code? See <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a>, with per-day costs and a calculator. Don't have a key yet? <a href="{{ base }}/guides/claude-api-key/">How to get a Claude API key</a>, credits included.</p>
+<div class="scroll"><table>
+<thead><tr><th>Plan</th><th class="n">Price</th><th>Usage</th><th>API credits included</th></tr></thead>
+<tbody>
+<tr><td>Pro</td><td class="n">$20 / month ($17 billed yearly)</td><td>Baseline</td><td>None</td></tr>
+<tr><td>Max</td><td class="n">$100 / month</td><td>5× Pro</td><td>$100 / month</td></tr>
+<tr><td>Ultra</td><td class="n">$200 / month</td><td>10× Pro per week</td><td>$200 / month</td></tr>
+<tr><td>Team</td><td class="n">$25 / seat ($20 yearly), Premium $125 ($100)</td><td>More than Pro; Premium 5× Standard</td><td>Up to $500 / month, pooled</td></tr>
+</tbody></table></div>
+<p>A subscription is a flat fee for using Claude yourself, in the Claude apps and Claude Code. The API is per token and is what your own software uses: a subscription can't stand in for an API key in your app.</p>
+<ul>
+<li><b>Heavy personal use of Claude Code:</b> a subscription is usually cheaper. The coding-agent example above costs about {{ usd((50*0.15)*op5.in + 50*0.85*op5.cache + 2*op5.out) }} a month at API prices; if you'd use more than a plan's price in tokens, the plan wins, within its usage limits.</li>
+<li><b>Light or occasional use:</b> the API is usually cheaper. $20 covers {{ ((20 - sn5.out) / sn5.in)|round|int }}M Sonnet 5.5 input tokens plus 1M output tokens at list price.</li>
+<li><b>Both:</b> Max and Ultra include API credits worth the plan price, which covers a small app or scripts on the side (not Claude Code usage).</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="cheaper" data-toc="Cheaper than list"><div class="wrap">
+<h2>Paying less than Anthropic's list price</h2>
+<p>The same models are resold. Anthropic still runs every request, so the answers are the same; only the price differs. AWS Bedrock, Google Cloud and Microsoft Foundry charge list price. OpenRouter charges list price plus a 5.5% credit fee. SayGM sells Claude below list:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">Anthropic in / out</th><th class="n"><a href="/go/pricing-table/" rel="sponsored noopener" target="_blank">SayGM</a> in / out</th><th class="n">Difference</th></tr></thead>
+<tbody>{% for r in prows if r.sg_in %}<tr><td>{{ r.name }}</td><td class="n">{{ usd(r.in) }} / {{ usd(r.out) }}</td><td class="n">{{ usd(r.sg_in) }} / {{ usd(r.sg_out) }}</td><td class="n">−{{ ((1 - r.sg_in / r.in) * 100)|round|int }}%</td></tr>{% endfor %}</tbody></table></div>
+<p>Every route for every Claude model, checked daily: <a href="{{ base }}/cheapest-claude-api/">cheapest Claude API provider</a>. Before you switch, turn on caching: it usually saves more than any reseller. Not sure where your bill goes? <a href="{{ base }}/guides/why-is-my-claude-api-bill-so-high/">Why is my Claude API bill so high?</a></p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
+</div></section>
+
+<section class="band tight" id="sources" data-toc="Sources"><div class="wrap">
+<p class="small">Sources: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic API pricing</a> (model, caching, batch, fast mode, data residency, long-context and tool prices) and <a href="https://claude.com/pricing">Claude plans</a>, checked 8 December 2026. Current-model token prices are rechecked daily; SayGM prices come from its price API. We earn a reward if you sign up to SayGM through our links; your price is the same.</p>
+</div></section>
+{% set related = ['cheapest', 'index', 'fees', 'hermes'] %}{% include "_related.html" %}
+</article>
+<script>
+{
+const D={{ pjs|safe }};
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+const num=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:0};
+function update(){
+const m=D.find(x=>x.slug===$('p-model').value)||D[0];
+const i=num($('p-in').value),o=num($('p-out').value),c=num($('p-cache').value)/100,b=$('p-batch').checked?0.5:1;
+$('p-cache-val').textContent=Math.round(c*100)+'%';
+const list=(i*(1-c)*m.in+i*c*m.cache+o*m.out)*b;
+const orv=m.or_in!=null?(i*(1-c)*m.or_in+i*c*(m.or_cache!=null?m.or_cache:m.or_in)+o*m.or_out):null;
+const sg=m.sg_in!=null?(i*(1-c)*m.sg_in+i*c*(m.sg_cache!=null?m.sg_cache:m.sg_in)+o*m.sg_out):null;
+$('p-list').textContent=fmt.format(list);
+$('p-or').textContent=orv!=null?fmt.format(orv):'not sold';
+$('p-sg').textContent=sg!=null?fmt.format(sg):'not sold';
+$('p-year').textContent=fmt.format(list*12);
+$('p-note').textContent=(m.slug==='claude-haiku-5-5'?'Haiku 5.5 prompts over 100k tokens cost 5× more. ':'')+(b<1?'Batch price shown for Anthropic direct; gateways bill standard rates.':'');
+}
+['p-model','p-in','p-out','p-cache','p-batch'].forEach(id=>$(id).addEventListener('input',update));
+update();
+}
+</script>
+{% endblock %}

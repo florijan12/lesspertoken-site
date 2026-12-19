@@ -1,0 +1,146 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#check">Check</a><a href="#causes">Causes</a><a href="#fix">Fixes</a><a href="#faq">FAQ</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude prompt caching not working? 5 causes and how to fix them</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 29 November 2026. Updated 12 December 2026.</p>
+<p class="lede"><b>Short answer:</b> if <code>cache_read_input_tokens</code> stays at 0, the request almost certainly never asked for caching. OpenAI, DeepSeek and Gemini cache a repeated prompt on their own; Claude only caches when the request carries a <code>cache_control</code> marker (a <code>cachePoint</code> on Bedrock). The other usual causes are a prompt below the minimum, something changing before the marker, and a cache that expired because calls were more than five minutes apart. Here's how to check, each cause, and the fix for the Anthropic API, OpenRouter and Bedrock.</p>
+<div class="quickfix"><b>Fix it in 30 seconds (Anthropic API).</b> Add one top-level <code>cache_control</code>, send the same request twice, and check the second response:
+<pre><code>r = client.messages.create(model="claude-sonnet-5-5", max_tokens=1024,
+    cache_control={"type": "ephemeral"},      # the one line most code is missing
+    system=LONG_SYSTEM_PROMPT, messages=messages)
+print(r.usage.cache_read_input_tokens)       # above 0 on the second call = working</code></pre>
+Still 0? The prompt may be under the minimum, something before the marker changes each call, or calls are more than 5 minutes apart. <a href="#causes">The 5 causes</a> · <a href="#fix">OpenRouter and Bedrock fixes</a></div>
+<p class="series">We found this exact problem in two popular open-source projects: <a href="{{ base }}/blog/browser-use-cost-audit/">browser-use</a> caches Claude only on the direct Anthropic API, and <a href="{{ base }}/blog/mem0-cost-audit/">mem0</a> never caches it. For minimums and cache prices on every model, see <a href="{{ base }}/guides/prompt-caching-by-model/">prompt caching by model</a>.</p>
+</div></section>
+
+<section class="band tight" id="check" data-toc="1. Check"><div class="wrap">
+<h2>1. Check whether anything is cached</h2>
+<p>Every route reports cache reads in the response. If this number stays at 0 across repeated calls with the same long prompt, nothing is being cached.</p>
+<div class="scroll"><table>
+<thead><tr><th>Route</th><th>Cache reads</th><th>Cache writes</th></tr></thead>
+<tbody>
+<tr><td>Anthropic API</td><td><code>usage.cache_read_input_tokens</code></td><td><code>usage.cache_creation_input_tokens</code></td></tr>
+<tr><td>OpenRouter</td><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td><code>usage.prompt_tokens_details.cache_write_tokens</code></td></tr>
+<tr><td>Bedrock (Converse)</td><td><code>usage.cacheReadInputTokens</code></td><td><code>usage.cacheWriteInputTokens</code></td></tr>
+</tbody></table></div>
+<p>One thing that confuses people: on Anthropic and Bedrock, <code>input_tokens</code> / <code>inputTokens</code> don't include cached tokens. Total input is reads plus writes plus input tokens.</p>
+<h3 id="diagnostics">Ask the API why it missed</h3>
+<p>On the Claude API (and Claude on Google Cloud, Anthropic managed), you no longer have to guess. Add a <code>diagnostics</code> object to every request: <code>null</code> on the first turn, then the previous response's <code>id</code>. When something changed, the response names the first part that differs and roughly how many tokens missed the cache:</p>
+<div class="ex"><pre><code>r1 = client.beta.messages.create(..., diagnostics={"previous_message_id": None})
+r2 = client.beta.messages.create(..., diagnostics={"previous_message_id": r1.id})
+if r2.diagnostics and r2.diagnostics.cache_miss_reason:
+    print(r2.diagnostics.cache_miss_reason.type)   # e.g. system_changed</code></pre></div>
+<p>The reason is <code>model_changed</code>, <code>system_changed</code>, <code>tools_changed</code> or <code>messages_changed</code>. If <code>diagnostics</code> comes back <code>null</code> but cache reads are still 0, your requests matched and the cache had expired or the prompt is under the minimum. It isn't available on Bedrock.</p>
+</div></section>
+
+<section class="band tight" id="causes" data-toc="2. Causes"><div class="wrap">
+<h2>2. The five usual causes</h2>
+<h3>Nothing asked for caching</h3>
+<p>Claude needs a <code>cache_control</code> marker (Bedrock's Converse API calls it a <code>cachePoint</code>). Libraries and frameworks often add it for one route and not others, or not at all. If you call Claude through a wrapper, check what it actually sends.</p>
+<h3>The prompt is below the minimum</h3>
+<p>Prompts shorter than the model's minimum are simply not cached, with no error. The minimum is 512 tokens on Claude Fable 5.2 and the 5.5 models, and up to 4,096 tokens on some older models. The minimum counts the whole prompt up to the cache marker.</p>
+<h3>Something changes before the cache marker</h3>
+<p>The cache only matches an identical start of the prompt, in the order tools, then system, then messages. Anything that differs earlier breaks everything after it:</p>
+<ul>
+<li>a timestamp, request ID or user name in the system prompt</li>
+<li>tool definitions that change between calls (this invalidates the whole cache)</li>
+<li>switching <code>tool_choice</code>, or adding or removing images (invalidates the messages part)</li>
+<li>JSON whose key order isn't stable</li>
+</ul>
+<p>Put stable content first and anything that changes per request after the marker.</p>
+<h3 id="cache-expired">The cache expired</h3>
+<p>A Claude cache lives five minutes by default. Every hit resets the clock at no extra cost, so a busy chat or agent loop keeps it alive. The clock starts when a request begins, not when its answer ends: if a response streams for four minutes, the next call has about one minute left to hit the cache.</p>
+<p>An expired cache doesn't cause an error. The next request just writes the prefix again, at 1.25 times the input price, and reads nothing. In the usage block you'll see <code>cache_creation_input_tokens</code> above zero and <code>cache_read_input_tokens</code> at 0. If that happens on every call, your calls are more than five minutes apart and you're paying a 25% premium for a cache nobody reads.</p>
+<p>For gaps between five minutes and an hour, use the one-hour cache:</p>
+<pre><code>"cache_control": {"type": "ephemeral", "ttl": "1h"}</code></pre>
+<p>Writing it costs twice the input price instead of 1.25 times; reads cost the same as with the five-minute cache. So a prefix written once and read once half an hour later costs about 2.1 times the input price, against 2.5 times if the five-minute cache expires and is written twice, and 2 times with no caching at all. From the second read within the hour, the one-hour cache is the cheapest of the three.</p>
+<ul>
+<li>You can use both in one request, but one-hour markers must come before five-minute ones.</li>
+<li><code>usage.cache_creation</code> splits writes into <code>ephemeral_5m_input_tokens</code> and <code>ephemeral_1h_input_tokens</code>, so you can check which one you're paying for.</li>
+<li>Five minutes and one hour are minimum lifetimes. Anthropic deletes entries soon after, so don't count on a cache lasting longer.</li>
+</ul>
+<h3 id="claude-code">Seeing "prompt cache has likely expired" in Claude Code?</h3>
+<p>That's the same expiry, shown before you send. Claude Code keeps the main conversation's cache for an hour on a subscription within plan usage, and for five minutes on an API key, a cloud provider or once you pass your plan limit. After a longer idle gap, the next message rewrites the whole conversation to cache. You can set <code>"promptCacheTtl": "1h"</code> to get the longer cache on an API key. Our guide <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">Claude Code "prompt cache has likely expired"</a> covers what that turn costs and when to send, <code>/compact</code> or <code>/clear</code> instead.</p>
+<h3>You're reading the wrong number</h3>
+<p>See the table above: a low <code>input_tokens</code> with a high cache-read count is caching working, not a bug.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="3. Fixes"><div class="wrap">
+<h2>3. The fix for each route</h2>
+<h3>Anthropic API</h3>
+<p>The simplest option is automatic caching: one top-level <code>cache_control</code>, and Claude places the marker on the last block it can cache.</p>
+<div class="ex"><pre><code>response = client.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=1024,
+    cache_control={"type": "ephemeral"},
+    system=LONG_SYSTEM_PROMPT,
+    messages=messages,
+)
+print(response.usage.cache_read_input_tokens)</code></pre></div>
+
+<h3>OpenRouter</h3>
+<p>OpenRouter accepts the same top-level <code>cache_control</code> for Claude. With the OpenAI SDK, pass it through <code>extra_body</code>:</p>
+<div class="ex"><pre><code>client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=OPENROUTER_KEY)
+response = client.chat.completions.create(
+    model="anthropic/claude-sonnet-5.5",
+    messages=messages,
+    extra_body={"cache_control": {"type": "ephemeral"}},
+)
+print(response.usage.prompt_tokens_details.cached_tokens)</code></pre></div>
+<p>For finer control, put the marker on a content block instead (up to four per request):</p>
+<div class="ex"><pre><code>{"role": "system", "content": [
+    {"type": "text", "text": LONG_SYSTEM_PROMPT,
+     "cache_control": {"type": "ephemeral"}}
+]}</code></pre></div>
+
+<h3>Amazon Bedrock</h3>
+<p>With the Converse API, add a <code>cachePoint</code> after the content to cache:</p>
+<div class="ex"><pre><code>response = bedrock.converse(
+    modelId=MODEL_ID,
+    system=[{"text": LONG_SYSTEM_PROMPT},
+            {"cachePoint": {"type": "default"}}],
+    messages=messages,
+)
+print(response["usage"].get("cacheReadInputTokens"))</code></pre></div>
+<p>With InvokeModel and the Anthropic request format, put <code>"cache_control": {"type": "ephemeral"}</code> on a content block, as on the Anthropic API. AWS also documents automatic caching for newer Claude models through Converse, with a top-level <code>cache_control</code> in <code>additionalModelRequestFields</code>; Anthropic's docs still say that field returns an error on <code>bedrock-runtime</code>, so fall back to explicit markers if it does. The <a href="{{ base }}/guides/bedrock-prompt-caching-not-working/">Bedrock caching guide</a> covers this, the uncached-history bug and Ergo and Nova in detail.</p>
+<h3>Google Vertex AI and Microsoft Foundry</h3>
+<p>Claude on Vertex AI uses the same <code>cache_control</code> markers as the Anthropic API, and reports cache reads in the same <code>usage</code> fields. On Microsoft Foundry, people calling Claude through prompt agents have reported caching not being applied; if your cache reads stay at 0 there, call the model directly with explicit markers and compare.</p>
+<h3>In a tool you don't control (n8n, Cursor, Cline and others)</h3>
+<p>The tool builds the request, so it decides whether <code>cache_control</code> is sent. Caching misses have been reported for n8n's Anthropic nodes, Cursor's Auto mode (choosing a specific Claude model was the workaround) and Cline's Claude Code provider. Check the tool's settings for a prompt caching option, update it, and look at the provider's usage dashboard: if cache reads stay at 0 on long, repeated prompts, the tool isn't asking for caching. In Claude Code itself, caching is automatic; see <a href="{{ base }}/guides/claude-code-prompt-cache-expired/">what "prompt cache has likely expired" means</a>.</p>
+</div></section>
+
+<section class="band tight" id="worth" data-toc="What it saves"><div class="wrap">
+<h2>What it saves</h2>
+<p>A cache read costs a tenth of the normal input price on most Claude models, a twentieth on Claude Opus 5.5 and Sonnet 5.5, and a fortieth on Claude Fable 5.2. Writing the cache costs 1.25 times the input price for the five-minute cache. So any prompt you resend more than once within five minutes is cheaper cached.</p>
+<p>On Claude Sonnet 5.5 at list price that's {{ bs['claude-sonnet-5-5'].f.list_cache }} instead of {{ bs['claude-sonnet-5-5'].f.list_in }} per million input tokens. For an agent that resends a 30,000-token prompt on every step, that is most of the bill.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Why is cache_read_input_tokens 0 on Claude?</h3>
+<p>Usually nothing asked for caching (no <code>cache_control</code> or <code>cachePoint</code>), the prompt is below the model's minimum, something before the cache marker changes between calls, or the cache expired because calls were more than five minutes apart.</p>
+<h3>How long does Claude's prompt cache last?</h3>
+<p>Five minutes by default, reset on every cache hit. You can ask for one hour with <code>"ttl": "1h"</code> in <code>cache_control</code>; writing that cache costs 2 times the input price instead of 1.25 times.</p>
+<h3>What does "prompt cache expired" mean?</h3>
+<p>The cached prefix was deleted because no request used it within its lifetime. The next request writes it again at the cache-write price and reads nothing. There's no error: you see <code>cache_creation_input_tokens</code> above 0 and <code>cache_read_input_tokens</code> at 0.</p>
+<h3>Why is prompt caching not working in n8n, Cursor or Cline?</h3>
+<p>Because the tool, not you, builds the request, and caching only happens if it adds <code>cache_control</code>. Look for a prompt caching setting, update the tool, and check the provider's usage for cache reads. If they stay at 0 on long repeated prompts, the tool isn't requesting caching.</p>
+<h3>Does Claude cache prompts automatically?</h3>
+<p>Not unless the request asks for it. Add a top-level <code>cache_control</code> on the Anthropic API or OpenRouter, or a <code>cachePoint</code> on Bedrock Converse. OpenAI, DeepSeek and Gemini cache repeated prompts on their own.</p>
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>Cache reads above 0 on the second identical call? If not, what does <code>diagnostics.cache_miss_reason</code> say?</li>
+<li>Prompt above the model's minimum (512 tokens on the 5.5 models)?</li>
+<li>Nothing that changes per request before the cache marker?</li>
+<li>Calls less than five minutes apart, or a one-hour cache?</li>
+</ul>
+<p>Want someone to check your code for this and the other usual leaks? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>, or run the <a href="{{ base }}/skill/">free LLM cost audit skill</a> yourself. And once caching works, <a href="{{ base }}/cheapest-claude-api/">compare where Claude is cheapest</a>.</p>
+<p class="small">Sources: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic prompt caching docs</a>, <a href="https://openrouter.ai/docs/features/prompt-caching">OpenRouter prompt caching docs</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">AWS Bedrock prompt caching docs</a>, checked 29 November 2026; Anthropic cache lifetimes rechecked 2 December 2026; <a href="https://code.claude.com/docs/en/prompt-caching">Claude Code prompt caching docs</a> and <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">cache diagnostics docs</a> checked 7 December 2026.</p>
+</div></section>
+</article>
+{% endblock %}

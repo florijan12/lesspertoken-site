@@ -1,0 +1,121 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="#steps">Get a key</a><a href="#credits">Credits</a><a href="#cost">What it costs</a><a href="#limits">Limits</a><a href="#safe">Keep it safe</a><a href="#cheaper">Cheaper</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>How to get a Claude API key (and what it costs)</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 9 December 2026. Steps checked against Anthropic's docs and help center on the same day; prices from our daily price check ({{ checked_human }}).</p>
+<p class="lede"><b>Short answer:</b> sign in to the <a href="https://platform.claude.com/">Claude Console</a>, open <b>API keys</b>, click <b>Create key</b>, and copy the key (it starts with <code>sk-ant-</code> and is shown only once). The key alone does nothing: the Claude API is prepaid, so you also <b>buy credits</b> under Settings → Billing before your first request works. A Claude Pro or Max subscription doesn't include API access, except for monthly API credits on Max, Ultra and Team.</p>
+</div></section>
+
+<section class="band tight" id="steps" data-toc="1. Create the key"><div class="wrap">
+<h2>1. Create a Claude API key, step by step</h2>
+<ol>
+<li><b>Sign in to the Claude Console</b> at <a href="https://platform.claude.com/">platform.claude.com</a>, or create an account (email or Google). It's a separate account from your claude.ai chat subscription, though you can use the same login.</li>
+<li><b>Open the API keys page</b> at <code>platform.claude.com/keys/api-keys</code>.</li>
+<li><b>Click Create key.</b> If the dialog first offers other ways to connect, choose <b>Somewhere else</b> or <b>Continue with an API key</b>.</li>
+<li><b>Fill in the dialog:</b>
+<ul>
+<li><b>Name:</b> one key per app or machine ("laptop", "prod-backend") makes it easy to revoke one later.</li>
+<li><b>Expires:</b> how long the key lasts. You can't change it afterwards, so pick a shorter time for experiments.</li>
+<li><b>Linked account:</b> yourself for a personal key, or a service account (admins only) for production. Avoid "Not linked": that's the legacy workspace key.</li>
+<li><b>Scope:</b> the workspace the key works in. Choose Organization only if one key must reach several workspaces; every request then needs an <code>anthropic-workspace-id</code> header.</li>
+</ul></li>
+<li><b>Copy the key and store it</b> in a password or secrets manager. The Console shows it once; if you lose it, create a new one.</li>
+</ol>
+</div></section>
+
+<section class="band tight" id="credits" data-toc="2. Add credits"><div class="wrap">
+<h2>2. Add credits, or the key won't work</h2>
+<p>The Claude API, the Console's playground and Claude Code on an API key all draw on <b>prepaid credits</b>. With a zero balance, requests are refused until you top up.</p>
+<ol>
+<li>Sign in with an Admin or Billing role and open <b>Settings → Billing</b> (<code>platform.claude.com/settings/billing</code>).</li>
+<li>Click <b>Buy credits</b>, enter your billing address and card, and choose an amount. The dialog offers preset amounts starting at $5, or any other amount.</li>
+<li>Credits appear immediately. Optional: turn on <b>auto-reload</b>, which tops up to a target balance whenever you drop below a threshold.</li>
+</ol>
+<p>Worth knowing before you buy:</p>
+<ul>
+<li><b>Credits expire one year after purchase</b> and are <b>non-refundable</b>, so start small.</li>
+<li><b>No free credits for new accounts</b> are listed in Anthropic's billing docs.</li>
+<li><b>Claude Max, Ultra and Team plans include monthly API credits</b> (about $100, $200 and up to $500 pooled). You claim them by linking a Console organization to the plan. They're used before purchased credits, expire at the end of each billing cycle, and <b>can't be used for Claude Code</b>.</li>
+<li><b>Failed requests aren't charged</b>; you pay for successful calls only.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="use" data-toc="3. Use it"><div class="wrap">
+<h2>3. Use the key</h2>
+<p>Put it in the <code>ANTHROPIC_API_KEY</code> environment variable. Anthropic's SDKs, the CLI and Claude Code read it automatically:</p>
+<pre><code>export ANTHROPIC_API_KEY="sk-ant-..."</code></pre>
+<p>A first request in Python (<code>pip install anthropic</code>):</p>
+<pre><code>import anthropic
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+msg = client.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=200,
+    messages=[{"role": "user", "content": "Say hello in five words."}],
+)
+print(msg.content[0].text)</code></pre>
+<p>Calling the HTTP API directly? Send the key in the <code>x-api-key</code> header (or <code>Authorization: Bearer</code>) together with the required <code>anthropic-version</code> and <code>content-type: application/json</code> headers.</p>
+<h3>Use the key in Claude Code</h3>
+<p>Set <code>ANTHROPIC_API_KEY</code> before starting <code>claude</code>, or sign in with your Console account through <code>/login</code>. Claude Code then bills your prepaid Console credits per token instead of a Pro or Max plan's limits. Whether that's cheaper depends on how much you use it: <a href="{{ base }}/claude-code-cost/">Claude Code pricing, plan vs API</a>.</p>
+<p>Common first errors: <b>401</b> means the key is wrong, expired or deleted; a <b>credit balance too low</b> error means you skipped step 2; <b>429</b> is a rate limit or spend cap, see <a href="{{ base }}/guides/claude-api-429-rate-limit-or-spend-cap/">how to tell which and fix it</a>.</p>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="What it costs"><div class="wrap">
+<h2>What a Claude API key costs to use</h2>
+<p>The key is free; you pay per token. Anthropic's list prices per million tokens today, and what one typical request (2,000 input and 500 output tokens) costs:</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">Input</th><th class="n">Output</th><th class="n">One request</th><th class="n">Requests per $5</th></tr></thead>
+<tbody>{% for r in prows %}{% set c = (2000 * r['in'] + 500 * r.out) / 1000000 %}<tr><td>{{ r.name }}</td><td class="n">{{ usd(r['in']) }}</td><td class="n">{{ usd(r.out) }}</td><td class="n">${{ ("%.5f" if c < 0.001 else "%.4f")|format(c) }}</td><td class="n">{{ "{:,}".format((5 / c)|int) }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="small">Haiku 5.5 at its rate for prompts under 100,000 tokens. Cache reads, batch (50% off) and cache writes change these numbers; see <a href="{{ base }}/claude-api-pricing/">full Claude API pricing</a>. Using the key in Claude Code? <a href="{{ base }}/claude-code-cost/">Claude Code pricing</a> has per-day costs.</p>
+</div></section>
+
+<section class="band tight" id="limits" data-toc="Limits"><div class="wrap">
+<h2>Spend caps and rate limits</h2>
+<p>Every Console organization sits in a usage tier that caps its monthly spend and sets rate limits. Anthropic moves you up automatically as you build a usage history. New organizations may start in a lower <b>evaluation tier</b>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Tier</th><th class="n">Monthly spend cap</th></tr></thead>
+<tbody>
+<tr><td>Start</td><td class="n">$500</td></tr>
+<tr><td>Build</td><td class="n">$1,000</td></tr>
+<tr><td>Scale</td><td class="n">$200,000</td></tr>
+<tr><td>Custom</td><td class="n">No cap, by arrangement</td></tr>
+</tbody></table></div>
+<p>Need more sooner? Use <b>Request tier increase</b> on the Console's Rate limits page.</p>
+</div></section>
+
+<section class="band tight" id="safe" data-toc="Keep it safe"><div class="wrap">
+<h2>Keep the key safe</h2>
+<ul>
+<li><b>Never put it in front-end code, a mobile app or a public repo.</b> Anyone with the key spends your credits. Call Claude from your server.</li>
+<li><b>Keep it out of git:</b> use environment variables or a <code>.env</code> file listed in <code>.gitignore</code>.</li>
+<li><b>One key per app or machine</b>, with an expiry, so a leak means revoking one key, not all of them.</li>
+<li><b>Leaked?</b> Delete it on the API keys page right away and create a new one. Then check Usage for spending you don't recognise.</li>
+<li><b>Don't buy "Claude API keys" from marketplaces.</b> They're resold or shared keys that can stop working at any time, with no support and no refund. A key from your own Console, or from a gateway account in your name, is the safe route.</li>
+<li><b>Limit the damage:</b> keep auto-reload off, or set a low reload target, so a leaked key can't drain your card.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="cheaper" data-toc="Cheaper options"><div class="wrap">
+<h2>Cheaper ways to get Claude API access</h2>
+<p>Anthropic's own key is the reference, but not the only way to call the same models:</p>
+<ul>
+<li><b>AWS Bedrock, Google Cloud Vertex AI, Microsoft Foundry</b>: Claude through your cloud bill, useful if your company has committed cloud spend or needs EU/US regional endpoints.</li>
+<li><b>OpenRouter</b>: one key for 600+ models, at list price plus a 5.5% credit fee. See <a href="{{ base }}/guides/openrouter-fees-explained/">OpenRouter's fees explained</a>.</li>
+<li><b>Discount gateways (e.g. SayGM)</b>: Anthropic-compatible endpoints that currently list Claude about {{ ((1 - sn5.sg_in / sn5['in']) * 100)|round|int }}% below list price (Sonnet 5.5 at {{ usd(sn5.sg_in) }} / {{ usd(sn5.sg_out) }} per million); verify caching and data-handling terms first.</li>
+</ul>
+<div class="hi-line">
+<a class="btn ghost" href="{{ base }}/cheapest-claude-api/">Compare every Claude route daily</a>
+</div>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
+<p class="small">Sources: <a href="https://platform.claude.com/docs/en/get-api-key">Claude docs: get your API key</a>, <a href="https://platform.claude.com/docs/en/api/rate-limits">rate limits</a>, <a href="https://platform.claude.com/docs/en/api/overview">API overview</a> and <a href="https://support.claude.com/en/articles/8977456">Claude help center: paying for API usage</a>, checked 9 December 2026. Per-request costs are our estimates at list price.</p>
+</div></section>
+</article>
+{% endblock %}

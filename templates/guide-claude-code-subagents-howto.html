@@ -1,0 +1,137 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="#what">What they are</a><a href="#builtin">Built-in</a><a href="#create">Create one</a><a href="#cost">Cost</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+{% set op = bs['claude-opus-5-5'].list %}{% set hk = bs['claude-haiku-5-5'].list %}{% set sn = bs['claude-sonnet-5-5'].list %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<h1>Claude Code subagents: how they work, how to make one, and what they cost</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, 8 December 2026. Checked against Claude Code's docs on the same day.</p>
+<p class="lede"><b>Short answer:</b> a subagent is a separate Claude that your Claude Code session hands a task to. It works in its own context window, with its own instructions, tools and model, and sends back only a summary, so long searches and logs stay out of your main conversation. Claude Code ships with several, such as Explore and Plan. You add your own as Markdown files in <code>.claude/agents/</code>. Each one spends its own tokens, so the model you give it matters more than anything else for cost.</p>
+<p class="series">Trying to use fewer tokens overall? See <a href="{{ base }}/guides/save-tokens-claude-code/">how to save tokens in Claude Code</a>.</p>
+<p class="series">Already using subagents and the bill went up? See <a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens? Check your subagents</a>.</p>
+</div></section>
+
+<section class="band tight" id="what" data-toc="1. What they are"><div class="wrap">
+<h2>1. What a subagent is</h2>
+<p>When Claude decides a task is better done separately, it calls the <code>Agent</code> tool (called <code>Task</code> before v2.1.63). That starts a new Claude with:</p>
+<ul>
+<li><b>Its own context window.</b> It doesn't see your conversation or the files already read. It gets its system prompt, the task Claude writes for it, your CLAUDE.md files and a git status snapshot.</li>
+<li><b>Its own instructions, tools and model,</b> taken from its definition file.</li>
+<li><b>One job:</b> do the task and report back. Only its final answer returns to your conversation.</li>
+</ul>
+<p>That last point is the main reason to use one. A search that reads 40 files, or a test run that prints 2,000 lines, fills a subagent's context instead of yours. Your main conversation stays shorter, so every later message there is cheaper and Claude stays focused.</p>
+<p>Subagent requests count toward the same usage limits as your main conversation.</p>
+</div></section>
+
+<section class="band tight" id="builtin" data-toc="2. Built-in subagents"><div class="wrap">
+<h2>2. The built-in subagents</h2>
+<div class="scroll"><table>
+<thead><tr><th>Subagent</th><th>What it does</th><th>Model</th></tr></thead>
+<tbody>
+<tr><td><b>Explore</b></td><td>Searches and reads the codebase; can't edit files. Claude asks for a quick, medium or very thorough search.</td><td>Your model; on a Claude subscription, Console account or LLM gateway, the Opus model</td></tr>
+<tr><td><b>Plan</b></td><td>Research while you're in plan mode; can't edit files</td><td>Your model</td></tr>
+<tr><td><b>general-purpose</b></td><td>Multi-step tasks that need both research and changes</td><td>Your model</td></tr>
+<tr><td><b>claude-code-guide</b></td><td>Answers questions about Claude Code itself</td><td>Haiku</td></tr>
+<tr><td><b>statusline-setup</b></td><td>Sets up your status line for <code>/statusline</code></td><td>Sonnet</td></tr>
+<tr><td><b>web-fetch</b></td><td>Fetches and reads web pages</td><td>Haiku</td></tr>
+</tbody></table></div>
+<p>To switch one off, add <code>Agent(Explore)</code> (or another name) to <code>permissions.deny</code> in your settings. <code>CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS=1</code> removes just Explore and Plan, and <code>Agent</code> on its own in the deny list stops all subagents.</p>
+</div></section>
+
+<section class="band tight" id="create" data-toc="3. Create your own"><div class="wrap">
+<h2>3. Create your own subagent</h2>
+<p>A subagent is a Markdown file: settings in YAML at the top, its instructions below. Put it in:</p>
+<ul>
+<li><code>.claude/agents/</code> in your project, to share it with your team through git, or</li>
+<li><code>~/.claude/agents/</code> to use it in every project.</li>
+</ul>
+<p>If two have the same <code>name</code>, the project one wins. The quickest way to make one is to ask Claude: "create a subagent that reviews my diffs for security problems, read-only, on Sonnet". Running <code>/agents</code> reminds you of that.</p>
+<div class="ex">
+<p class="ex-h">.claude/agents/code-reviewer.md</p>
+<pre><code>---
+name: code-reviewer
+description: Reviews changed code for bugs and security. Use proactively.
+tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+
+You are a senior code reviewer. Run git diff, review only the
+changed files, and report problems by priority: must fix,
+should fix, consider. Keep the report under 300 words.</code></pre></div>
+<h3>The settings you'll use most</h3>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>name</code>, <code>description</code></td><td>Required. Claude reads the description to decide when to use the subagent.</td></tr>
+<tr><td><code>tools</code> / <code>disallowedTools</code></td><td>Limit what it can use, such as <code>Read, Grep, Glob</code> for a read-only agent. Without <code>tools</code> it gets every tool subagents can have.</td></tr>
+<tr><td><code>model</code></td><td><code>haiku</code>, <code>sonnet</code>, <code>opus</code>, <code>fable</code>, a full model ID, or <code>inherit</code>. The biggest cost lever.</td></tr>
+<tr><td><code>effort</code></td><td><code>low</code> to <code>max</code>; lower means fewer thinking tokens.</td></tr>
+<tr><td><code>permissionMode</code></td><td>For example <code>plan</code> for read-only research, or <code>acceptEdits</code>.</td></tr>
+<tr><td><code>maxTurns</code></td><td>Caps how many steps it can take.</td></tr>
+<tr><td><code>omitClaudeMd</code></td><td><code>true</code> skips loading your CLAUDE.md files (v2.1.271+).</td></tr>
+<tr><td><code>skills</code>, <code>mcpServers</code>, <code>hooks</code></td><td>Preload skills, give it MCP servers, or add hooks just for this agent.</td></tr>
+<tr><td><code>isolation</code>, <code>background</code>, <code>memory</code>, <code>color</code></td><td><code>worktree</code> to edit in a separate git worktree; run in the background; keep a memory file; colour in the UI.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tight" id="use" data-toc="4. Using them"><div class="wrap">
+<h2>4. How to use them</h2>
+<ul>
+<li><b>Let Claude choose.</b> Claude matches each task against your subagents' descriptions. Saying "use proactively" in a description makes it delegate more often.</li>
+<li><b>Ask by name:</b> "use the code-reviewer subagent on this change".</li>
+<li><b>@-mention it:</b> type <code>@agent-code-reviewer</code>, or pick it from the <code>@</code> list.</li>
+<li><b>Run the whole session as it:</b> <code>claude --agent code-reviewer</code>.</li>
+</ul>
+<h3>Background, parallel and nested</h3>
+<ul>
+<li>Custom subagents that Claude starts run in the background by default, so you can keep working. Up to 20 run at once.</li>
+<li>Subagents can start their own subagents, up to three levels deep. Set <code>CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1</code> to turn that off.</li>
+<li><b>Forks</b> are subagents that start with your whole conversation instead of a blank one. Start one with <code>/subtask</code> and a task. Use a fork when the job needs everything you've discussed so far.</li>
+</ul>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="5. What they cost"><div class="wrap">
+<h2>5. What subagents cost</h2>
+<p>Every subagent is billed like a separate conversation. Four things decide what it costs:</p>
+<ul>
+<li><b>Its model.</b> Built-ins like Explore and general-purpose run on your model, often Opus. A subagent that reads 200,000 tokens of code costs about ${{ "%.2f"|format(0.2 * op['in']) }} in input on Opus 5.5, ${{ "%.2f"|format(0.2 * sn['in']) }} on Sonnet 5.5 and ${{ "%.2f"|format(0.2 * hk['in'] * 5) }} on Haiku 5.5 (Haiku charges 5 times more for prompts over 100,000 tokens). For searching and reading, <code>model: haiku</code> or <code>sonnet</code> is usually enough.</li>
+<li><b>Its own prompt cache.</b> A fresh subagent can't reuse your conversation's cache, so its system prompt, tools and CLAUDE.md are paid in full the first time. Its cache also lasts only 5 minutes by default, even on a subscription. A fork reuses your conversation's cache, so it's the cheaper choice when the task needs the same context.</li>
+<li><b>What it sends back.</b> Its report lands in your main conversation and is re-read on every later message. Ask for short reports in its instructions.</li>
+<li><b>Descriptions.</b> Every installed subagent's description is loaded into every request. Over 15,000 tokens of descriptions, Claude Code warns you at startup; large agent libraries hit this easily.</li>
+</ul>
+<p>Subagents save money when they keep big, noisy output out of a long main conversation, and cost extra when they're used for small tasks the main conversation could do in a step. The detailed fixes, with numbers, are in <a href="{{ base }}/guides/claude-code-using-too-many-tokens/">Claude Code using too many tokens?</a></p>
+</div></section>
+
+<section class="band tight" id="when" data-toc="6. When to use one"><div class="wrap">
+<h2>6. When a subagent helps, and when it doesn't</h2>
+<div class="scroll"><table>
+<thead><tr><th>Use a subagent for</th><th>Skip it for</th></tr></thead>
+<tbody>
+<tr><td>Searches that read many files</td><td>Reading one or two files you already know</td></tr>
+<tr><td>Test runs, builds and logs with long output</td><td>Quick commands with short output</td></tr>
+<tr><td>Independent tasks you can run in parallel</td><td>Steps that depend on each other</td></tr>
+<tr><td>Work that should be read-only or tool-restricted</td><td>Work that needs your whole conversation (use a fork)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3>
+<p>{{ a }}</p>
+{% endfor %}
+</div></section>
+
+<section class="band tight" id="next" data-toc="Checklist"><div class="wrap">
+<h2>Checklist</h2>
+<ul>
+<li>One file per subagent in <code>.claude/agents/</code>, with a short, specific <code>description</code>.</li>
+<li>Give it only the <code>tools</code> it needs.</li>
+<li>Set <code>model: haiku</code> or <code>sonnet</code> for searching and reading.</li>
+<li>Ask for short reports in its instructions.</li>
+<li>Use a fork (<code>/subtask</code>) when the task needs your conversation so far.</li>
+</ul>
+<p>Paying per token for Claude Code? See <a href="{{ base }}/claude-api-pricing/">Claude API pricing</a> or <a href="{{ base }}/cheapest-claude-api/">where Claude is cheapest</a>. Building your own agents? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
+<p class="small">Source: <a href="https://code.claude.com/docs/en/sub-agents">Claude Code docs: create custom subagents</a>, checked 8 December 2026. Prices are list prices from our daily price check.</p>
+</div></section>
+</article>
+{% endblock %}
