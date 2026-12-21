@@ -655,6 +655,13 @@ POSTS = [
      "seo_title": "Why SayGM Is Cheaper: How Bittensor Cuts LLM API Prices",
      "description": "SayGM sells Claude, GPT and Gemini about half below list. How Bittensor miners bid for requests, what network emissions subsidise, and what to check.",
      "og_head": "Why SayGM is half price", "og_stat": "Miners bid for your request on Bittensor"},
+    {"slug": "gemini-neon-vs-argon", "template": "posts/gemini-neon-vs-argon.html", "part": 10,
+     "date": "2026-12-21",
+     "title": "Gemini 4 Argon's price doubled. Neon vs Argon: which to pick",
+     "short": "Neon vs Argon after the price change",
+     "seo_title": "Gemini 4 Neon vs Argon: Price Doubled, Which Is Cheaper?",
+     "description": "Gemini 4 Argon's intro price ended 30 November and doubled to $4/$20. Neon at $3/$15 is 25% cheaper on every mix. The math, the routes, and when Argon is still worth it.",
+     "og_head": "Neon vs Argon after the doubling", "og_stat": "Argon now costs 25% more than Neon"},
 ]
 
 
