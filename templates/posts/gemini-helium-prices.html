@@ -34,6 +34,16 @@
 <p>At our standard 10M input + 2M output monthly mix, Helium costs ${{ "%.0f"|format(10 * he.list["in"] + 2 * he.list.out) }} a month at list price, on any of the routes that list it today. The same workload on Hydrogen via SayGM costs ${{ "%.2f"|format(10 * hy.saygm["in"] + 2 * hy.saygm.out) }}. That gap is the whole story: about half price, for the tier below the top of the lineup.</p>
 </div></section>
 
+<section class="band tight" id="caching" data-toc="Caching"><div class="wrap">
+<h2>Caching changed too: implicit only</h2>
+<p>Helium does not just match the Hydrogen rate card, it also changes how the cached-input discount works. <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" rel="noopener">Per the Google migration doc</a>, explicit context caching is gone on Helium: <code>cachedContents</code> and <code>caches.create</code> are not supported, and <code>cached_content</code> fields have to be removed from requests. In its place, implicit caching runs by default on prompts of at least 4,096 tokens and discounts cached input tokens by 95% on cache hits, which is the $0.075 per million cached-input rate in the table above.</p>
+<p>What that means in practice:</p>
+<p><strong>Agent and long-system-prompt workloads get the discount for free.</strong> If your requests repeat a large stable prefix and run over 4,096 tokens, implicit caching picks it up without any cache-management code, and 95% off the input side is where the savings live in this price tier.</p>
+<p><strong>Anyone with explicit cache code cannot migrate as-is.</strong> If you create and pin caches manually on Hydrogen or earlier Gemini models, those calls break on Helium. Budget the code change, not just the price check, before switching.</p>
+<p><strong>Sub-4,096-token prompts get no cache discount at all</strong> on Helium, implicit or otherwise. Short-prompt, high-volume workloads should benchmark against Hydrogen before assuming Helium is the cheaper successor.</p>
+</div></section>
+
+
 <section class="band tight" id="pick" data-toc="What to do"><div class="wrap">
 <h2>What to do about it</h2>
 <p>Cost alone gives no reason to migrate: Helium matches the Hydrogen rate card exactly, so switching changes the name on the invoice, not the bill. Three practical reads:</p>
