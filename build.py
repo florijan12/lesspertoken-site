@@ -657,11 +657,11 @@ POSTS = [
      "og_head": "Why SayGM is half price", "og_stat": "Miners bid for your request on Bittensor"},
     {"slug": "gemini-neon-vs-argon", "template": "posts/gemini-neon-vs-argon.html", "part": 10,
      "date": "2026-12-21",
-     "title": "Gemini 4 Argon's price doubled. Neon vs Argon: which to pick",
-     "short": "Neon vs Argon after the price change",
-     "seo_title": "Gemini 4 Neon vs Argon: Price Doubled, Which Is Cheaper?",
-     "description": "Gemini 4 Argon's intro price ended 30 November and doubled to $4/$20. Neon at $3/$15 is 25% cheaper on every mix. The math, the routes, and when Argon is still worth it.",
-     "og_head": "Neon vs Argon after the doubling", "og_stat": "Argon now costs 25% more than Neon"},
+     "title": "Argon doubled, then retired. Gemini 4 Neon vs Carbon: which to pick",
+     "short": "Neon vs Carbon after Argon retired",
+     "seo_title": "Gemini 4 Neon vs Carbon: Which to Pick After Argon Retired",
+     "description": "Argon doubled to $4/$20 on 30 November and retired on 15 December, rerouting to Carbon. Neon at $3/$15 is 25% cheaper on every mix. The math, the routes, and when Carbon is worth it.",
+     "og_head": "Neon vs Carbon after Argon retired", "og_stat": "Carbon costs 25% more than Neon on every route"},
 ]
 
 

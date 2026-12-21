@@ -171,8 +171,8 @@
         "out": 0.5,
         "cache": 0.01
       },
-      "id_verified": false,
-      "saygm_checked": "2026-12-15",
+      "id_verified": true,
+      "saygm_checked": "2026-12-21",
       "openrouter_checked": "2026-12-20",
       "tier": "frontier",
       "or_estimate": false,
@@ -358,7 +358,6 @@
       "name": "Gemini 4 Neon",
       "maker": "Google",
       "featured": true,
-      "tag": "newest",
       "saygm_id": "gemini-4-neon",
       "openrouter_id": "google/gemini-4-neon",
       "list": {
@@ -432,12 +431,53 @@
       "hosts_checked": "2026-12-21"
     },
     {
-      "slug": "gemini-4-argon",
-      "name": "Gemini 4 Argon",
+      "slug": "gemini-helium",
+      "name": "Gemini Helium",
       "maker": "Google",
-      "note": "Google's introductory $2 / $10 price ended on 30 November 2026; Argon is now $4 / $20.",
-      "saygm_id": "gemini-4-argon",
-      "openrouter_id": "google/gemini-4-argon",
+      "featured": true,
+      "tag": "newest",
+      "note": "New in December 2026 at the same $1.50 / $7.50 list price as Hydrogen. Not yet listed on SayGM, so the SayGM rate shown is the list-price cap; the discount route appears as soon as SayGM lists it.",
+      "saygm_id": "gemini-helium",
+      "openrouter_id": "google/gemini-helium",
+      "list": {
+        "in": 1.5,
+        "out": 7.5,
+        "cache": 0.075
+      },
+      "saygm": {
+        "in": 1.5,
+        "out": 7.5,
+        "cache": 0.075
+      },
+      "openrouter": {
+        "in": 1.5,
+        "out": 7.5,
+        "cache": 0.075
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-21",
+      "openrouter_checked": "2026-12-21",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 1.5,
+          "out": 7.5,
+          "cache": 0.075,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-21",
+      "hosts": {},
+      "hosts_checked": "2026-12-21"
+    },
+    {
+      "slug": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "maker": "Google",
+      "note": "The introductory $2 / $10 price ended on 30 November 2026. Google retired Argon on 15 December 2026; API requests for Argon reroute to Carbon at the same $4 / $20 rate.",
+      "saygm_id": "gemini-4-carbon",
+      "openrouter_id": "google/gemini-4-carbon",
       "list": {
         "in": 4.0,
         "out": 20.0,
