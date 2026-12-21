@@ -394,6 +394,44 @@
       "hosts_checked": "2026-12-20"
     },
     {
+      "slug": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "maker": "Google",
+      "saygm_id": "gemini-4-hydrogen",
+      "openrouter_id": "google/gemini-4-hydrogen",
+      "list": {
+        "in": 1.5,
+        "out": 7.5,
+        "cache": 0.075
+      },
+      "saygm": {
+        "in": 0.7725,
+        "out": 3.8625,
+        "cache": 0.038625
+      },
+      "openrouter": {
+        "in": 1.5,
+        "out": 7.5,
+        "cache": 0.075
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-21",
+      "openrouter_checked": "2026-12-21",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "google": {
+          "in": 1.5,
+          "out": 7.5,
+          "cache": 0.075,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-21",
+      "hosts": {},
+      "hosts_checked": "2026-12-21"
+    },
+    {
       "slug": "gemini-4-argon",
       "name": "Gemini 4 Argon",
       "maker": "Google",
