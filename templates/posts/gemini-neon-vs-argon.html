@@ -1,0 +1,87 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#math">The math</a><a href="#pick">Which to pick</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block cta_title %}Same models, about {{ ex.save }}% less on Claude{% endblock %}
+{% block main %}
+{% set neon = bs['gemini-4-neon'] %}
+{% set argon = bs['gemini-4-argon'] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Gemini 4 Argon launched at an introductory $2 / $10 per million tokens. On 30 November 2026 the intro price ended and the list price doubled to $4 / $20. Gemini 4 Neon sits at $3 / $15. That makes Argon a flat 25% more expensive than Neon on every rate, every route and every workload mix, so the price question is settled. What is left is a quality question, and here is how to answer it without overpaying either way.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. Prices below are from our daily check of Google's rate card, Google Vertex AI, OpenRouter and SayGM.</p>
+</div></section>
+
+<section class="band tight" id="change" data-toc="What changed"><div class="wrap">
+<h2>What the price change did</h2>
+<p>Introductory prices are marketing. Argon's $2 / $10 intro rate ended on 30 November 2026 and the standard $4 / $20 rate card applies since. Neon, launched at $3 / $15, did not move. One consequence is easy to miss: before 30 November, Argon cost the same as Neon does today, and it was the bigger model. Anyone who benchmarked the two back then and picked Argon on value is now paying a third more for the same choice.</p>
+<p>The doubling is also the second introductory price we have tracked expiring (Gemini 3.8 Flash's rate doubles in January 2027 on Google's published schedule). Price the post-intro rate card into any new-model budget from day one.</p>
+</div></section>
+
+<section class="band tight" id="math" data-toc="The math"><div class="wrap">
+<h2>The price math, route by route</h2>
+<p>Per million tokens, from our latest daily check. OpenRouter rows include its 5.5% credit fee:</p>
+<div class="scroll"><table>
+<thead><tr><th>Route</th><th class="n">Argon in / out</th><th class="n">Neon in / out</th><th class="n">Neon vs Argon</th></tr></thead>
+<tbody>
+<tr><td>Maker list</td><td class="n">${{ '%.2f'|format(argon.list['in']) }} / ${{ '%.2f'|format(argon.list.out) }}</td><td class="n">${{ '%.2f'|format(neon.list['in']) }} / ${{ '%.2f'|format(neon.list.out) }}</td><td class="n save">−{{ ((1 - neon.list['in'] / argon.list['in']) * 100)|round|int }}%</td></tr>
+<tr><td>Google Vertex AI</td><td class="n">{{ argon.f.list_in }} / {{ argon.f.list_out }}</td><td class="n">{{ neon.f.list_in }} / {{ neon.f.list_out }}</td><td class="n save">−{{ ((1 - neon.list['in'] / argon.list['in']) * 100)|round|int }}%</td></tr>
+<tr><td>OpenRouter</td><td class="n">{{ argon.f.or_in }} / {{ argon.f.or_out }}</td><td class="n">{{ neon.f.or_in }} / {{ neon.f.or_out }}</td><td class="n save">−{{ ((1 - neon.list['in'] / argon.list['in']) * 100)|round|int }}%</td></tr>
+<tr><td>SayGM</td><td class="n">${{ '%.2f'|format(argon.saygm['in']) }} / ${{ '%.2f'|format(argon.saygm.out) }}</td><td class="n">${{ '%.2f'|format(neon.saygm['in']) }} / ${{ '%.2f'|format(neon.saygm.out) }}</td><td class="n save">−{{ ((1 - neon.saygm['in'] / argon.saygm['in']) * 100)|round|int }}%</td></tr>
+<tr><td>Cached input (list)</td><td class="n">${{ '%.2f'|format(argon.list.cache) }}</td><td class="n">${{ '%.2f'|format(neon.list.cache) }}</td><td class="n save">−{{ ((1 - neon.list.cache / argon.list.cache) * 100)|round|int }}%</td></tr>
+</tbody></table></div>
+<p>At our standard 10M input + 2M output monthly mix, Argon at list price costs ${{ '$%.0f'|format(10 * argon.list['in'] + 2 * argon.list.out) }} a month and Neon ${{ '$%.0f'|format(10 * neon.list['in'] + 2 * neon.list.out) }}. On SayGM's current rates it is ${{ '$%.2f'|format(10 * argon.saygm['in'] + 2 * argon.saygm.out) }} against ${{ '$%.2f'|format(10 * neon.saygm['in'] + 2 * neon.saygm.out) }}. Every row scales by the same factor because Neon undercuts Argon by the same flat percentage on input, output, cache reads and every gateway's margin on top.</p>
+<p>Batch pricing and prompt caching do not change the comparison either: Google's 50%-off batch rate and the cached-input prices apply to both models in the same proportion, so no workload mix makes Argon close the gap.</p>
+</div></section>
+
+<section class="band tight" id="pick" data-toc="Which to pick"><div class="wrap">
+<h2>Which to pick</h2>
+<p>We track prices, not benchmarks, so we will not tell you which model is smarter. But the decision rule is simple enough to state honestly:</p>
+<ul>
+<li><b>If Neon does the job, it always wins.</b> Same ratio on every route, every mix, cached or not. There is no workload where Argon closes the gap on price.</li>
+<li><b>If you need Argon's ceiling, buy it where it is cheapest.</b> Today that is SayGM at ${{ '%.2f'|format(argon.saygm['in']) }} / ${{ '%.2f'|format(argon.saygm.out) }}, about {{ ((1 - argon.saygm['in'] / argon.list['in']) * 100)|round|int }}% under list. The usual caveat applies: verify rate limits, caching behavior and data terms before moving production traffic to any discount gateway.</li>
+<li><b>Decide on quality, then route on price.</b> Run 20 to 50 of your own prompts on both models, pick the one that clears your bar, then send it through the cheapest provider you trust. Test on your own tasks, not on public benchmark scores.</li>
+</ul>
+<p>The honest summary: the doubling turned Argon vs Neon from a price-versus-quality trade-off into a pure quality question. Set your quality bar first; the price will follow the same gap everywhere you look.</p>
+</div></section>
+
+<section class="band tight" id="watch" data-toc="What to watch"><div class="wrap">
+<h2>What to watch next</h2>
+<p>Introductory rates keep expiring. We log every move on the <a href="{{ base }}/price-changes/">daily price changes</a> page, and each model page keeps its full route-by-route price history. If a gateway's discount on either model widens or narrows, it shows up there first.</p>
+<p>Want your own bill checked for wasted tokens? Paste a public repo into the <a href="{{ base }}/check/">free cost check</a>, or <a href="{{ base }}/audit/">ask for a free hand audit</a>.</p>
+</div></section>
+
+<section class="band tight" id="faq" data-toc="FAQ"><div class="wrap">
+<h2>FAQ</h2>
+<h3>Is Gemini 4 Neon cheaper than Gemini 4 Argon?</h3>
+<p>Yes, on every route we track. Neon lists at ${{ '%.2f'|format(neon.list['in']) }} / ${{ '%.2f'|format(neon.list.out) }} per million tokens against Argon's ${{ '%.2f'|format(argon.list['in']) }} / ${{ '%.2f'|format(argon.list.out) }}, a flat 25% less on input, output and cached input alike, and the same ratio holds through OpenRouter and SayGM.</p>
+<h3>Why did Gemini 4 Argon's price double?</h3>
+<p>Google's introductory price of $2 / $10 ended on 30 November 2026 and the standard $4 / $20 rate applies since. Introductory rates are temporary by design; our price history shows the exact date the tracked price moved.</p>
+<h3>Which Gemini 4 model should I pick for coding?</h3>
+<p>Decide on quality, not price: the two differ by a flat 25% on every route, so if Neon handles your workload there is no price argument for Argon. Test both on your own prompts, then route through the cheapest provider for the one you keep.</p>
+<h3>What is the cheapest route for Gemini 4 Neon?</h3>
+<p>SayGM at ${{ '%.2f'|format(neon.saygm['in']) }} / ${{ '%.2f'|format(neon.saygm.out) }} per million tokens as of our latest check, about {{ ((1 - neon.saygm['in'] / neon.list['in']) * 100)|round|int }}% below list. Google Vertex AI matches list price; OpenRouter adds its 5.5% credit fee on top.</p>
+</div></section>
+
+<section class="band tight" id="sources" data-toc="Sources"><div class="wrap">
+<h2>Sources</h2>
+<p class="small">Prices checked {{ checked_human }} and re-checked daily by our automated price workflow. Route prices come from Google's rate card, Google Vertex AI, OpenRouter and SayGM.</p>
+<ul class="small">
+<li><a href="https://ai.google.dev/pricing">Google AI rate card</a></li>
+<li><a href="{{ base }}/price-changes/">Our tracked price changes, updated daily</a></li>
+<li><a href="{{ base }}/alternatives/openrouter/">Gateway comparison: 18 routes side by side</a></li>
+</ul>
+</div></section>
+
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/models/{{ neon.slug }}/">Gemini 4 Neon: every route and cache price</a></li>
+<li><a href="{{ base }}/models/{{ argon.slug }}/">Gemini 4 Argon: every route and cache price</a></li>
+<li><a href="{{ base }}/">Compare prices for every model</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}
