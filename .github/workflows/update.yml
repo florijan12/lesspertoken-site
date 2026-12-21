@@ -43,13 +43,11 @@ jobs:
           git push
       - name: Redraw share image from current prices
         run: python og.py
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - name: Build the UI bundle (lpt-ui.js for search and calculators)
         run: |
-          npm install --no-audit --no-fund
-          npx vite build
+          bun install --frozen-lockfile
+          bun x vite build
       - run: python build.py
       - name: Deploy to Cloudflare Workers
         env:
