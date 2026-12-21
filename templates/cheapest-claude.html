@@ -17,7 +17,7 @@
 <div class="scroll"><table>
 <thead><tr><th>Where you buy it</th><th class="n">Input</th><th class="n">Cached input</th><th class="n">Output</th><th class="n">Cost</th></tr></thead>
 <tbody>
-{% for r in m.routes %}<tr{% if r.best %} class="you"{% endif %}><td><b>{% if r.name == 'SayGM' %}<a href="/go/cheapest-table/" rel="sponsored noopener" target="_blank">SayGM</a> <span class="small">(affiliate)</span>{% else %}{{ r.name }}{% endif %}</b><span class="where">{{ r.note }}</span></td><td class="n">{{ r.in }}</td><td class="n">{{ r.cache }}</td><td class="n">{{ r.out }}</td><td class="n">{{ r.cost }}{% if r.best and m.routes|length > 1 %} <span class="save-tag">−{{ r.vs_top }}%</span>{% endif %}</td></tr>
+{% for r in m.routes %}<tr{% if r.best %} class="you"{% endif %}><td><b>{% if r.name == 'SayGM' %}<a href="/go/cheapest-table/" rel="sponsored noopener" target="_blank">SayGM</a> <span class="small">(affiliate — eligible new accounts get $1 of free credit)</span>{% else %}{{ r.name }}{% endif %}</b><span class="where">{{ r.note }}</span></td><td class="n">{{ r.in }}</td><td class="n">{{ r.cache }}</td><td class="n">{{ r.out }}</td><td class="n">{{ r.cost }}{% if r.best and m.routes|length > 1 %} <span class="save-tag">−{{ r.vs_top }}%</span>{% endif %}</td></tr>
 {% endfor %}</tbody></table></div>
 {{ mx.tablemeta(checked_human, checked_at) }}
 <p class="small">Cheapest here: <b>{{ m.routes[0].name }}</b>, {{ m.routes[0].vs_top }}% below the most expensive route. <a href="{{ base }}/models/{{ m.slug }}/">Full {{ m.name }} price page</a>.</p>
