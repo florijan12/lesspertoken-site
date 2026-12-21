@@ -16,6 +16,7 @@
 <thead><tr><th>Model</th><th>Cheapest route</th><th class="n">Input / output per 1M</th><th class="n">Per 1,000 requests</th><th class="n">At list price</th></tr></thead>
 <tbody>{% for r in rows %}<tr{% if loop.first %} class="you"{% endif %}><td><a href="{{ base }}/models/{{ r.slug }}/">{{ r.name }}</a> <span class="small">{{ r.maker }}</span></td><td>{% if r.route == "Engy" %}<a href="/go/engy-llm-table/" rel="sponsored noopener" target="_blank">Engy</a>{% elif r.route == "SayGM" %}<a href="/go/llm-table/" rel="sponsored noopener" target="_blank">SayGM</a>{% else %}{{ r.route }}{% endif %}{% if r.below > 0 %} <span class="small">−{{ r.below }}% vs list</span>{% endif %}</td><td class="n">{{ r.p_in }} / {{ r.p_out }}</td><td class="n"><b>{{ r.k_f }}</b></td><td class="n">{{ r.list_k_f }}</td></tr>{% endfor %}</tbody></table></div>
 {{ mx.tablemeta(checked_human, checked_at) }}
+<p class="small" style="margin-top:10px">{{ site.offer }} <a href="/go/llm-table/" rel="sponsored noopener" target="_blank">Sign up on SayGM →</a></p>
 <p class="small">SayGM is currently the cheapest tracked route for {{ sg_wins }} of {{ n_models }} models; OpenRouter's cheapest provider wins most open models, and Engy wins several others. We earn an affiliate commission on SayGM and Engy links, which never affects the ranking or prices shown. Prices come from the makers' and clouds' pricing pages alongside OpenRouter's, SayGM's and Engy's public price APIs.</p>
 </div></section>
 
