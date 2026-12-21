@@ -1712,14 +1712,14 @@ def main():
             "rows": [{"slug": slug, "name": by_slug[slug]["name"],
                       "list": money(last[slug]["list"]), "or": money(last[slug]["or"]), "sg": money(last[slug]["sg"]),
                       "move": (None if len(dates) < 2 else round((last[slug]["sg"] / first[slug]["sg"] - 1) * 100))}
-                     for slug in sorted(last, key=lambda k: by_slug[k]["name"]) if slug in by_slug],
+                     for slug in sorted(last, key=lambda k: by_slug.get(k, {}).get("name", k)) if slug in by_slug],
             "svg": svg_chart(dates, totals),
         }
         for r in idx["rows"]:
             r["down"] = r["move"] is not None and r["move"] < 0
             r["move"] = "" if r["move"] is None else f"{r['move']:+.1f}%"
         pxpage = {"title": "AI API Price Index: Same LLM Workload, Tracked Daily",
-                  "description": f"A fixed basket of {len(last)} models and a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One snapshot a day, no backfill.",
+                  "description": f"A fixed basket of {len(idx['rows'])} models and a fixed 10M+2M token workload, priced daily at list, on OpenRouter and on SayGM. One snapshot a day, no backfill.",
                   "og_title": "The AI API price index", "url": pxurl,
                   "jsonld": jsonld([{"@type": "WebPage", "name": "AI API price index", "url": pxurl,
                                      "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}},
