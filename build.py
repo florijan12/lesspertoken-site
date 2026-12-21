@@ -664,11 +664,11 @@ POSTS = [
      "og_head": "Neon vs Carbon after Argon retired", "og_stat": "Carbon costs 25% more than Neon on every route"},
     {"slug": "gemini-helium-prices", "template": "posts/gemini-helium-prices.html", "part": 11,
      "date": "2026-12-21",
-     "title": "Gemini Helium API prices: the $1.50/$7.50 successor, route by route",
+     "title": "Gemini Helium API prices: same $1.50/$7.50 as Hydrogen, but caching changed",
      "short": "Helium prices on every route",
      "seo_title": "Gemini Helium API Pricing: Every Route, Checked Daily",
-     "description": "Gemini Helium launched 18 December at the same $1.50/$7.50 list price as Hydrogen. Not on discount gateways yet, while Hydrogen sits about 48% below list on SayGM. The routes, the math, what to do.",
-     "og_head": "Gemini Helium, priced", "og_stat": "Same list as Hydrogen; Hydrogen is ~48% below it on SayGM"},
+     "description": "Gemini Helium launched 18 December at the Hydrogen rate card, $1.50/$7.50. Explicit caching is gone and implicit caching is 95% off. The routes, the math and the migration catches.",
+     "og_head": "Gemini Helium, priced", "og_stat": "Same list as Hydrogen; explicit caching is gone"},
 ]
 
 
