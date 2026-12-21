@@ -1,0 +1,46 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#math">The math</a><a href="#pick">What to do</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block cta_title %}Helium and Hydrogen, priced on every route, daily{% endblock %}
+{% block main %}
+{% set he = bs["gemini-helium"] %}
+{% set hy = bs["gemini-4-hydrogen"] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Google launched Gemini Helium on 18 December 2026 as the successor to Gemini 4 Hydrogen, a model that was barely a month old. The interesting part for a price tracker: the rate card did not move. Helium lists at the same $1.50 / $7.50 per million tokens as Hydrogen, with cached input at $0.075. So nothing gets cheaper or dearer at list price, and the one route that was actually discounted, Hydrogen on SayGM at about 48% below list, is still the cheapest way to run this tier. Here is the full route table, what changed and what to do about it.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. Prices below are from our daily check of the Google rate card, Google Vertex AI, OpenRouter and SayGM.</p>
+</div></section>
+
+<section class="band tight" id="change" data-toc="What launched"><div class="wrap">
+<h2>What launched, and what it costs</h2>
+<p>Helium is positioned by Google for fast, high-volume workloads, taking the slot Hydrogen held since mid-November. Launches like this one are when price confusion peaks: blog posts announce a model, pricing pages lag, and gateways list it days later at whatever rate they picked up. As of our check on {{ checked_human }}, Helium is available at the list rate on Google APIs and Google Vertex AI, and at the same list rate on OpenRouter. It is not yet listed on SayGM, which is the only route where this tier goes for materially less than list. Until SayGM lists it, the SayGM rate we show for Helium is the list-price cap, and the discount appears automatically once the nightly check finds it.</p>
+<p>Hydrogen is still tracked and still the reference point: identical list rates, and a live SayGM price at $0.7725 / $3.8625 per million tokens. If your workload tolerates Hydrogen, that route remains the bargain of this tier.</p>
+</div></section>
+
+<section class="band tight" id="math" data-toc="The math"><div class="wrap">
+<h2>The price math, route by route</h2>
+<p>Per million tokens, from our latest daily check. OpenRouter rows include its 5.5% credit fee:</p>
+<div class="scroll"><table>
+<thead><tr><th>Route</th><th class="n">Helium in / out</th><th class="n">Hydrogen in / out</th><th class="n">Hydrogen vs list</th></tr></thead>
+<tbody>
+<tr><td>Maker list</td><td class="n">${{ "%.2f"|format(he.list["in"]) }} / ${{ "%.2f"|format(he.list.out) }}</td><td class="n">${{ "%.2f"|format(hy.list["in"]) }} / ${{ "%.2f"|format(hy.list.out) }}</td><td class="n save">same</td></tr>
+<tr><td>Google Vertex AI</td><td class="n">{{ he.f.list_in }} / {{ he.f.list_out }}</td><td class="n">{{ hy.f.list_in }} / {{ hy.f.list_out }}</td><td class="n save">same</td></tr>
+<tr><td>OpenRouter</td><td class="n">{{ he.f.or_in }} / {{ he.f.or_out }}</td><td class="n">{{ hy.f.or_in }} / {{ hy.f.or_out }}</td><td class="n save">same</td></tr>
+<tr><td>SayGM</td><td class="n">${{ "%.2f"|format(he.saygm["in"]) }} / ${{ "%.2f"|format(he.saygm.out) }} <span class="where">not listed yet</span></td><td class="n">${{ "%.2f"|format(hy.saygm["in"]) }} / ${{ "%.2f"|format(hy.saygm.out) }}</td><td class="n save">−{{ ((1 - hy.saygm["in"] / hy.list["in"]) * 100)|round|int }}%</td></tr>
+<tr><td>Cached input (list)</td><td class="n">${{ "%.2f"|format(he.list.cache) }}</td><td class="n">${{ "%.2f"|format(hy.list.cache) }}</td><td class="n save">same</td></tr>
+</tbody></table></div>
+<p>At our standard 10M input + 2M output monthly mix, Helium costs ${{ "%.0f"|format(10 * he.list["in"] + 2 * he.list.out) }} a month at list price, on any of the routes that list it today. The same workload on Hydrogen via SayGM costs ${{ "%.2f"|format(10 * hy.saygm["in"] + 2 * hy.saygm.out) }}. That gap is the whole story: about half price, for the tier below the top of the lineup.</p>
+</div></section>
+
+<section class="band tight" id="pick" data-toc="What to do"><div class="wrap">
+<h2>What to do about it</h2>
+<p>Cost alone gives no reason to migrate: Helium matches the Hydrogen rate card exactly, so switching changes the name on the invoice, not the bill. Three practical reads:</p>
+<p><strong>If you run Hydrogen today, keep running it.</strong> The model still answers requests, and on SayGM it stays at roughly half of list. A successor launch is not a retirement notice; Argon showed what an actual retirement looks like, and this is not that.</p>
+<p><strong>If you want Helium specifically, you pay list for now.</strong> Every route that lists it charges $1.50 / $7.50. Watch the homepage table instead of re-checking by hand: the day SayGM lists Helium, our nightly run picks it up and the SayGM cell turns green on its own.</p>
+<p><strong>If you benchmark, benchmark the pair.</strong> Same price, different model: the only honest way to choose between Helium and Hydrogen is your own workload. Run identical prompts through both, then pick the cheaper of the two that meets your quality bar. With prices this low the run itself costs pennies either way.</p>
+<p>The full route table for Helium, Hydrogen and every other tracked model updates daily on the <a href="{{ base }}/">homepage</a>, cached-input rates and regional clouds included.</p>
+</div></section>
+</article>
+{% endblock %}
