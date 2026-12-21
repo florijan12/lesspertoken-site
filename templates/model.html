@@ -9,13 +9,13 @@
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}</p>
 <p class="lede">{% if m.or_estimate %}{{ m.name }} has a reference list price of {{ m.f.list_in }} input and {{ m.f.list_out }} output per million tokens.{% else %}{{ m.name }} costs {{ m.f.list_in }} input and {{ m.f.list_out }} output per million tokens at {{ m.maker }}'s list price.{% endif %} Among the routes we track daily, <b>{{ m.best_route }}</b> is currently the lowest at {{ m.best_in }} input and {{ m.best_out }} output per million tokens{% if m.best_vs_list > 0 %} (−{{ m.best_vs_list }}% vs list){% endif %}.</p>
 <div class="hi-line">
-{% if m.best_route == 'SayGM' %}<a class="btn" href="/go/model-hero/" rel="sponsored noopener" target="_blank">Open SayGM (affiliate)</a>
+{% if m.best_route == 'SayGM' %}<a class="btn" href="/go/model-hero/" rel="sponsored noopener" target="_blank">Try SayGM free — $1 credit</a>
 <a class="btn ghost" href="#calculator">Estimate monthly cost</a>
-{% elif m.best_route == 'Engy' %}<a class="btn" href="/go/engy-model-hero/" rel="sponsored noopener" target="_blank">Open Engy (affiliate)</a>
+{% elif m.best_route == 'Engy' %}<a class="btn" href="/go/engy-model-hero/" rel="sponsored noopener" target="_blank">Open models on Engy</a>
 <a class="btn ghost" href="#calculator">Estimate monthly cost</a>
 {% else %}<a class="btn" href="#calculator">Estimate monthly cost</a>
 {% endif %}<a class="btn ghost" href="{{ base }}/cheapest-llm-api/">Compare all models</a>
-<span class="small">Standard 5:1 input-to-output mix. <a href="#switch">API setup snippet</a> · <a href="{{ base }}/alternatives/openrouter/">All gateways compared</a></span>
+<span class="small">{{ site.offer }} Standard 5:1 input-to-output mix. <a href="#switch">API setup snippet</a> · <a href="{{ base }}/alternatives/openrouter/">All gateways compared</a></span>
 </div>
 
 <div class="scroll" style="margin-top:28px">
