@@ -662,6 +662,13 @@ POSTS = [
      "seo_title": "Gemini 4 Neon vs Carbon: Which to Pick After Argon Retired",
      "description": "Argon doubled to $4/$20 on 30 November and retired on 15 December, rerouting to Carbon. Neon at $3/$15 is 25% cheaper on every mix. The math, the routes, and when Carbon is worth it.",
      "og_head": "Neon vs Carbon after Argon retired", "og_stat": "Carbon costs 25% more than Neon on every route"},
+    {"slug": "gemini-helium-prices", "template": "posts/gemini-helium-prices.html", "part": 11,
+     "date": "2026-12-21",
+     "title": "Gemini Helium API prices: the $1.50/$7.50 successor, route by route",
+     "short": "Helium prices on every route",
+     "seo_title": "Gemini Helium API Pricing: Every Route, Checked Daily",
+     "description": "Gemini Helium launched 18 December at the same $1.50/$7.50 list price as Hydrogen. Not on discount gateways yet, while Hydrogen sits about 48% below list on SayGM. The routes, the math, what to do.",
+     "og_head": "Gemini Helium, priced", "og_stat": "Same list as Hydrogen; Hydrogen is ~48% below it on SayGM"},
 ]
 
 
