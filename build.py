@@ -1996,7 +1996,7 @@ def main():
             d.mkdir(parents=True)
             (d / "index.html").write_text(go_tpl.format(u=u, name=name))
 
-    for gop, name, key in (("mcp", "SayGM", "site"), ("engy-mcp", "Engy", "engy"), ("action", "SayGM", "site")):
+    for gop, name, key in (("mcp", "SayGM", "site"), ("engy-mcp", "Engy", "engy"), ("action", "SayGM", "site"), ("skill", "SayGM", "skill")):
         d = out / "go" / f"{gop}-tool"
         d.mkdir(parents=True)
         (d / "index.html").write_text(go_tpl.format(u=html.escape(refs.get(key, site["referral_url"]), quote=True), name=name))
