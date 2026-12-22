@@ -1028,6 +1028,7 @@ def main():
     api = {"checked": data["checked"], "units": "USD per 1M tokens", "source": domain + "/",
            "mix": {"input": MIX_IN, "output": MIX_OUT, "note": "blend = cost of 10M input + 2M output tokens"},
            "disclosure": "LessPerToken earns an affiliate commission on SayGM and Engy links; rankings follow daily published prices.",
+            "changes": change_days[:14],
            "models": [{"slug": m["slug"], "name": m["name"], "maker": m.get("brand") or m["maker"], "tier": m.get("tier"),
                        "page": f"{domain}/models/{m['slug']}/",
                        "lowest_route": {"route": m["best_route"], "blend": m["best_blend"], "vs_list_pct": m["best_vs_list"]},
@@ -1995,7 +1996,7 @@ def main():
             d.mkdir(parents=True)
             (d / "index.html").write_text(go_tpl.format(u=u, name=name))
 
-    for gop, name, key in (("mcp", "SayGM", "site"), ("engy-mcp", "Engy", "engy")):
+    for gop, name, key in (("mcp", "SayGM", "site"), ("engy-mcp", "Engy", "engy"), ("action", "SayGM", "site")):
         d = out / "go" / f"{gop}-tool"
         d.mkdir(parents=True)
         (d / "index.html").write_text(go_tpl.format(u=html.escape(refs.get(key, site["referral_url"]), quote=True), name=name))
@@ -2039,7 +2040,7 @@ def main():
          f"Prices last checked {checked_human}. LessPerToken independently compares direct APIs, big clouds and gateways using daily published prices, "
          "and earns an affiliate commission on SayGM and Engy links without altering rankings.", "",
          "## Data and tools",
-         f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices and estimate_cost",
+         f"- [MCP server]({mcp_url}): remote MCP endpoint at {domain}/mcp with tools list_models, get_model_prices, estimate_cost, get_price_changes and find_cheapest",
          f"- [prices.json]({domain}/prices.json): every model and route as JSON, USD per 1M tokens",
          f"- [LLM cost check]({check_url}): instant scan of a public GitHub repo for wasted LLM tokens",
          f"- [AI prompt cost in history]({hist_url}): any prompt priced as a Roman scribe's fee, a monk's days of work and an 1866 telegram",
