@@ -135,14 +135,25 @@
     {
       "name": "Cheaper Inference",
       "prices": {
-        "claude-sonnet-5-5": "Not published",
+        "claude-sonnet-5-5": [
+          1.4,
+          7.0
+        ],
         "deepseek-v4-1-flash": [
           0.08,
           0.33
         ],
-        "kimi-k3": "Not published"
+        "kimi-k3": [
+          0.9309,
+          4.6545
+        ]
       },
-      "pricing": "Discounts off list, never above it; $25 minimum deposit",
+      "pricing": "Discounts off list, never above it; $25 minimum deposit; rates move with available capacity",
+      "own_source": {
+        "label": "Cheaper Inference's public pricing feed",
+        "url": "https://www.cheaperinference.com/docs#public-pricing",
+        "checked": "2026-12-24"
+      },
       "catalog": "564 models, incl. image, video and audio",
       "privacy": "Zero retention on supported routes",
       "best": "Discounted catalogue including media models",
