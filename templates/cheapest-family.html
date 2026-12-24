@@ -1,0 +1,42 @@
+{% extends "_base.html" %}
+{% import "_macros.html" as mx %}
+{% block nav %}<a href="{{ base }}/">All models</a>{% for m in fam.models %}<a href="#{{ m.slug }}">{{ m.name|replace(fam.strip, '') }}</a>{% endfor %}<a href="#notes">Before you switch</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="Cheapest {{ fam.word }} API"><div class="wrap">
+<h1>{{ fam.h1 }}</h1>
+<p class="byline">Prices checked {{ checked_human }}. Updated twice a day.</p>
+<p class="lede">{{ fam.lede }}</p>
+<p>Comparing beyond {{ fam.word }}? <a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>, <a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API, every model ranked</a>.</p>
+<p class="small">"Cost" is a sample month of 10M input and 2M output tokens with no caching. Caching cuts every route's input cost a lot, so check the cached-input column if you resend long prompts.</p>
+</div></section>
+
+{% for m in fam.models %}
+<section class="band tight" id="{{ m.slug }}" data-toc="{{ m.name }}"><div class="wrap">
+<h2>{{ m.name }}</h2>
+<div class="scroll"><table>
+<thead><tr><th>Where you buy it</th><th class="n">Input</th><th class="n">Cached input</th><th class="n">Output</th><th class="n">Cost</th></tr></thead>
+<tbody>
+{% for r in m.routes %}<tr{% if r.best %} class="you"{% endif %}><td><b>{% if r.name == 'SayGM' %}<a href="/go/{{ fam.gop }}-table/" rel="sponsored noopener" target="_blank">SayGM</a> <span class="small">(affiliate — eligible new accounts get $1 of free credit)</span>{% elif r.name == 'Engy' %}<a href="/go/engy-{{ fam.gop }}-table/" rel="sponsored noopener" target="_blank">Engy</a> <span class="small">(affiliate)</span>{% else %}{{ r.name }}{% endif %}</b><span class="where">{{ r.note }}</span></td><td class="n">{{ r.in }}</td><td class="n">{{ r.cache }}</td><td class="n">{{ r.out }}</td><td class="n">{{ r.cost }}{% if r.best and m.routes|length > 1 %} <span class="save-tag">−{{ r.vs_top }}%</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{{ mx.tablemeta(checked_human, checked_at) }}
+<p class="small">Cheapest here: <b>{{ m.routes[0].name }}</b>, {{ m.routes[0].vs_top }}% below the most expensive route. <a href="{{ base }}/models/{{ m.slug }}/">Full {{ m.name }} price page</a>.</p>
+</div></section>
+{% endfor %}
+
+<section class="band tight" id="why" data-toc="Why is it cheaper"><div class="wrap">
+<h2>Why is the cheapest route cheaper?</h2>
+{{ fam.why|safe }}
+</div></section>
+
+<section class="band tight" id="notes" data-toc="Before you switch"><div class="wrap">
+<h2>Before you switch</h2>
+<ul>
+{% for b in fam.notes %}<li><b>{{ b[0] }}</b> {{ b[1]|safe }}</li>
+{% endfor %}</ul>
+<p>Not sure where your bill goes? <a href="{{ base }}/audit/">Get a free cost audit of your repo</a>.</p>
+<p class="small">How we check: SayGM, Engy and OpenRouter prices come from their price APIs, cloud prices from OpenRouter's per-provider list, spot-checked against the AWS and Google pricing pages. Standard tier only. We earn a reward if you sign up to SayGM or Engy through our links; your price is the same.</p>
+</div></section>
+{% set related = ['cheapest', 'index', 'fees', 'hermes'] %}{% include "_related.html" %}
+</article>
+{% endblock %}
