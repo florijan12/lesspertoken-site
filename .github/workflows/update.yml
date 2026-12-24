@@ -24,13 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        run: |
-          curl -sL "https://commons.wikimedia.org/wiki/Special:FilePath/Claude%20Monet%20-%20The%20Magpie%20-%20Google%20Art%20Project.jpg?width=1920" -o static/reverie-meadow.jpg
-          file static/reverie-meadow.jpg
-          git config user.name "price-bot"
-          git config user.email "price-bot@users.noreply.github.com"
-          git add static/reverie-meadow.jpg
-          git diff --cached --quiet || { git commit -m "Swap hero background to Monet's The Magpie (1868, public domain, 1920px)"; git push; }
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
