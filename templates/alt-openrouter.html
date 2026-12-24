@@ -24,7 +24,7 @@
 <p class="small"><a href="{{ base }}/alternatives/">Alternatives</a> › OpenRouter</p>
 <h1>Best OpenRouter alternatives: {{ gws|length + tools|length + more_gws|length }} gateways compared on price and privacy</h1>
 <p class="byline">Prices from {{ alt.auto }} update twice a day, last on {{ checked_human }}.{% if alt.manual_any %} Prices marked ‡ are checked by hand on each provider's own pages, last on {{ alt.source_date }}.{% endif %}</p>
-<p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the 5.5% fee on credit, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
+<p class="lede">OpenRouter is still the widest catalogue, with 600+ models and free ones for testing. People look elsewhere for three reasons: the <a href="{{ base }}/guides/openrouter-fees-explained/">card top-up fee</a>, where their prompts go, or a model that's cheaper somewhere else. Here is what each alternative does better, and what it costs on the same workload.</p>
 <ul class="picks">
 {% for p in picks %}<li><b>{{ p.need }}</b>{{ p.pick }}</li>
 {% endfor %}</ul>
