@@ -8,6 +8,11 @@
 <p class="byline">Prices checked {{ checked_human }}. Updated twice a day.</p>
 <p class="lede">{{ fam.lede }}</p>
 <p>Comparing beyond {{ fam.word }}? <a href="{{ base }}/cheapest-claude-api/">Cheapest Claude API</a>, <a href="{{ base }}/cheapest-llm-api/">Cheapest LLM API, every model ranked</a>.</p>
+<div class="hi-line">
+<a class="btn" href="/go/{{ fam.gop }}-hero/" rel="sponsored noopener" target="_blank">Try SayGM free — $1 credit</a>
+{% if fam.engy %}<a class="btn ghost" href="/go/engy-{{ fam.gop }}-hero/" rel="sponsored noopener" target="_blank">Open models on Engy</a>{% else %}<a class="btn ghost" href="{{ base }}/">Compare all models</a>{% endif %}
+<span class="small">{{ site.offer }} <a href="/go/{{ fam.gop }}-hero/" rel="sponsored noopener" target="_blank">Sign up on SayGM</a>.</span>
+</div>
 <p class="small">"Cost" is a sample month of 10M input and 2M output tokens with no caching. Caching cuts every route's input cost a lot, so check the cached-input column if you resend long prompts.</p>
 </div></section>
 
@@ -21,6 +26,7 @@
 {% endfor %}</tbody></table></div>
 {{ mx.tablemeta(checked_human, checked_at) }}
 <p class="small">Cheapest here: <b>{{ m.routes[0].name }}</b>, {{ m.routes[0].vs_top }}% below the most expensive route. <a href="{{ base }}/models/{{ m.slug }}/">Full {{ m.name }} price page</a>.</p>
+{% if fam.engy %}<p class="small">{{ site.offer }} <a href="/go/{{ fam.gop }}-table/" rel="sponsored noopener" target="_blank">Sign up on SayGM</a> or <a href="/go/engy-{{ fam.gop }}-table/" rel="sponsored noopener" target="_blank">open an Engy account</a>.</p>{% else %}<p class="small">{{ site.offer }} <a href="/go/{{ fam.gop }}-table/" rel="sponsored noopener" target="_blank">Sign up on SayGM</a>.</p>{% endif %}
 </div></section>
 {% endfor %}
 
