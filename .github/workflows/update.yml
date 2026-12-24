@@ -24,7 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: One-shot swap hero background to Monet's The Magpie (public domain)
         run: |
           curl -sL "https://commons.wikimedia.org/wiki/Special:FilePath/Claude%20Monet%20-%20The%20Magpie%20-%20Google%20Art%20Project.jpg?width=1920" -o static/reverie-meadow.jpg
           file static/reverie-meadow.jpg
