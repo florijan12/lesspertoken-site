@@ -314,8 +314,26 @@ def main():
             gw = next((g for g in alt_raw.get("gateways") or [] if g["name"] == "Cheaper Inference"), None)
             if gw:
                 wanted = (("claude-sonnet-5-5", "claude-sonnet-5.5"),
+                          ("claude-sonnet-5-6", "claude-sonnet-5.6"),
+                          ("claude-opus-5-5", "claude-opus-5.5"),
+                          ("claude-opus-5-6", "claude-opus-5.6"),
+                          ("claude-haiku-5-5", "claude-haiku-5.5"),
+                          ("claude-fable-5-2", "claude-fable-5.2"),
+                          ("gpt-6-3-astra", "gpt-6.3-astra"),
+                          ("gpt-6-2-astra", "gpt-6.2-astra"),
+                          ("gpt-6-2-sol", "gpt-6.2-sol"),
+                          ("gemini-helium", "gemini-helium"),
+                          ("gemini-4-neon", "gemini-4-neon"),
+                          ("gemini-4-hydrogen", "gemini-4-hydrogen"),
+                          ("gemini-4-carbon", "gemini-4-carbon"),
+                          ("gemini-3-8-flash", "gemini-3.8-flash"),
                           ("deepseek-v4-1-flash", "deepseek-v4.1-flash"),
-                          ("kimi-k3", "kimi-k3"))
+                          ("deepseek-v4-1-flash-1017", "deepseek-v4.1-flash-1017"),
+                          ("glm-5-3-flash", "glm-5.3-flash"),
+                          ("qwen3-8-27b", "qwen3.8-27b"),
+                          ("kimi-k3", "kimi-k3"),
+                          ("kimi-k3-1-pro", "kimi-k3.1-pro"),
+                          ("ergo-1-0", "ergo-1.0"))
                 updates, held, missing = {}, [], []
                 for slug, cid in wanted:
                     e = ci_feed.get(cid)
