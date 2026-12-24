@@ -21,10 +21,12 @@ import argparse, datetime as dt, json, os, pathlib, re, sys, urllib.request
 ROOT = pathlib.Path(__file__).parent
 DATA = ROOT / "data/models.json"
 HIST = ROOT / "data/price-history.json"
+ALT = ROOT / "data/alternatives.json"
 MIX_IN, MIX_OUT = 10, 2  # millions of tokens: the 5:1 workload used across the site
 SAYGM_URL = "https://api.saygm.com/v1/models"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
 ENGY_URL = "https://api.engy.ai/v1/models"
+CI_URL = "https://api.cheaperinference.com/public/models"
 
 IN_KEYS = ("prompt", "input", "input_price", "prompt_price", "input_per_million")
 OUT_KEYS = ("completion", "output", "output_price", "completion_price", "output_per_million")
@@ -296,6 +298,49 @@ def main():
             m[field] = new
             m[f"{field}_checked"] = today
 
+    # Cheaper Inference row on the OpenRouter-alternatives page: their public pricing feed is
+    # the source for their own rates (they mark them estimated, and they move with capacity).
+    # Like the clouds: a feed failure, a missing model or a >60% jump keeps the last confirmed
+    # prices (labelled with their date on the site) and never blocks the refresh above.
+    alt_out = None
+    if ALT.exists():
+        try:
+            ci_feed = {m.get("id"): m for m in (get_json(CI_URL).get("models") or [])}
+        except Exception as ex:
+            ci_feed = {}
+            warnings.append(f"Cheaper Inference feed not refreshed ({ex}); kept the last confirmed prices")
+        if ci_feed:
+            alt_raw = json.loads(ALT.read_text())
+            gw = next((g for g in alt_raw.get("gateways") or [] if g["name"] == "Cheaper Inference"), None)
+            if gw:
+                wanted = (("claude-sonnet-5-5", "claude-sonnet-5.5"),
+                          ("deepseek-v4-1-flash", "deepseek-v4.1-flash"),
+                          ("kimi-k3", "kimi-k3"))
+                updates, held, missing = {}, [], []
+                for slug, cid in wanted:
+                    e = ci_feed.get(cid)
+                    if not e or e.get("input_per_million") in (None, "") or e.get("output_per_million") in (None, ""):
+                        missing.append(cid)
+                        continue
+                    new = [float(e["input_per_million"]), float(e["output_per_million"])]
+                    old = gw["prices"].get(slug)
+                    if isinstance(old, list) and old[0] and not a.force and abs(new[0] - old[0]) / old[0] > 0.6:
+                        held.append(f"{slug} {old} -> {new}")
+                    else:
+                        updates[slug] = new
+                if held or missing:
+                    if held:
+                        warnings.append(f"Cheaper Inference held ({'; '.join(held)}); check it, then run with --force")
+                    for cid in missing:
+                        warnings.append(f"Cheaper Inference: '{cid}' not in the feed; kept the last confirmed prices")
+                else:
+                    for slug, new in updates.items():
+                        if gw["prices"].get(slug) != new:
+                            changed.append(f"Cheaper Inference {slug}: {gw['prices'].get(slug)} -> {new}")
+                        gw["prices"][slug] = new
+                    gw.setdefault("own_source", {})["checked"] = today
+                    alt_out = alt_raw
+
     print("\n".join(changed) or "No price changes.")
     if warnings:
         print("\nHELD (kept last confirmed prices, labelled on the site):\n  " + "\n  ".join(warnings))
@@ -327,6 +372,9 @@ def main():
         }
         HIST.write_text(json.dumps(hist, indent=1, sort_keys=True) + "\n")
         print(f"Recorded basket snapshot for {today} into {HIST.name}")
+        if alt_out is not None:
+            ALT.write_text(json.dumps(alt_out, indent=2) + "\n")
+            print(f"Updated Cheaper Inference prices in {ALT.name} (checked = {today})")
 
 
 if __name__ == "__main__":
