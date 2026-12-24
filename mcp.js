@@ -232,9 +232,7 @@ function findCheapest(data, args) {
   if (dpm) head += ` (per day, x${dpm}/month)`;
   if (budget > 0 && dpm > 0 && limited.length) head += ` under ${usd(budget)}/month`;
   if (budget > 0 && dpm > 0 && !limited.length) head += ` — none fits the budget, showing the ${Math.min(rows.length, 5)} cheapest instead`;
-  return { text: head + ":
-" + lines.join("
-") + footer(data) };
+  return { text: head + ":\n" + lines.join("\n") + footer(data) };
 }
 
 async function callTool(name, args, env, origin) {
