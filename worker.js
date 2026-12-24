@@ -7,6 +7,8 @@
 // /mcp is a read-only MCP server for LLM prices (see mcp.js).
 import { DurableObject } from "cloudflare:workers";
 import { mcp } from "./mcp.js";
+// LLM Cost Check Pro: GitHub App webhook (pro/github-app.js).
+import { proWebhook } from "./pro/github-app.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -20,6 +22,7 @@ export default {
     }
 
     if (url.pathname === "/stats" || url.pathname.startsWith("/stats/")) return stats(request, env, url);
+    if (url.pathname === "/api/pro/webhook") return proWebhook(request, env, ctx);
     if (url.pathname === "/api/seen") return seen(request, env, url, ctx);
     if (url.pathname === "/api/waitlist") return waitlist(request, env, url);
     if (url.pathname === "/api/report") return report(request, env, url);
