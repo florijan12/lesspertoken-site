@@ -76,19 +76,13 @@
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
-        "aws": {
+        "google": {
           "in": 4.0,
           "out": 20.0,
           "cache": 0.2,
           "region": "global"
         },
         "azure": {
-          "in": 4.0,
-          "out": 20.0,
-          "cache": 0.2,
-          "region": "global"
-        },
-        "google": {
           "in": 4.0,
           "out": 20.0,
           "cache": 0.2,
@@ -127,7 +121,7 @@
       "tier": "frontier",
       "or_estimate": false,
       "clouds": {
-        "aws": {
+        "google": {
           "in": 2.0,
           "out": 10.0,
           "cache": 0.1,
@@ -139,7 +133,7 @@
           "cache": 0.1,
           "region": "global"
         },
-        "google": {
+        "aws": {
           "in": 2.0,
           "out": 10.0,
           "cache": 0.1,
@@ -679,9 +673,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.060997,
-        "out": 0.243986,
-        "cache": 0.00122
+        "in": 0.060348,
+        "out": 0.241391,
+        "cache": 0.001207
       },
       "openrouter": {
         "in": 0.026,
@@ -739,9 +733,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.060255,
-        "out": 0.24102,
-        "cache": 0.001205
+        "in": 0.059884,
+        "out": 0.239537,
+        "cache": 0.001198
       },
       "openrouter": {
         "in": 0.0498,
@@ -797,9 +791,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.052375,
-        "out": 0.314253,
-        "cache": 0.010475
+        "in": 0.051088,
+        "out": 0.306528,
+        "cache": 0.010218
       },
       "openrouter": {
         "in": 0.0234,
@@ -905,9 +899,9 @@
         "cache": 0.2
       },
       "saygm": {
-        "in": 1.106838,
-        "out": 5.53419,
-        "cache": 0.110684
+        "in": 1.095714,
+        "out": 5.47857,
+        "cache": 0.109571
       },
       "openrouter": {
         "in": 0.3,
@@ -969,9 +963,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.1219,
-        "out": 0.406335,
-        "cache": 0.02438
+        "in": 0.09888,
+        "out": 0.3296,
+        "cache": 0.019776
       },
       "openrouter": {
         "in": 0.0356,
@@ -1023,9 +1017,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.681036,
-        "out": 2.043108,
-        "cache": 0.020431
+        "in": 0.682066,
+        "out": 2.046198,
+        "cache": 0.020462
       },
       "openrouter": {
         "in": 0.85,
@@ -1058,5 +1052,5 @@
       "engy_checked": "2026-12-24"
     }
   ],
-  "checked_at": "2026-12-24T00:42:53Z"
+  "checked_at": "2026-12-24T17:28:09Z"
 }
