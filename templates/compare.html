@@ -29,7 +29,7 @@
 
 <section class="band tight" id="prices" data-toc="Prices"><div class="wrap">
 <h2>Prices per <em>million tokens</em></h2>
-<p>Input / output per million tokens, in US dollars. OpenRouter includes its 5.5% credit fee. Green marks the lowest tracked route in each row. Click any model for cached-input rates, regional clouds and full trade-offs.</p>
+<p>Input / output per million tokens, in US dollars. OpenRouter estimates assume a <a href="{{ base }}/guides/openrouter-fees-explained/">5.5% PayGo Standard card top-up fee, $0.80 minimum per top-up</a>. Green marks the lowest tracked route in each row. Click any model for cached-input rates, regional clouds and full trade-offs.</p>
 <div id="lpt-price-explorer" data-checked-human="{{ checked_human }}" data-checked-at="{{ checked_at }}">
 <div class="controls">
 <div class="field"><label for="tbl-search">Find a model</label><input id="tbl-search" type="search" placeholder="Claude, GPT, DeepSeek…" autocomplete="off"></div>
@@ -75,7 +75,7 @@
 </div>
 <p class="small" style="margin-top:10px">"Vs list" compares the lowest tracked route against the model maker's list price. Green marks the lowest route in each row for the active workload view. Click any model to compare cached rates, cloud regions and direct hosts.</p>
 <details class="notes-more" id="half"><summary>Why do gateway, cloud and direct prices differ? Notes on individual models</summary>
-<p>Direct APIs (Anthropic, OpenAI, Google) publish list prices, give earliest access to new features, and offer 50%-off Batch APIs. Big clouds (AWS Bedrock, Google Vertex AI, Azure) usually bill list price on global endpoints (~10% more for regional EU/US endpoints) and draw from committed cloud spend. OpenRouter passes through provider prices plus a 5.5% credit fee (8% on Business) across 600+ models. Discount gateways such as SayGM (which routes through Bittensor miners) and Engy publish selected models below list price; verify rate limits, caching behavior and data terms before moving production workloads.</p>
+<p>Direct APIs (Anthropic, OpenAI, Google) publish list prices, give earliest access to new features, and offer 50%-off Batch APIs. Big clouds (AWS Bedrock, Google Vertex AI, Azure) usually bill list price on global endpoints (~10% more for regional EU/US endpoints) and draw from committed cloud spend. OpenRouter passes through provider prices plus a <a href="{{ base }}/guides/openrouter-fees-explained/">5.5% card top-up fee</a> (8% on Business) across 600+ models. Discount gateways such as SayGM (which routes through Bittensor miners) and Engy publish selected models below list price; verify rate limits, caching behavior and data terms before moving production workloads.</p>
 <p class="small">{% for m in noted %}*{{ m.note }} {% endfor %}†OpenRouter's price for open models reflects its cheapest active provider, which may run fp4 or fp8 quantized weights. Big clouds: cheapest standard endpoint of AWS Bedrock, Google Vertex AI and Azure before committed-use discounts; — means none of the three lists it{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}.</p>
 </details>
 </div></section>
@@ -160,7 +160,7 @@
 <section class="band tight" id="method" data-toc="How we check"><div class="wrap">
 <h2>How we check prices</h2>
 <div class="cols">
-<p><b>Prices</b> are pulled daily from the makers' published pricing pages (Anthropic, OpenAI, Google), cloud catalogs (AWS Bedrock, Google Vertex AI, Azure), OpenRouter's per-provider price API (including its 5.5% credit fee), SayGM's public model list, and Engy's pricing API. The date at the top shows the last refresh.</p>
+<p><b>Prices</b> are pulled daily from the makers' published pricing pages (Anthropic, OpenAI, Google), cloud catalogs (AWS Bedrock, Google Vertex AI, Azure), OpenRouter's per-provider price API (including its 5.5% card top-up fee), SayGM's public model list, and Engy's pricing API. The date at the top shows the last refresh.</p>
 <p>{% if bench %}<b>Speed, reliability and real cost</b> come from our own runs sending identical prompts through multiple gateways under the same settings, recording time to first token, success rate and billed cost.{% else %}We compare like for like: the same model, the same token counts and standard (non-batch) pricing across every route. Percentage spreads use a 5:1 input-to-output mix without caching unless the calculator says otherwise.{% endif %}</p>
 </div>
 {% if bench %}<div style="margin-top:12px">{{ mx.bench_table(bench, bench_rows) }}</div>{% endif %}
