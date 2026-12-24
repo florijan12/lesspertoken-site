@@ -1,0 +1,57 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="{{ base }}/">Prices</a><a href="{{ base }}/blog/">Blog</a><a href="#math">The math</a><a href="#caching">Caching</a><a href="#pick">What to do</a><a href="{{ base }}/audit/">Free audit</a>{% endblock %}
+{% block cta_title %}Claude Sonnet 5.6 and Opus 5.6, priced on every route, daily{% endblock %}
+{% block main %}
+{% set sn = bs["claude-sonnet-5-6"] %}
+{% set so = bs["claude-sonnet-5-5"] %}
+{% set op = bs["claude-opus-5-6"] %}
+<article class="post">
+<section class="band" id="top" data-toc="Intro"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Anthropic launched Claude Sonnet 5.6 on 21 December 2026, alongside Claude Opus 5.6, and kept the rate card untouched: $2 per million input tokens, $10 per million output, cached input at $0.10, cache writes at $2.50 for the 5-minute TTL and $4 for the 1-hour TTL, and the Batch API still 50% off. What did move is under the hood: thinking is always on with a lower default effort, and the caching requirements carried over from Sonnet 5.5. Unlike the Gemini Helium launch earlier in the month, the discounted route exists on day one: SayGM already lists Sonnet 5.6 at $1.03 / $5.15, about 48.5% below list.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. Prices below are from our daily check of the Anthropic rate card, OpenRouter and SayGM.</p>
+</div></section>
+
+<section class="band tight" id="change" data-toc="What launched"><div class="wrap">
+<h2>What launched, and what it costs</h2>
+<p>Sonnet 5.6 takes the slot Sonnet 5.5 has held since June, and Anthropic positions it for well-scoped coding, agent and enterprise work at volume; Opus 5.6 takes the top slot for long-horizon agentic work. <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/overview" rel="noopener">Per the model page</a>, both ship with a 1M-token context window, 128K max output, an October 2026 knowledge cutoff, and adaptive thinking that cannot be turned off. The default effort drops from high to medium, which is the quiet change most invoices will feel first: requests that did not think before now can.</p>
+<p>The model ID is <code>claude-sonnet-5-6</code> on the Claude API and <code>global.anthropic.claude-sonnet-5-6</code> on Amazon Bedrock. Retirement is not sooner than 21 December 2027, so Sonnet 5.5 is not going anywhere yet; it stays tracked here with its own live SayGM price.</p>
+</div></section>
+
+<section class="band tight" id="math" data-toc="The math"><div class="wrap">
+<h2>The price math, route by route</h2>
+<p>Per million tokens, from our latest daily check. OpenRouter rows include its 5.5% card top-up fee:</p>
+<div class="scroll"><table>
+<thead><tr><th>Route</th><th class="n">Sonnet 5.6 in / out</th><th class="n">Sonnet 5.5 in / out</th><th class="n">5.6 vs list</th></tr></thead>
+<tbody>
+<tr><td>Maker list</td><td class="n">${{ "%.2f"|format(sn.list["in"]) }} / ${{ "%.2f"|format(sn.list.out) }}</td><td class="n">${{ "%.2f"|format(so.list["in"]) }} / ${{ "%.2f"|format(so.list.out) }}</td><td class="n save">same</td></tr>
+<tr><td>OpenRouter</td><td class="n">{{ sn.f.or_in }} / {{ sn.f.or_out }}</td><td class="n">{{ so.f.or_in }} / {{ so.f.or_out }}</td><td class="n save">same</td></tr>
+<tr><td>SayGM</td><td class="n">${{ "%.2f"|format(sn.saygm["in"]) }} / ${{ "%.2f"|format(sn.saygm.out) }}</td><td class="n">${{ "%.2f"|format(so.saygm["in"]) }} / ${{ "%.2f"|format(so.saygm.out) }}</td><td class="n save">−{{ ((1 - sn.saygm["in"] / sn.list["in"]) * 100)|round|int }}%</td></tr>
+<tr><td>Cached input (list)</td><td class="n">${{ "%.2f"|format(sn.list.cache) }}</td><td class="n">${{ "%.2f"|format(so.list.cache) }}</td><td class="n save">same</td></tr>
+<tr><td>Cache write, 5-min / 1-hour</td><td class="n">$2.50 / $4.00</td><td class="n">$2.50 / $4.00</td><td class="n save">same</td></tr>
+<tr><td>SayGM cached input</td><td class="n">${{ "%.4f"|format(sn.saygm.cache) }}</td><td class="n">${{ "%.4f"|format(so.saygm.cache) }}</td><td class="n save">−{{ ((1 - sn.saygm.cache / sn.list.cache) * 100)|round|int }}%</td></tr>
+</tbody></table></div>
+<p>At our standard 10M input + 2M output monthly mix, Sonnet 5.6 costs ${{ "%.0f"|format(10 * sn.list["in"] + 2 * sn.list.out) }} a month at list price and ${{ "%.2f"|format(10 * sn.saygm["in"] + 2 * sn.saygm.out) }} on SayGM, the same half-price bargain Sonnet 5.5 already was. Opus 5.6 lands at ${{ "%.0f"|format(10 * op.list["in"] + 2 * op.list.out) }} at list and ${{ "%.2f"|format(10 * op.saygm["in"] + 2 * op.saygm.out) }} on SayGM for the same workload.</p>
+</div></section>
+
+<section class="band tight" id="caching" data-toc="Caching"><div class="wrap">
+<h2>Caching requirements: what carries over, and what to check</h2>
+<p>Sonnet 5.6 keeps the prompt-caching rules Sonnet 5.5 introduced. <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" rel="noopener">Per the caching docs</a>, the requirements that decide whether your cache hits happen at all:</p>
+<p><strong>The minimum cacheable prompt is 512 tokens.</strong> Sonnet 5.6 sits in the cheapest tier of the minimums table, alongside Sonnet 5.5, Opus 5.6 and Fable. A prompt below the minimum is processed without caching, even if you mark it with <code>cache_control</code> — no error, just no discount. Older Sonnets needed 1,024 or 4,096 tokens, so if you are coming from Sonnet 4.x, short system prompts that never cached before are now cacheable.</p>
+<p><strong>Cache writes cost extra, reads are the discount.</strong> A 5-minute write costs 1.25x input ($2.50 per million), a 1-hour write 2x ($4.00), and every read is $0.10 — 5% of the input price on this model, not the 10% you may have budgeted for other Claude models. Breakpoints themselves are free; you only pay for what is actually written and read.</p>
+<p><strong>What invalidates the cache is where Sonnet 5.6 differs from its neighbours.</strong> Thinking cannot be disabled, and edits to earlier turns return errors by default once thinking blocks are in the conversation. That strictness cuts both ways: it stops code from silently re-billing long histories, but it also means the top-level system prompt is the only cheap stable prefix. Change it and every cache after it dies; keep it stable and layer per-request context lower in the message list.</p>
+<p><strong>Thinking from earlier turns is billed as input.</strong> In long agent conversations, the model's own reasoning stays in context and is charged again as input on later turns, cached or not. With a 1M-token window, that drift is the real cost risk on this model, and no rate card change fixes it. Compacting the conversation is what does.</p>
+</div></section>
+
+<section class="band tight" id="pick" data-toc="What to do"><div class="wrap">
+<h2>What to do about it</h2>
+<p>The price gives no reason to delay and no reason to rush: same rate card, and the SayGM discount is already live. Three practical reads:</p>
+<p><strong>Migrate when your code is ready, not before.</strong> <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" rel="noopener">Per the migration guide</a>, requests that turn thinking off, set thinking budgets, force tool use, send sampling parameters or prefill the assistant now return 400 errors. The model swap is one line; the request cleanup around it is the work.</p>
+<p><strong>If you buy through a gateway, keep buying through SayGM.</strong> Sonnet 5.6 on SayGM is $1.03 / $5.15 with cached input at ${{ "%.4f"|format(sn.saygm.cache) }} — the 48.5% discount applies to cache writes too ($1.2875 5-minute, $2.06 1-hour). OpenRouter matches list plus its card top-up fee, so the same tokens cost roughly double.</p>
+<p><strong>Re-benchmark your cache hit rate after migrating.</strong> Same 512-token minimum and same rates, but a new model means an empty cache on day one, and always-on thinking changes how much of each conversation repeats. Watch the homepage table: every route above updates daily, cached-input rates included.</p>
+<p>The full route table for Sonnet 5.6, Opus 5.6, Sonnet 5.5 and every other tracked model updates daily on the <a href="{{ base }}/">homepage</a>, cached-input rates and regional clouds included.</p>
+</div></section>
+</article>
+{% endblock %}
