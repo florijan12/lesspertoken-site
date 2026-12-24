@@ -16,7 +16,7 @@ Known list-price changes (an introductory price ending, say) go in a model's "li
 the new list price, records {"repriced": {"on", "ratio"}}, and for the next 21 days accepts gateway
 and cloud moves within 30% of that ratio without --force, so the expected jump isn't held.
 """
-import argparse, datetime as dt, json, os, pathlib, re, sys, urllib.request
+import argparse, datetime as dt, json, os, pathlib, re, sys, time, urllib.request
 
 ROOT = pathlib.Path(__file__).parent
 DATA = ROOT / "data/models.json"
@@ -33,12 +33,21 @@ OUT_KEYS = ("completion", "output", "output_price", "completion_price", "output_
 CACHE_KEYS = ("input_cache_read", "cached_input", "cache_read", "input_cached", "cached_prompt")
 
 
-def get_json(url, key=None):
-    req = urllib.request.Request(url, headers={"User-Agent": "lesspertoken/1.0", "Accept": "application/json"})
-    if key:
-        req.add_header("Authorization", f"Bearer {key}")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+def get_json(url, key=None, retries=3):
+    """Fetch JSON with retries: GitHub runners sometimes hit transient SSL EOF/reset errors."""
+    last = None
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"User-Agent": "lesspertoken/1.0", "Accept": "application/json"})
+        if key:
+            req.add_header("Authorization", f"Bearer {key}")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except Exception as ex:
+            last = ex
+            if attempt < retries - 1:
+                time.sleep(3 * (attempt + 1))
+    raise last
 
 
 def per_million(v):
