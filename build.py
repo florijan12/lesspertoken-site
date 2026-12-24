@@ -669,6 +669,13 @@ POSTS = [
      "seo_title": "Gemini Helium API Pricing: Every Route, Checked Daily",
      "description": "Gemini Helium launched 18 December at the Hydrogen rate card, $1.50/$7.50. Explicit caching is gone and implicit caching is 95% off. The routes, the math and the migration catches.",
      "og_head": "Gemini Helium, priced", "og_stat": "Same list as Hydrogen; explicit caching is gone"},
+    {"slug": "claude-sonnet-5-6-prices", "template": "posts/claude-sonnet-5-6-prices.html", "part": 12,
+     "date": "2026-12-24",
+     "title": "Claude Sonnet 5.6 API prices: $2/$10 again, and the caching requirements to check before migrating",
+     "short": "Sonnet 5.6 prices on every route",
+     "seo_title": "Claude Sonnet 5.6 API Pricing: Routes, Cache Costs, Daily Checks",
+     "description": "Claude Sonnet 5.6 launched 21 December at the Sonnet 5.5 rate card, $2/$10 with cached input at $0.10. The routes, the caching requirements and the migration catches.",
+     "og_head": "Claude Sonnet 5.6, priced", "og_stat": "Same list as Sonnet 5.5; SayGM already 48.5% off"},
 ]
 
 
