@@ -740,7 +740,7 @@ def main():
         models=models, bench=bench, calc=True,
     )
     refs = site.get("referral_urls", {})
-    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "llm": "site", "pricing": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill"}
+    go_ref = {"home": "site", "model": "site", "about": "site", "audit": "site", "cheapest": "site", "llm": "site", "pricing": "site", "alt": "site", "guide": "blog", "blog": "blog", "skill": "skill", "gpt": "site", "gemini": "site", "deepseek": "site", "glm": "site", "qwen": "site", "kimi": "site"}
     tagged = lambda gop: dict(site, gop=gop, referral_url=refs.get(go_ref[gop], site["referral_url"]))
     common["site"] = tagged("home")
 
@@ -1138,6 +1138,144 @@ def main():
     (out / "cheapest-claude-api").mkdir()
     (out / "cheapest-claude-api" / "index.html").write_text(env.get_template("cheapest-claude.html").render(
         **{**common, "site": tagged("cheapest"), "calc": False}, page=cpage, claude=claude))
+
+    # ---- /cheapest-<family>-api/: the Claude doorway page, cloned per model family ----
+    cl_names = {"aws": "AWS Bedrock", "google": "Google Vertex AI", "azure": "Azure"}
+    host_names = {"deepinfra": "DeepInfra", "together": "Together AI"}
+    def family_routes(m, list_label):
+        rows = []
+        def add(name, note, p):
+            if not p or p.get("in") is None or p.get("out") is None:
+                return
+            rows.append({"name": name, "note": note,
+                         "cost_raw": MIX_IN * p["in"] + MIX_OUT * p["out"],
+                         "in": money(p["in"]), "out": money(p["out"]), "cache": money(p.get("cache"))})
+        add("SayGM", "Gateway, prepaid", m["saygm"])
+        add("Engy", "Gateway, prepaid", m.get("engy"))
+        add(list_label, "List price, direct", m["list"])
+        for c in ("aws", "google", "azure"):
+            r = (m.get("clouds") or {}).get(c)
+            if r:
+                add(cl_names[c], "Cloud, " + ("global endpoint" if r["region"] == "global" else r["region"]), r)
+        for h in sorted(m.get("hosts") or {}):
+            add(host_names.get(h, h), "Host, list price", (m.get("hosts") or {})[h])
+        o = m["openrouter"]
+        add("OpenRouter" + ((" (" + o["provider"].split(" (")[0] + ")") if o.get("provider") else ""),
+            ("Gateway, cheapest provider incl. card fee" if m.get("tier") == "open" else "Gateway, incl. 5.5% card fee"),
+            {k: (None if o.get(k) is None else o[k] * (1 + fee)) for k in ("in", "out", "cache")})
+        rows.sort(key=lambda r: r["cost_raw"])
+        top = rows[-1]["cost_raw"]
+        for r in rows:
+            r["cost"] = money(r["cost_raw"])
+            r["vs_top"] = round((1 - r["cost_raw"] / top) * 100) if top else 0
+        rows[0]["best"] = True
+        return rows
+    FEE_LINK = f"card top-up fee (5.5% PayGo Standard, $0.80 minimum per top-up)"
+    OPEN_WHY = ("Open weights are why these prices vary so much: the list price is the maker's own API, while hosts, "
+                "clouds and gateways resell the same weights at whatever margin they like. SayGM and Engy publish below "
+                "list; OpenRouter's cheapest provider sometimes undercuts everyone. Read the fine print before you "
+                "celebrate: the bargain routes often run quantized weights. If a price here looks too good, check it "
+                "against the model's own page before you switch; all of them update twice a day.")
+    FAMILIES = [
+        {"gop": "gpt", "dir": "cheapest-gpt-api", "word": "GPT", "strip": "GPT-",
+         "slugs": ["gpt-6-3-astra", "gpt-6-2-astra", "gpt-6-2-sol"], "list_label": "OpenAI API",
+         "h1": "Cheapest GPT API provider today",
+         "title": "Cheapest GPT API Provider: Every Route Compared",
+         "og_title": "Cheapest GPT API provider, checked daily",
+         "description": "GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol prices on SayGM, OpenAI, AWS Bedrock, Google Vertex AI, Azure and OpenRouter, checked daily.",
+         "lede": "The same GPT models are sold by OpenAI, three big clouds and several gateways, at different prices. Here is every route we track for each GPT model, cheapest first, priced per million tokens.",
+         "why": ("The model is identical on every route: OpenAI still runs it. What differs is the seller's margin and fees. "
+                 f"SayGM publishes GPT below OpenAI's list price with no fee on top; OpenRouter adds its <a href='{base}/guides/openrouter-fees-explained/'>{FEE_LINK}</a> "
+                 "to list; the clouds bill list, usually 10% more on regional endpoints. That is the whole mechanism, and it cuts both ways: "
+                 "on open models the same gateway can be dearer than OpenRouter's cheapest provider, which our "
+                 f"<a href='{base}/alternatives/openrouter/'>gateway comparison</a> shows per model. If a price here looks too good, "
+                 "check it against the model's own page before you switch; all of them update twice a day."),
+         "notes": [
+             ("The model is the same everywhere.", "Every route here runs OpenAI's weights, so answers do not get worse on a cheaper route. Clouds and gateways can pin different snapshots; check the exact model version on the route if you need reproducibility."),
+             ("Big clouds bill through your cloud account.", f"If your company has committed spend or credits with AWS, Google or Microsoft, that can matter more than the list price. Their regional endpoints usually cost 10% more than the global ones shown here, and they are the only way to keep GPT in the EU: <a href='{base}/guides/eu-data-residency-llm-api/'>EU data residency routes</a>."),
+             ("Caching saves more than switching.", "GPT models cache repeated prompt prefixes automatically and discount the cached input, so a stable system prompt is cheaper on every route. No cache markers needed."),
+             ("Jobs that can wait cost half.", "OpenAI's Batch API halves the price for requests that can take up to a day. Gateways usually do not offer it.")]},
+        {"gop": "gemini", "dir": "cheapest-gemini-api", "word": "Gemini", "strip": "Gemini ",
+         "slugs": ["gemini-helium", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-3-8-flash"], "list_label": "Google AI Studio",
+         "h1": "Cheapest Gemini API provider today",
+         "title": "Cheapest Gemini API Provider: Every Route Compared",
+         "og_title": "Cheapest Gemini API provider, checked daily",
+         "description": "Gemini Helium, 4 Neon, 4 Hydrogen, 4 Carbon and 3.8 Flash prices on SayGM, Google AI Studio, Vertex AI and OpenRouter, checked daily.",
+         "lede": "The same Gemini models are sold by Google on AI Studio and Vertex AI, and by several gateways, at different prices. Here is every route we track for each Gemini model, cheapest first, priced per million tokens.",
+         "why": ("The model is identical on every route: Google still runs it. What differs is the seller's margin and fees. "
+                 f"SayGM publishes Gemini below Google's list price with no fee on top; OpenRouter adds its <a href='{base}/guides/openrouter-fees-explained/'>{FEE_LINK}</a> "
+                 "to list; Vertex bills list on the global endpoint, usually 10% more on regional ones. That is the whole mechanism, and it cuts both ways: "
+                 "on open models the same gateway can be dearer than OpenRouter's cheapest provider, which our "
+                 f"<a href='{base}/alternatives/openrouter/'>gateway comparison</a> shows per model. If a price here looks too good, "
+                 "check it against the model's own page before you switch; all of them update twice a day."),
+         "notes": [
+             ("The model is the same everywhere.", "Google runs every route here, whether you pay AI Studio, Vertex AI or a gateway, so answers do not get worse on a cheaper route."),
+             ("Vertex AI bills through your Google Cloud account.", "The Vertex rows are the global endpoint. Regional endpoints usually cost 10% more, and committed-use discounts can flip the ranking for companies with existing Google Cloud spend."),
+             ("Caching depends on the model.", f"On Gemini Helium, caching is implicit: prompts of 4,096 tokens and up are cached automatically and the cached input is 95% off. Older Gemini models use explicit context caching you create and pin yourself. See <a href='{base}/blog/gemini-helium-prices/'>our Helium pricing post</a> for the details."),
+             ("Jobs that can wait cost half.", "Google's Batch API halves the price for requests that can wait up to a day. Gateways usually do not offer it.")]},
+        {"gop": "deepseek", "dir": "cheapest-deepseek-api", "word": "DeepSeek", "strip": "DeepSeek ",
+         "slugs": ["deepseek-v4-1-flash-1017", "deepseek-v4-1-flash"], "list_label": "DeepSeek API",
+         "h1": "Cheapest DeepSeek API provider today",
+         "title": "Cheapest DeepSeek API Provider: Every Route Compared",
+         "og_title": "Cheapest DeepSeek API provider, checked daily",
+         "description": "DeepSeek V4.1 Flash prices on SayGM, Engy, DeepSeek, DeepInfra, Together AI, Google Vertex AI and OpenRouter, checked daily.",
+         "lede": "DeepSeek publishes open weights, so the same model is sold by DeepSeek itself, hosts like DeepInfra and Together AI, clouds and several gateways, at very different prices. Here is every route we track, cheapest first, priced per million tokens.",
+         "why": OPEN_WHY,
+         "notes": [
+             ("Weights can differ by host.", "The official API and the big clouds run the official weights, but bargain routes are often quantized (fp4 or mxfp4). Benchmark the exact route you plan to buy before you commit volume."),
+             ("The maker's own API is rarely the cheapest.", "DeepSeek's list price is the reference, not the bargain: hosts and gateways undercut it on both input and output, and the cached-input column matters even more at these rates."),
+             ("Caching still pays.", "Even at open-model prices, cached input is a fraction of the list input on most routes. If you resend a long system prompt, the cached-input column is the one to compare.")]},
+        {"gop": "kimi", "dir": "cheapest-kimi-api", "word": "Kimi", "strip": "Kimi ",
+         "slugs": ["kimi-k3-1-pro", "kimi-k3"], "list_label": "Moonshot API",
+         "h1": "Cheapest Kimi API provider today",
+         "title": "Cheapest Kimi API Provider: Every Route Compared",
+         "og_title": "Cheapest Kimi API provider, checked daily",
+         "description": "Kimi K3.1 Pro and K3 prices on SayGM, Engy, Moonshot, AWS Bedrock, Azure, DeepInfra, Together AI and OpenRouter, checked daily.",
+         "lede": "Moonshot publishes Kimi weights openly, so the same model is sold by Moonshot itself, big clouds, hosts like DeepInfra and Together AI and several gateways, at very different prices. Here is every route we track for each Kimi model, cheapest first, priced per million tokens.",
+         "why": OPEN_WHY,
+         "notes": [
+             ("Weights can differ by host.", "The official API and the big clouds run the official weights, but several bargain routes run fp4 or mxfp4 quantizations. Test quality on the exact route before you commit volume."),
+             ("Moonshot's own API is rarely the cheapest.", "On a typical input-output mix the gateways undercut Moonshot's list price today; OpenRouter's cheapest providers sometimes have a lower input price but a higher output price, so rank routes on your own mix, not on input price alone."),
+             ("Caching still pays.", "Even at open-model prices, cached input is a fraction of the list input on most routes. If you resend a long system prompt, the cached-input column is the one to compare.")]},
+        {"gop": "glm", "dir": "cheapest-glm-api", "word": "GLM", "strip": "GLM ",
+         "slugs": ["glm-5-3-flash"], "list_label": "Z.ai API",
+         "h1": "Cheapest GLM API provider today",
+         "title": "Cheapest GLM API Provider: Every Route Compared",
+         "og_title": "Cheapest GLM API provider, checked daily",
+         "description": "GLM 5.3 Flash prices on SayGM, Engy, Z.ai, DeepInfra, Together AI and OpenRouter, checked daily.",
+         "lede": "Z.ai publishes GLM weights openly, so the same model is sold by Z.ai itself, hosts like DeepInfra and Together AI and several gateways, at very different prices. Here is every route we track, cheapest first, priced per million tokens.",
+         "why": OPEN_WHY,
+         "notes": [
+             ("Weights can differ by host.", "The official API runs the official weights, but bargain routes are often quantized. Benchmark the exact route you plan to buy before you commit volume."),
+             ("Z.ai's own API is rarely the cheapest.", "The list price is the reference, not the bargain: hosts and gateways undercut it on both input and output, and the cached-input column matters even more at these rates."),
+             ("Caching still pays.", "Even at open-model prices, cached input is a fraction of the list input on most routes. If you resend a long system prompt, the cached-input column is the one to compare.")]},
+        {"gop": "qwen", "dir": "cheapest-qwen-api", "word": "Qwen", "strip": "Qwen",
+         "slugs": ["qwen3-8-27b"], "list_label": "Alibaba Cloud API",
+         "h1": "Cheapest Qwen API provider today",
+         "title": "Cheapest Qwen API Provider: Every Route Compared",
+         "og_title": "Cheapest Qwen API provider, checked daily",
+         "description": "Qwen3.8 27B prices on SayGM, Engy, Alibaba Cloud, DeepInfra and OpenRouter, checked daily.",
+         "lede": "Alibaba publishes Qwen weights openly, so the same model is sold by Alibaba Cloud itself, hosts like DeepInfra and several gateways, at very different prices. Here is every route we track, cheapest first, priced per million tokens.",
+         "why": OPEN_WHY,
+         "notes": [
+             ("Weights can differ by host.", "The official API runs the official weights, but bargain routes are often quantized. Benchmark the exact route you plan to buy before you commit volume."),
+             ("Alibaba Cloud is rarely the cheapest.", "The list price is the reference, not the bargain: hosts and gateways undercut it on both input and output, and the cached-input column matters even more at these rates."),
+             ("Caching still pays.", "Even at open-model prices, cached input is a fraction of the list input on most routes. If you resend a long system prompt, the cached-input column is the one to compare.")]},
+    ]
+    fam_urls = []
+    for f in FAMILIES:
+        fm = [next(m for m in models if m["slug"] == sl) for sl in f["slugs"]]
+        for m in fm:
+            m["routes"] = family_routes(m, f["list_label"])
+        furl = domain + "/" + f["dir"] + "/"
+        fpage = {"title": f["title"], "description": f["description"],
+                 "og_title": f["og_title"], "url": furl,
+                 "jsonld": jsonld([{"@type": "WebPage", "name": f["og_title"], "url": furl,
+                                   "dateModified": data["checked"], "publisher": {"@id": domain + "/#org"}}])}
+        (out / f["dir"]).mkdir()
+        (out / f["dir"] / "index.html").write_text(env.get_template("cheapest-family.html").render(
+            **{**common, "site": tagged(f["gop"]), "calc": False}, page=fpage, fam={**f, "models": fm}))
+        fam_urls.append(furl)
 
     # ---- Claude API pricing (owns "claude api pricing" / "claude api cost") ----
     # Anthropic's published prices, checked 2026-12-08 against platform.claude.com/docs/en/about-claude/pricing.
@@ -1995,7 +2133,7 @@ def main():
               '<p>Opening {name}…</p><p><a href="{u}" rel="sponsored nofollow">Continue to {name}</a></p>'
               '<script>addEventListener("load",function(){{setTimeout(function(){{location.replace("{u}")}},400)}})</script>'
               '</body></html>')
-    for gop, key in {**go_ref, "engy": "engy", "engy-model": "engy", "engy-home": "engy", "engy-llm": "engy"}.items():
+    for gop, key in {**go_ref, "engy": "engy", "engy-model": "engy", "engy-home": "engy", "engy-llm": "engy", "engy-gpt": "engy", "engy-gemini": "engy", "engy-deepseek": "engy", "engy-kimi": "engy", "engy-glm": "engy", "engy-qwen": "engy"}.items():
         u = html.escape(refs.get(key, site["referral_url"]), quote=True)
         name = "Engy" if key == "engy" else "SayGM"
         for spot in spots:
@@ -2010,7 +2148,7 @@ def main():
 
     # ---- sitemap, robots, static files ----
     urls = ([domain + "/"] + [f"{domain}/models/{m['slug']}/" for m in models]
-            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl]
+            + [domain + "/blog/"] + [p["url"] for p in POSTS] + legal_urls + new_guide_urls + [surl, aurl, qurl, curl, clurl, purl, ccc_url, gurl, g4url, ccurl, pcurl, gpurl, brurl, ceurl, fdurl, saurl, sturl, akurl, euurl] + fam_urls
             + ([domain + "/alternatives/", domain + "/alternatives/openrouter/"] if alt else []) + [svo_url, hurl, giurl, c429url, cburl, orurl, mcp_url, check_url, hist_url, pchurl, curl_] + ([pxurl] if pxurl else []))
     # lastmod: price-driven pages (home, models, comparisons) follow the daily price check.
     # Static pages carry the date they last changed; bump it here when you edit one
