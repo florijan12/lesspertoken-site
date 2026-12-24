@@ -49,6 +49,108 @@
       "hosts_checked": "2026-12-24"
     },
     {
+      "slug": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "maker": "Anthropic",
+      "featured": true,
+      "saygm_id": "claude-opus-5-6",
+      "openrouter_id": "anthropic/claude-opus-5.6",
+      "list": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "saygm": {
+        "in": 2.06,
+        "out": 10.3,
+        "cache": 0.103
+      },
+      "openrouter": {
+        "in": 4.0,
+        "out": 20.0,
+        "cache": 0.2
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-24",
+      "openrouter_checked": "2026-12-24",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "aws": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        },
+        "azure": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        },
+        "google": {
+          "in": 4.0,
+          "out": 20.0,
+          "cache": 0.2,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-24",
+      "hosts": {},
+      "hosts_checked": "2026-12-24"
+    },
+    {
+      "slug": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "maker": "Anthropic",
+      "featured": true,
+      "saygm_id": "claude-sonnet-5-6",
+      "openrouter_id": "anthropic/claude-sonnet-5.6",
+      "list": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.1
+      },
+      "saygm": {
+        "in": 1.03,
+        "out": 5.15,
+        "cache": 0.0515
+      },
+      "openrouter": {
+        "in": 2.0,
+        "out": 10.0,
+        "cache": 0.1
+      },
+      "id_verified": true,
+      "saygm_checked": "2026-12-24",
+      "openrouter_checked": "2026-12-24",
+      "tier": "frontier",
+      "or_estimate": false,
+      "clouds": {
+        "aws": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "azure": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        },
+        "google": {
+          "in": 2.0,
+          "out": 10.0,
+          "cache": 0.1,
+          "region": "global"
+        }
+      },
+      "clouds_checked": "2026-12-24",
+      "hosts": {},
+      "hosts_checked": "2026-12-24"
+    },
+    {
       "slug": "claude-opus-5-5",
       "name": "Claude Opus 5.5",
       "maker": "Anthropic",
