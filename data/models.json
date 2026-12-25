@@ -673,9 +673,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.05905,
-        "out": 0.2362,
-        "cache": 0.001181
+        "in": 0.058741,
+        "out": 0.234964,
+        "cache": 0.001175
       },
       "openrouter": {
         "in": 0.026,
@@ -733,9 +733,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.077219,
-        "out": 0.308876,
-        "cache": 0.001544
+        "in": 0.081051,
+        "out": 0.324203,
+        "cache": 0.001621
       },
       "openrouter": {
         "in": 0.0498,
@@ -791,9 +791,9 @@
         "cache": null
       },
       "saygm": {
-        "in": 0.061285,
-        "out": 0.36771,
-        "cache": 0.012257
+        "in": 0.060719,
+        "out": 0.364311,
+        "cache": 0.012144
       },
       "openrouter": {
         "in": 0.0234,
@@ -1022,10 +1022,10 @@
         "cache": 0.020431
       },
       "openrouter": {
-        "in": 0.85,
-        "out": 2.65,
-        "cache": 0.028475,
-        "provider": "Chutes"
+        "in": 0.9,
+        "out": 2.1,
+        "cache": 0.03,
+        "provider": "InferenceNet"
       },
       "id_verified": true,
       "tee": true,
@@ -1052,5 +1052,5 @@
       "engy_checked": "2026-12-25"
     }
   ],
-  "checked_at": "2026-12-25T11:38:07Z"
+  "checked_at": "2026-12-25T17:25:12Z"
 }
