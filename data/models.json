@@ -673,9 +673,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.058741,
-        "out": 0.234964,
-        "cache": 0.001175
+        "in": 0.05871,
+        "out": 0.23484,
+        "cache": 0.001174
       },
       "openrouter": {
         "in": 0.026,
@@ -899,9 +899,9 @@
         "cache": 0.2
       },
       "saygm": {
-        "in": 1.08665,
-        "out": 5.43325,
-        "cache": 0.108665
+        "in": 1.084384,
+        "out": 5.42192,
+        "cache": 0.108438
       },
       "openrouter": {
         "in": 0.3,
@@ -912,7 +912,7 @@
       "id_verified": true,
       "tee": false,
       "saygm_checked": "2026-12-25",
-      "openrouter_checked": "2026-12-24",
+      "openrouter_checked": "2026-12-25",
       "tier": "open",
       "clouds": {
         "azure": {
@@ -963,9 +963,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.104288,
-        "out": 0.347625,
-        "cache": 0.020858
+        "in": 0.122055,
+        "out": 0.40685,
+        "cache": 0.024411
       },
       "openrouter": {
         "in": 0.0356,
@@ -1017,9 +1017,9 @@
         "cache": 0.03
       },
       "saygm": {
-        "in": 0.681036,
-        "out": 2.043108,
-        "cache": 0.020431
+        "in": 0.680933,
+        "out": 2.042799,
+        "cache": 0.020428
       },
       "openrouter": {
         "in": 0.9,
@@ -1052,5 +1052,5 @@
       "engy_checked": "2026-12-25"
     }
   ],
-  "checked_at": "2026-12-25T17:25:12Z"
+  "checked_at": "2026-12-25T20:44:14Z"
 }
