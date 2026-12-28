@@ -232,6 +232,29 @@
       "url": "https://cheaperinference.com"
     },
     {
+      "name": "Jarbird",
+      "prices": {
+        "claude-sonnet-5-5": [
+          2.0,
+          10.0
+        ],
+        "claude-sonnet-5-6": [
+          2.0,
+          10.0
+        ]
+      },
+      "own_source": {
+        "label": "Jarbird's public sightings feed",
+        "url": "https://jarbird.com/api/v1/sightings",
+        "checked": "2026-12-28"
+      },
+      "pricing": "Capped at OpenRouter list price, 0% beta markup; prepaid crypto from $1",
+      "catalog": "Claude and GPT chat completions via an OpenRouter-compatible API",
+      "privacy": "Ordinary third-party relays can see prompts; provider.zdr: true pins requests to OpenRouter",
+      "best": "Cache-aware routing with live public price feed",
+      "url": "https://jarbird.com"
+    },
+    {
       "name": "Venice",
       "prices": {
         "claude-sonnet-5-5": [
