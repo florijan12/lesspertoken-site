@@ -1,0 +1,79 @@
+{% extends "_base.html" %}
+{% block nav %}<a href="#results">Results</a><a href="#fix">Python fix</a><a href="#cost">Cost</a><a href="#method">Reproduce</a>{% endblock %}
+{% block main %}
+<article class="post">
+<section class="band" id="top" data-toc="The test"><div class="wrap">
+<p class="crumb"><a href="{{ base }}/blog/">Blog</a> › Token saving, part {{ post.part }}</p>
+<h1>{{ post.title }}</h1>
+<p class="byline">By {% if site.author.name %}{{ site.author.name }}{% else %}{{ site.brand }}{% endif %}, {{ post.date_human }}. Prices checked {{ checked_human }}.</p>
+<p class="lede">Give LangChain Classic’s embedding cache three chunks, <code>A, B, A</code>. Start with an empty cache and the embedder gets all three. Run the same list again and it gets nothing. If you test your cache by running an import twice, it passes.</p>
+<p class="series">Part {{ post.part }} of a series on spending less per token. What we measured: the text passed to the embedder and its local token count. We used a recorder in place of a paid API, and did not measure an invoice, latency or search quality. <a href="#method">Run the test yourself</a>.</p>
+<p>We tried it on LangChain’s own Python files. One import line appeared 833 times. When we split the files at blank lines, the cache passed every copy to the embedder on the first run. A small change cut the input by <b>75,894 tokens</b>. At the prices we checked, that saved less than a cent.</p>
+</div></section>
+
+<section class="band tight" id="why" data-toc="Why it happens"><div class="wrap">
+<h2>Why a batch size of one still sends A twice</h2>
+<p>In <a href="https://github.com/langchain-ai/langchain/blob/637122efe78a78436d97839227bbd2100c26db33/libs/langchain/langchain_classic/embeddings/cache.py"><code>CacheBackedEmbeddings</code></a>, the order of operations matters. The wrapper looks up the whole list, writes down the positions it missed, then splits <em>those positions</em> into batches. It never checks the list again between writes.</p>
+<p>For <code>A, B, A</code>, positions 0, 1 and 2 all miss. With <code>batch_size=1</code>, the first write puts A in the cache. Position 2 is still on the list. We reproduced this in the asynchronous method too.</p>
+<p>Put A in the cache before the call and pass <code>A, B, B, A</code>. This time, the embedder gets <code>B, B</code>. Both copies of A are hits. The extra work is confined to repeated <em>misses within one call</em>.</p>
+</div></section>
+
+<section class="band tight" id="results" data-toc="Results"><div class="wrap">
+<h2>Same files, four ways to split them</h2>
+<p>We took all 1,321 Python files in the <a href="https://github.com/langchain-ai/langchain/tree/637122efe78a78436d97839227bbd2100c26db33/libs/langchain/langchain_classic">LangChain Classic package</a> and split each file separately. For each row we started with an empty store and passed the resulting list to one wrapper call. The second run used a fresh store and removed exact duplicates before that call.</p>
+<div class="scroll"><table>
+<thead><tr><th>Split</th><th class="n">As given</th><th class="n">Unique only</th><th class="n">Saved</th></tr></thead>
+<tbody>
+<tr><td>Blank lines</td><td class="n">509,194</td><td class="n">433,300</td><td class="n save">14.9%</td></tr>
+<tr><td>500 chars</td><td class="n">506,315</td><td class="n">489,800</td><td class="n save">3.26%</td></tr>
+<tr><td>1,000 chars</td><td class="n">509,028</td><td class="n">502,361</td><td class="n save">1.31%</td></tr>
+<tr><td>2,000 chars</td><td class="n">510,250</td><td class="n">508,411</td><td class="n save">0.36%</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">Embedding input tokens on a cold cache. The last three rows use LangChain’s recursive character splitter with zero overlap. Compare across each row: changing the split also changes what a search can retrieve.</p>
+<p>Blank lines often isolate short bits of boilerplate like <code>from typing import TYPE_CHECKING, Any</code>. That explains why removing 4,309 of 12,415 chunks cut the chunk count by 34.7% but the tokens by only 14.9%. Longer chunks tend to include something specific to the file.</p>
+<p><b>Where you make the call matters too.</b> With the blank-line split, setting the wrapper’s batch size to 32 still sent 509,194 tokens. Calling it separately for each file, with one shared cache, sent 441,596. Earlier files had already populated the store. At that point, removing the remaining duplicates saved just 8,296 tokens.</p>
+</div></section>
+
+<section class="band tight" id="fix" data-toc="Python fix"><div class="wrap">
+<h2>Keep every document. Embed each distinct text once.</h2>
+<p>Two files can contain the same paragraph. You still want both file paths in the search results. Pass only unique strings to the embedder, then put the vectors back in the original order before pairing them with document IDs and metadata.</p>
+<div class="ex">
+<p class="ex-h">embed_once, as a drop-in for the cache call</p>
+<pre><code>def embed_once(cache, texts):
+    if not texts:
+        return []
+    unique = list(dict.fromkeys(texts))
+    vectors = cache.embed_documents(unique)
+    lookup = dict(zip(unique, vectors, strict=True))
+    return [lookup[text].copy() for text in texts]</code></pre>
+</div>
+<p>Use this within one model, configuration and data-access boundary, where equal strings should get the same vector. The copy keeps later edits to one row from changing another. For large imports, work in bounded lists and reuse the same cache between calls.</p>
+<p><b>Repeated searches are a separate setting.</b> Three identical searches made three calls to our query recorder with the default settings. Passing a separate <code>InMemoryByteStore()</code> as <code>query_embedding_cache</code> to <code>from_bytes_store</code> reduced that to one. This is opt-in. Keep query and document stores separate if your model treats them differently, and check your retention policy before caching searches.</p>
+</div></section>
+
+<section class="band tight" id="cost" data-toc="Cost"><div class="wrap">
+<h2>When is it worth fixing?</h2>
+<p>OpenAI lists <a href="https://developers.openai.com/api/docs/models/text-embedding-3-small"><code>text-embedding-3-small</code></a> at $0.02 per million input tokens and <a href="https://developers.openai.com/api/docs/models/text-embedding-3-large"><code>text-embedding-3-large</code></a> at $0.13. At those rates the 75,894 tokens cost about <b>$0.0015</b> or <b>$0.0099</b>, respectively.</p>
+<p>Even 1,000 independent cold imports like that would save only $1.52 or $9.87. Repeat the identical import against the populated cache and the wrapper already sends zero texts. Counting every scheduled run as a cold start would overstate the saving.</p>
+<p>For a small index, we’d leave it alone. For a service rebuilding lots of customer indexes, log the token count of repeated misses inside each call, without logging the text. Multiply that monthly total by your price per million and divide by a million. That’s the amount this fix can save.</p>
+</div></section>
+
+<section class="band tight" id="method" data-toc="Reproduce"><div class="wrap">
+<h2>Run the audit yourself</h2>
+<p><a href="{{ base }}/langchain-cache-audit.py" download="langchain-cache-audit.py">Download the Python test</a>. The setup commands are at the top. It reads the files at commit <code>637122e</code> without running the source files in the corpus.</p>
+<p>We used <code>langchain-classic 1.1.0</code> and <code>langchain-openai 1.8.11</code>. The two implementation files matched the pinned source byte for byte. Our recorder assigned each string a local ID so we could check the output order. We counted the forwarded text with the <a href="https://github.com/langchain-ai/langchain/blob/637122efe78a78436d97839227bbd2100c26db33/libs/partners/openai/langchain_openai/embeddings/base.py">OpenAI integration’s local tokenizer</a> for <code>text-embedding-3-small</code>, before any network request.</p>
+<p>Our <a href="{{ base }}/skill/">cost audit scanner</a> found no LLM call sites in the Classic embeddings directory. We found this one by following the cache lookups by hand.</p>
+<h3 style="margin-top:28px">Check your own pipeline for the same thing</h3>
+<p>If you’re indexing documents, test duplicates inside the first call as well as a second import. The free <a href="{{ base }}/skill/">LLM cost audit skill</a> runs the same checks on your code, locally and offline.</p>
+<p class="small">Sources: <a href="https://github.com/langchain-ai/langchain">LangChain on GitHub</a> (commit 637122e, 29 December 2026): <code>libs/langchain/langchain_classic/embeddings/cache.py</code>, <code>libs/partners/openai/langchain_openai/embeddings/base.py</code>; <a href="https://github.com/langchain-ai/langchain/tree/637122efe78a78436d97839227bbd2100c26db33/libs/langchain/langchain_classic">LangChain Classic source tree</a>; <a href="https://developers.openai.com/api/docs/models/text-embedding-3-small">text-embedding-3-small pricing</a> and <a href="https://developers.openai.com/api/docs/models/text-embedding-3-large">text-embedding-3-large pricing</a>. We read the code and ran the test harness locally, with no inference requests and no API key; dollar figures use list prices.</p>
+</div></section>
+
+<section class="band tight" id="related" data-toc="Related"><div class="wrap">
+<h2>Related</h2>
+<ul>
+{% for p in posts if p.slug != post.slug %}<li><a href="{{ base }}/blog/{{ p.slug }}/">{{ p.title }}</a></li>
+{% endfor %}<li><a href="{{ base }}/skill/">Free LLM cost audit skill</a></li>
+</ul>
+</div></section>
+</article>
+{% endblock %}

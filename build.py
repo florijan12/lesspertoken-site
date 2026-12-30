@@ -676,6 +676,13 @@ POSTS = [
      "seo_title": "Claude Sonnet 5.6 API Pricing: Routes, Cache Costs, Daily Checks",
      "description": "Claude Sonnet 5.6 launched 21 December at the Sonnet 5.5 rate card, $2/$10 with cached input at $0.10. The routes, the caching requirements and the migration catches.",
      "og_head": "Claude Sonnet 5.6, priced", "og_stat": "Same list as Sonnet 5.5; SayGM already 48.5% off"},
+    {"slug": "langchain-embedding-cache-audit", "template": "posts/langchain-embedding-cache-audit.html", "part": 13,
+     "date": "2026-12-30",
+     "title": "We audited LangChain’s embedding cache: why the same text gets embedded twice",
+     "short": "LangChain’s embedding cache",
+     "seo_title": "LangChain Embedding Cache: Duplicate Inputs and a Python Fix",
+     "description": "We tested LangChain Classic on 1,321 Python files. Removing duplicates saved 14.9% of embedding tokens with one split and 1.31% with another. Run the test yourself.",
+     "og_head": "Why LangChain embeds duplicates", "og_stat": "One cold cache, 4,309 repeated chunks"},
 ]
 
 
