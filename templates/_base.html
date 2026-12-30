@@ -229,6 +229,11 @@
   }
   /* Phones get a 960 px copy: 99 KB instead of 490 KB, and it never needs more pixels than that. */
   @media (max-width: 700px) {
+    /* Tighten the hero so the first priced row clears the fold on a 390 x 844 screen. */
+    .hero-copy { padding-top: 0; }
+    .hero-copy h1 { font-size: clamp(27px, 7.2vw, 34px); }
+    .hero-copy .byline { margin-top: 8px; }
+    .hero-copy .lede { font-size: 14.5px; line-height: 1.5; margin: 8px auto 10px; max-width: 44ch; }
     .hero {
       background-image:
         linear-gradient(180deg, rgba(250, 250, 250, 0.94) 0%, rgba(250, 250, 250, 0.84) 38%, rgba(250, 250, 250, 0.64) 70%, rgba(250, 250, 250, 0.90) 100%),
