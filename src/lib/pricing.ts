@@ -68,6 +68,8 @@ export interface ModelCostBreakdown {
   best: RouteCandidate;
   hasC: boolean;
   p: number;
+  /** False when the saving compares a cached route with an uncached maker price, so the percentage would overstate it. */
+  pFair: boolean;
 }
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -127,7 +129,9 @@ export function computeModelCost(
   const best = routes.reduce((a, b) => (b.v < a.v ? b : a));
   const hasC = m.lc != null || m.oc != null || m.sc != null || m.ec != null;
   const p = list > 0 ? Math.round((1 - best.v / list) * 100) : 0;
-  return { list, or, sg, en, best, hasC, p };
+  // A cached workload priced against an uncached maker rate is not a like-for-like spread.
+  const pFair = !(cacheShare > 0 && m.lc == null);
+  return { list, or, sg, en, best, hasC, p, pFair };
 }
 
 export function readLptDataset(): LptDataset | null {

@@ -357,7 +357,7 @@
       "list": {
         "in": 8.0,
         "out": 40.0,
-        "cache": null
+        "cache": 0.4
       },
       "saygm": {
         "in": 4.12,
@@ -408,7 +408,7 @@
       "list": {
         "in": 2.0,
         "out": 10.0,
-        "cache": null
+        "cache": 0.1
       },
       "saygm": {
         "in": 1.03,

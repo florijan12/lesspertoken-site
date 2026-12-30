@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import {
   Select,
@@ -187,25 +186,27 @@ export function CostCalculator({ dataset }: CostCalculatorProps) {
 
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-foreground">
+              <label htmlFor="calc-cache" className="font-medium text-foreground">
                 Input served from cache
-              </span>
+              </label>
               <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                 {Math.round(cachePct)}%
               </span>
             </div>
-            <Slider
-              aria-label="Input served from cache percentage"
+            <input
+              id="calc-cache"
+              type="range"
               min={0}
               max={95}
               step={5}
-              value={[cachePct]}
-              onValueChange={(val) => {
-                const next = Array.isArray(val) ? val[0] : val;
-                if (typeof next === "number") {
+              value={cachePct}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (Number.isFinite(next)) {
                   updateCalcState({ cachePct: next, activePreset: null });
                 }
               }}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             {share > 0 && !breakdown.best.c ? (
               <p className="m-0 text-xs text-muted-foreground">
@@ -226,9 +227,11 @@ export function CostCalculator({ dataset }: CostCalculatorProps) {
                 {formatUsd(breakdown.best.v)}
               </CardTitle>
               <p className="m-0 pt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                {monthlySavings > 0
+                {monthlySavings > 0 && breakdown.pFair
                   ? `${breakdown.best.name} (${breakdown.p}% below maker list price)`
-                  : `${breakdown.best.name} is lowest for this workload`}
+                  : breakdown.list > 0
+                    ? `${breakdown.best.name} is lowest for this workload`
+                    : "Enter monthly token volumes to compare routes"}
               </p>
             </CardHeader>
 
@@ -285,7 +288,7 @@ export function CostCalculator({ dataset }: CostCalculatorProps) {
                   </dd>
                 </div>
               ) : null}
-              <Separator className="my-2" />
+              <div className="my-2 h-px w-full bg-border" aria-hidden="true" />
               <div className="flex items-center justify-between gap-4">
                 <dt className="font-medium text-foreground">
                   Annual savings vs list

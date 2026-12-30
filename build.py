@@ -13,6 +13,16 @@ GROUP_ORDER = ["Anthropic", "OpenAI", "Google", "Open models"]
 MIX_IN, MIX_OUT = 10, 2  # millions of tokens, the 5:1 mix used for "You save"
 
 
+FAMILY_PAGES = [
+    ("gpt", "cheapest-gpt-api", "GPT"),
+    ("gemini", "cheapest-gemini-api", "Gemini"),
+    ("deepseek", "cheapest-deepseek-api", "DeepSeek"),
+    ("kimi", "cheapest-kimi-api", "Kimi"),
+    ("glm", "cheapest-glm-api", "GLM"),
+    ("qwen", "cheapest-qwen-api", "Qwen"),
+]
+
+
 def money(x):
     """$2.11, $0.052, $0.001; 'Not published' for None."""
     if x is None:
@@ -25,6 +35,20 @@ def money(x):
     if len(s.split(".")[1]) < 2:
         s = str(q(x, "0.01"))
     return "$" + s
+
+
+def save_pct(new, old):
+    """(1 - new/old) as a whole percentage, rounded half up.
+
+    Python's round() is banker's rounding (48.5 -> 48) while the browser's
+    Math.round gives 49, so one ratio showed 48% in the server-rendered table
+    and 49% in the client-rendered chart. Rounding half up in one helper keeps
+    every view of the same numbers identical.
+    """
+    if not old:
+        return 0
+    from decimal import Decimal, ROUND_HALF_UP
+    return int(Decimal(repr((1 - new / old) * 100)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def human_date(iso):
@@ -111,7 +135,7 @@ def enrich(m, fee):
     list_blend = MIX_IN * l["in"] + MIX_OUT * l["out"]
     or_blend = (MIX_IN * o["in"] + MIX_OUT * o["out"]) * (1 + fee)
     sg_blend = MIX_IN * s["in"] + MIX_OUT * s["out"]
-    m["save"] = round((1 - sg_blend / or_blend) * 100)
+    m["save"] = save_pct(sg_blend, or_blend)
     # Honest labels when OpenRouter's cheapest route beats SayGM
     m["cheaper"] = m["save"] > 0
     m["list_blend"] = round(list_blend, 4)
@@ -121,10 +145,10 @@ def enrich(m, fee):
     en_blend = None
     if en0.get("in") is not None and en0.get("out") is not None:
         en_blend = MIX_IN * en0["in"] + MIX_OUT * en0["out"]
-        m["en_vs_sg"] = round((1 - en_blend / sg_blend) * 100)
+        m["en_vs_sg"] = save_pct(en_blend, sg_blend)
         m["en_beats_sg"] = m["en_vs_sg"] > 0
         m["en_best"] = en_blend < sg_blend and en_blend < or_blend
-        m["en_save"] = round((1 - en_blend / or_blend) * 100)
+        m["en_save"] = save_pct(en_blend, or_blend)
     else:
         m["en_vs_sg"], m["en_beats_sg"], m["en_best"], m["en_save"] = None, False, False, None
     # Legacy pick fields kept for internal scripts / prices.json compatibility
@@ -169,9 +193,9 @@ def enrich(m, fee):
     m["best_blend"] = round(best_r[1], 4)
     m["best_in"] = money(best_r[2])
     m["best_out"] = money(best_r[3])
-    m["best_vs_list"] = round((1 - best_r[1] / list_blend) * 100) if list_blend > 0 else 0
+    m["best_vs_list"] = save_pct(best_r[1], list_blend)
     ru = next((x for x in all_routes[1:] if x[1] > best_r[1] * 1.001), all_routes[1] if len(all_routes) > 1 else None)
-    m["best_runner_up"] = ({"name": ru[0], "pct": round((ru[1] / best_r[1] - 1) * 100)}
+    m["best_runner_up"] = ({"name": ru[0], "pct": -save_pct(best_r[1], ru[1])}
                            if ru and best_r[1] > 0 else None)
     m["save_badge"] = f"−{m['best_vs_list']}% ({m['best_route']})" if m["best_vs_list"] > 0 else "list price"
     # Honest "when not to use our pick": kept for compatibility
@@ -187,7 +211,7 @@ def enrich(m, fee):
     labs = {"deepseek": "DeepSeek", "qwen": "Alibaba's Qwen team", "kimi": "Moonshot AI", "glm": "Z.ai", "ergo": "Amazon"}
     m["lab"] = m["maker"] if m["maker"] != "Open models" else next((v for k, v in labs.items() if m["slug"].startswith(k)), "the model's maker")
     m["pick_name"] = pick_name
-    m["beaten_by"] = [{"name": n, "pct": round((1 - b / pick_b) * 100), "cost": money(b), "pick_cost": money(pick_b)} for n, b in beat]
+    m["beaten_by"] = [{"name": n, "pct": save_pct(b, pick_b), "cost": money(b), "pick_cost": money(pick_b)} for n, b in beat]
     m["runner_up"] = None
     if not beat:
         nb = min(alts, key=lambda x: x[1])
@@ -197,7 +221,7 @@ def enrich(m, fee):
         top = [r for r in rows if abs(r["blend"] - best) < 1e-9]
         first_cl = cl[top[0]["key"]]
         m["cloud"] = {"in": top[0]["in"], "out": top[0]["out"], "where": ", ".join(short[r["key"]] for r in top),
-                      "sg_save": round((1 - sg_blend / best) * 100)}
+                      "sg_save": save_pct(sg_blend, best)}
         m["cloud_best_raw"] = {"i": first_cl["in"], "o": first_cl["out"], "c": first_cl.get("cache"), "w": m["cloud"]["where"]}
     else:
         m["cloud"] = None
@@ -215,7 +239,7 @@ def model_work(m, fee):
         hit = hit if c is not None else 0.0
         return (i * (1 - hit) * p["in"] + i * hit * (c or 0) + o * p["out"]) * f
 
-    pct = lambda new, old: round((1 - new / old) * 100) if old else 0
+    pct = save_pct
     a = {"or_": cost(O, 50, 2, .85, 1 + fee), "sg": cost(S, 50, 2, .85), "sg_nocache": cost(S, 50, 2), "list": cost(L, 50, 2, .85)}
     c = {"list": cost(L, 5, 1), "or_": cost(O, 5, 1, 0, 1 + fee), "sg": cost(S, 5, 1)}
     b = {"batch": cost(L, 20, 5) / 2, "or_": cost(O, 20, 5, 0, 1 + fee), "sg": cost(S, 20, 5)}
@@ -535,7 +559,7 @@ def alternatives(alt, by_slug, fee, models=None):
             c = r["cells"][j]
             c["best"] = c["cost"] is not None and c["cost"] == min(vals)
             if c["cost"] is not None and orc and r is not rows[or_i]:
-                d = round((1 - c["cost"] / orc) * 100)
+                d = save_pct(c["cost"], orc)
                 c["vs"] = "same" if d == 0 else (f"{d}% less" if d > 0 else f"{-d}% more")
         tabs.append({"m": m, "id": "m-" + m["slug"], "default": m is head[0], "rows": [{"name": r["name"], "c": r["cells"][j], "is_or": i == or_i}
                                                              for i, r in enumerate(rows)]})
@@ -552,7 +576,7 @@ def token_examples(by_slug, fee):
     """Worked examples for the token-saving post, computed from live prices so they never go stale."""
     s, h = by_slug["claude-sonnet-5-5"], by_slug["claude-haiku-5-5"]
     L, G, O = s["list"], s["saygm"], s["openrouter"]
-    pct = lambda new, old: round((1 - new / old) * 100)
+    pct = save_pct
 
     # 1. Coding agent: 50M input, 2M output a month, 85% of input served from cache
     ti, to, hit = 50, 2, 0.85
@@ -774,7 +798,7 @@ def main():
     en_wins = [{"name": m["name"], "slug": m["slug"], "pct": m["en_vs_sg"], "best": m["en_best"]}
                for m in models if m.get("en_beats_sg")]
     pick_or_wins = [{"name": m["name"], "slug": m["slug"]} for m in models if m["or_blend"] < m["pick_blend"]]
-    or_wins = [{"name": m["name"], "slug": m["slug"], "pct": round((1 - m["or_blend"] / m["sg_blend"]) * 100)}
+    or_wins = [{"name": m["name"], "slug": m["slug"], "pct": save_pct(m["or_blend"], m["sg_blend"])}
                for m in models if not m["cheaper"] and m["sg_blend"]]
     sg_best_n = sum(1 for m in models if m["best_route"] == "SayGM")
     or_best_n = sum(1 for m in models if m["best_route"] == "OpenRouter")
@@ -820,7 +844,7 @@ def main():
     noted = [m for m in models if m.get("note")]
     (out / "index.html").write_text(env.get_template("compare.html").render(
         **common, page=page, groups=groups, max_save=max_save, claude_save=claude_save, faq=faq, noted=noted, or_wins=or_wins, en_wins=en_wins, pick_or_wins=pick_or_wins,
-        bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
+        bench_rows=brows, alt=alt, js_data=js_data("claude-sonnet-5-5"), families=FAMILY_PAGES, posts=sorted(POSTS, key=lambda p: p["date"], reverse=True)))
 
     # ---- one page per model ----
     for m in models:
@@ -873,12 +897,13 @@ def main():
         d = out / "models" / m["slug"]
         d.mkdir(parents=True)
         (d / "index.html").write_text(env.get_template("model.html").render(
-            **{**common, "site": tagged("model")}, page=mpage, m=m, faq=mfaq, bench_row=brow, js_data=js_data(m["slug"]), bs=by_slug))
+            **{**common, "site": tagged("model")}, page=mpage, m=m, faq=mfaq, bench_row=brow, js_data=js_data(m["slug"]), bs=by_slug,
+            family=next((f for f in FAMILY_PAGES if f[2].lower() in m["name"].lower()), None)))
 
     # ---- blog ----
     ex = token_examples(by_slug, fee)
     sol = by_slug.get("gpt-6-2-sol")
-    sol_below = round((1 - (MIX_IN * sol["saygm"]["in"] + MIX_OUT * sol["saygm"]["out"]) / (MIX_IN * sol["list"]["in"] + MIX_OUT * sol["list"]["out"])) * 100) if sol else None
+    sol_below = save_pct(MIX_IN * sol["saygm"]["in"] + MIX_OUT * sol["saygm"]["out"], MIX_IN * sol["list"]["in"] + MIX_OUT * sol["list"]["out"]) if sol else None
     blog_common = {k: v for k, v in common.items() if k != "calc"}
     blog_common["site"] = tagged("blog")
     for p in POSTS:

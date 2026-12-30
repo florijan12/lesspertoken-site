@@ -63,7 +63,8 @@ interface ComputedRow {
   enSub?: string;
   bestCol: "list" | "cloud" | "or" | "sg" | "en";
   bestRouteName: string;
-  pctVsList: number;
+  /** null when the cached view cannot be compared with the maker's published rate */
+  pctVsList: number | null;
   sortCost: number;
 }
 
@@ -146,6 +147,7 @@ function computeRow(
   const best = cands.reduce((a, b) => (b.v < a.v ? b : a));
   const stdList = routeCost(m.li, m.lo, m.lc, I, O, sh, 1);
   const pct = stdList > 0 ? Math.round((1 - best.v / stdList) * 100) : 0;
+  const pctFair = !(isCache && m.lc == null);
 
   return {
     model: m,
@@ -166,7 +168,7 @@ function computeRow(
     enSub: isCache && m.ec == null ? "uncached" : undefined,
     bestCol: best.col,
     bestRouteName: best.name,
-    pctVsList: pct,
+    pctVsList: pctFair ? pct : null,
     sortCost: best.v,
   };
 }
@@ -204,7 +206,9 @@ export function PriceExplorer({
       .map((m) => computeRow(m, dataset.fee, "frontier", mode));
 
     if (sort === "save") {
-      return [...computed].sort((a, b) => b.pctVsList - a.pctVsList);
+      return [...computed].sort(
+        (a, b) => (b.pctVsList ?? -Infinity) - (a.pctVsList ?? -Infinity),
+      );
     }
     if (sort === "cheap") {
       return [...computed].sort((a, b) => a.sortCost - b.sortCost);
@@ -218,7 +222,9 @@ export function PriceExplorer({
       .map((m) => computeRow(m, dataset.fee, "open", mode));
 
     if (sort === "save") {
-      return [...computed].sort((a, b) => b.pctVsList - a.pctVsList);
+      return [...computed].sort(
+        (a, b) => (b.pctVsList ?? -Infinity) - (a.pctVsList ?? -Infinity),
+      );
     }
     if (sort === "cheap") {
       return [...computed].sort((a, b) => a.sortCost - b.sortCost);
@@ -327,12 +333,21 @@ export function PriceExplorer({
       <TableCell className="text-right font-mono text-xs tabular-nums">
         <div
           className={
-            r.pctVsList > 0
+            (r.pctVsList ?? 0) > 0
               ? "font-semibold text-emerald-700 dark:text-emerald-300"
               : "font-medium text-muted-foreground"
           }
+          title={
+            r.pctVsList == null
+              ? "Maker cache price not published, so the cached view is not like-for-like"
+              : undefined
+          }
         >
-          {r.pctVsList > 0 ? `−${r.pctVsList}%` : "list"}
+          {r.pctVsList == null
+            ? "n/a"
+            : r.pctVsList > 0
+              ? `−${r.pctVsList}%`
+              : "list"}
         </div>
         <div className="font-sans text-[11px] font-normal text-muted-foreground">
           {r.bestRouteName === "SayGM" ? (
@@ -707,12 +722,21 @@ export function PriceExplorer({
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       <div
                         className={
-                          r.pctVsList > 0
+                          (r.pctVsList ?? 0) > 0
                             ? "font-semibold text-emerald-700 dark:text-emerald-300"
                             : "font-medium text-muted-foreground"
                         }
+                        title={
+                          r.pctVsList == null
+                            ? "Maker cache price not published, so the cached view is not like-for-like"
+                            : undefined
+                        }
                       >
-                        {r.pctVsList > 0 ? `−${r.pctVsList}%` : "list"}
+                        {r.pctVsList == null
+                          ? "n/a"
+                          : r.pctVsList > 0
+                            ? `−${r.pctVsList}%`
+                            : "list"}
                       </div>
                       <div className="font-sans text-[11px] font-normal text-muted-foreground">
                         {r.bestRouteName === "SayGM" ? (

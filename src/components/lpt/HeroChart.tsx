@@ -30,8 +30,6 @@ export function HeroChart({ dataset }: HeroChartProps) {
     return Math.max(...rows.map((r) => Math.max(r.list, r.best.v)), 0.0001);
   }, [rows]);
 
-  const hasUncachedStar = rows.some((r) => share > 0 && !r.best.c);
-
   const presets = [
     { label: "10M / 2M std", inM: 10, outM: 2, cachePct: 0, id: "std" },
     { label: "Coding agent (85% cached)", inM: 50, outM: 2, cachePct: 85, id: "coding" },
@@ -163,12 +161,17 @@ export function HeroChart({ dataset }: HeroChartProps) {
                   </span>
                   <span
                     className={
-                      r.p > 0
+                      r.p > 0 && r.pFair
                         ? "inline-flex items-center rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
                         : "inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-muted-foreground"
                     }
+                    title={
+                      r.pFair
+                        ? undefined
+                        : "Maker cache price not published, so the spread is not like-for-like"
+                    }
                   >
-                    {r.p > 0 ? `−${r.p}%` : "list"}
+                    {r.p > 0 && r.pFair ? `−${r.p}%` : r.pFair ? "list" : "n/a"}
                   </span>
                 </div>
               </div>
@@ -178,9 +181,9 @@ export function HeroChart({ dataset }: HeroChartProps) {
         <p className="mt-3 border-t border-border/60 pt-3 text-xs text-muted-foreground">
           Each row labels the lowest tracked route today and how much it differs
           from maker list price.{" "}
-          {hasUncachedStar
-            ? "*Lowest route has no published cache rate, so its input is counted as uncached."
-            : "Adjust token counts in the calculator below to update this chart live."}
+          {rows.some((r) => !r.pFair)
+            ? "n/a marks a model whose maker cache price is not published, so a cached workload cannot be compared like for like."
+            : "*Lowest route has no published cache rate, so its input is counted as uncached."}
         </p>
       </CardContent>
     </Card>

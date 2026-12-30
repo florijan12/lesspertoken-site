@@ -50,7 +50,7 @@
     --soft-elevated: #e4e4e7;
     --ink: #18181b;
     --text-secondary: #3f3f46;
-    --mute: #71717a;
+    --mute: #52525b;
     --rule: #e4e4e7;
     --rule-subtle: #ececee;
     --acc: #18181b;
@@ -218,14 +218,27 @@
     background-color: var(--bg);
     background-image:
       linear-gradient(180deg, rgba(250, 250, 250, 0.94) 0%, rgba(250, 250, 250, 0.84) 38%, rgba(250, 250, 250, 0.64) 70%, rgba(250, 250, 250, 0.90) 100%),
-      url("{{ base }}/reverie-meadow.jpg");
+      url("{{ base }}/reverie-meadow.webp");
     background-size: cover;
     background-position: center bottom;
   }
   .dark .hero {
     background-image:
       linear-gradient(180deg, rgba(9, 9, 11, 0.93) 0%, rgba(9, 9, 11, 0.84) 42%, rgba(9, 9, 11, 0.72) 72%, rgba(9, 9, 11, 0.92) 100%),
-      url("{{ base }}/reverie-meadow.jpg");
+      url("{{ base }}/reverie-meadow.webp");
+  }
+  /* Phones get a 960 px copy: 99 KB instead of 490 KB, and it never needs more pixels than that. */
+  @media (max-width: 700px) {
+    .hero {
+      background-image:
+        linear-gradient(180deg, rgba(250, 250, 250, 0.94) 0%, rgba(250, 250, 250, 0.84) 38%, rgba(250, 250, 250, 0.64) 70%, rgba(250, 250, 250, 0.90) 100%),
+        url("{{ base }}/reverie-meadow-960.webp");
+    }
+    .dark .hero {
+      background-image:
+        linear-gradient(180deg, rgba(9, 9, 11, 0.93) 0%, rgba(9, 9, 11, 0.84) 42%, rgba(9, 9, 11, 0.72) 72%, rgba(9, 9, 11, 0.92) 100%),
+        url("{{ base }}/reverie-meadow-960.webp");
+    }
   }
   .hero > .wrap { position: relative; z-index: 1; }
   .hero-copy { max-width: 740px; margin: 0 auto; text-align: center; padding-top: clamp(8px, 1.5vw, 18px); }
@@ -234,9 +247,12 @@
   .hero-copy .byline a { color: var(--ink); text-decoration-color: var(--rule); }
   .hero-copy .lede { margin: 16px auto 24px; max-width: 60ch; color: var(--text-secondary); }
   .hero-copy .lede a { color: var(--acc); font-weight: 500; text-decoration-color: color-mix(in srgb, var(--acc) 40%, transparent); }
-  .hero-copy .hi-line { justify-content: center; }
-  .hero-copy .hi-line .small { flex: 0 0 100%; margin-top: 8px; color: var(--text-secondary); }
-  .hero-copy .hi-line .small a { color: var(--ink); text-decoration-color: var(--rule); }
+  .hero-actions {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 10px 12px; margin-top: 26px;
+  }
+  .hero-actions .small { flex: 0 0 100%; text-align: center; margin-top: 6px; color: var(--text-secondary); }
+  .hero-actions .small a { color: var(--ink); text-decoration-color: var(--rule); }
   .hero-copy .btn.ghost {
     background: color-mix(in srgb, var(--card) 86%, transparent);
     backdrop-filter: blur(8px);
@@ -257,6 +273,8 @@
   .lede { font-size: 16.5px; line-height: 1.6; margin: 14px 0 22px; max-width: 62ch; color: var(--mute); }
   .hi-line { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
   .small { font-size: 13px; color: var(--mute); }
+  .small a, .byline a, .note a, .faq p a { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
+  .small a:hover, .byline a:hover, .note a:hover, .faq p a:hover { text-decoration-color: currentColor; }
 
   .btn {
     display: inline-flex;
@@ -714,6 +732,10 @@
     }
   }
 }
+/* Unlayered: the compiled UI sets Tailwind's muted token to #71717a (4.39:1 on --soft).
+   Re-pointing it at the site's darker muted colour clears WCAG AA for kbd hints and chips. */
+:root { --muted-foreground: var(--mute); }
+kbd { color: var(--mute); }
 </style>
 {% if site.cf_analytics_token %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_analytics_token }}"}'></script>{% endif %}
 </head>

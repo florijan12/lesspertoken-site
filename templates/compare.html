@@ -7,13 +7,7 @@
 <div class="hero-copy">
 <h1>LLM API prices compared across <em>direct, cloud and gateways</em></h1>
 <p class="byline">By {% if site.author.name %}<a href="#author">{{ site.author.name }}</a>{% else %}{{ site.brand }}{% endif %}, prices checked {{ checked_human }}. <a href="#method">How we check</a></p>
-<p class="lede">Independent daily prices for Claude, GPT, Gemini and open models across makers' direct APIs, AWS Bedrock, Google Vertex AI, Azure, OpenRouter, SayGM and Engy—showing whichever route costs least today and the trade-offs of each. <a href="#choose">How to choose a route</a></p>
-<div class="hi-line">
-<a class="btn" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try SayGM free</a>
-<a class="btn ghost" href="/go/engy-home-hero/" rel="sponsored noopener" target="_blank">Open models on Engy</a>
-<a class="btn ghost" href="#prices">See all model prices</a>
-<span class="small">{{ site.offer }} Updated twice daily. Compare <a href="{{ base }}/alternatives/openrouter/">18 gateways side by side</a> or track the daily <a href="{{ base }}/price-index/">AI API price index</a>.</span>
-</div>
+<p class="lede">The same Claude, GPT, Gemini and open models at every route we track, and whichever one is cheapest today. <a href="#choose">How to choose</a></p>
 </div>
 <div id="lpt-hero-chart">
 <div class="chart">
@@ -24,6 +18,12 @@
 <div id="chart-rows"></div>
 <p class="small" style="margin-top:8px">Each row labels the lowest tracked route today and how much it differs from maker list price. <span id="chart-note"></span></p>
 </div>
+</div>
+<div class="hero-actions">
+<a class="btn" href="#prices">Compare every model →</a>
+<a class="btn ghost" href="/go/{{ site.gop }}-hero/" rel="sponsored noopener" target="_blank">Try SayGM free</a>
+<a class="btn ghost" href="/go/engy-home-hero/" rel="sponsored noopener" target="_blank">Open models on Engy</a>
+<span class="small">{{ site.offer }} Updated twice daily. Compare <a href="{{ base }}/alternatives/openrouter/">18 gateways side by side</a> or track the daily <a href="{{ base }}/price-index/">AI API price index</a>.</span>
 </div>
 </div></section>
 
@@ -78,6 +78,14 @@
 <p>Direct APIs (Anthropic, OpenAI, Google) publish list prices, give earliest access to new features, and offer 50%-off Batch APIs. Big clouds (AWS Bedrock, Google Vertex AI, Azure) usually bill list price on global endpoints (~10% more for regional EU/US endpoints) and draw from committed cloud spend. OpenRouter passes through provider prices plus a <a href="{{ base }}/guides/openrouter-fees-explained/">5.5% card top-up fee</a> (8% on Business) across 600+ models. Discount gateways such as SayGM (which routes through Bittensor miners) and Engy publish selected models below list price; verify rate limits, caching behavior and data terms before moving production workloads.</p>
 <p class="small">{% for m in noted %}*{{ m.note }} {% endfor %}†OpenRouter's price for open models reflects its cheapest active provider, which may run fp4 or fp8 quantized weights. Big clouds: cheapest standard endpoint of AWS Bedrock, Google Vertex AI and Azure before committed-use discounts; — means none of the three lists it{% if clouds_checked_human %}, checked {{ clouds_checked_human }}{% endif %}.</p>
 </details>
+</div></section>
+
+<section class="band tight" id="families" data-toc="By model family"><div class="wrap">
+<h2>Compare by <em>model family</em></h2>
+<p>One page per family, with every route and model ranked cheapest first — useful when you have picked a provider but not yet a model.</p>
+<ul class="fixlinks" id="famlinks">
+{% for f in families %}<li><a href="{{ base }}/{{ f[1] }}/">Cheapest {{ f[2] }} API</a></li>
+{% endfor %}</ul>
 </div></section>
 
 {{ mx.calculator(site, "Estimate your monthly API cost") }}

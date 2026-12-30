@@ -88,7 +88,7 @@
 <button type="button" role="tab" id="t-js" data-lang="js" aria-selected="false" aria-controls="c-js" tabindex="-1">JavaScript</button>
 <button type="button" role="tab" id="t-sh" data-lang="sh" aria-selected="false" aria-controls="c-sh" tabindex="-1">curl</button>
 </div><button type="button" id="copy">Copy</button></div>
-{% if anthropic %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">import os
+{% if anthropic %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py" tabindex="0"><code id="code">import os
 from anthropic import Anthropic
 
 # Direct: omit base_url | Gateways: set LLM_BASE_URL (e.g. OpenRouter, SayGM, LiteLLM)
@@ -101,7 +101,7 @@ msg = client.messages.create(
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello"}],
 )</code></pre>
-<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import Anthropic from "@anthropic-ai/sdk";
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" tabindex="0" hidden><code>import Anthropic from "@anthropic-ai/sdk";
 
 // Direct: omit baseURL | Gateways: set LLM_BASE_URL
 const client = new Anthropic({
@@ -113,13 +113,13 @@ const msg = await client.messages.create({
   max_tokens: 1024,
   messages: [{ role: "user", content: "Hello" }],
 });</code></pre>
-<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl "${LLM_BASE_URL:-https://api.anthropic.com}/v1/messages" \
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" tabindex="0" hidden><code>curl "${LLM_BASE_URL:-https://api.anthropic.com}/v1/messages" \
   -H "x-api-key: $LLM_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
   -d '{"model": "{{ model_id }}", "max_tokens": 1024,
        "messages": [{"role": "user", "content": "Hello"}]}'</code></pre>
-{% else %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py"><code id="code">import os
+{% else %}<pre id="c-py" role="tabpanel" aria-labelledby="t-py" tabindex="0"><code id="code">import os
 from openai import OpenAI
 
 # Works with direct APIs, OpenRouter, Engy, SayGM, DeepInfra, Together, LiteLLM
@@ -131,7 +131,7 @@ resp = client.chat.completions.create(
     model="{{ model_id }}",
     messages=[{"role": "user", "content": "Hello"}],
 )</code></pre>
-<pre id="c-js" role="tabpanel" aria-labelledby="t-js" hidden><code>import OpenAI from "openai";
+<pre id="c-js" role="tabpanel" aria-labelledby="t-js" tabindex="0" hidden><code>import OpenAI from "openai";
 
 // Works with direct APIs, OpenRouter, Engy, SayGM, DeepInfra, Together, LiteLLM
 const client = new OpenAI({
@@ -142,7 +142,7 @@ const resp = await client.chat.completions.create({
   model: "{{ model_id }}",
   messages: [{ role: "user", content: "Hello" }],
 });</code></pre>
-<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" hidden><code>curl "${LLM_BASE_URL}/chat/completions" \
+<pre id="c-sh" role="tabpanel" aria-labelledby="t-sh" tabindex="0" hidden><code>curl "${LLM_BASE_URL}/chat/completions" \
   -H "Authorization: Bearer $LLM_API_KEY" \
   -H "content-type: application/json" \
   -d '{"model": "{{ model_id }}",

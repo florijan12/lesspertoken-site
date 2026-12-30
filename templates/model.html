@@ -31,6 +31,7 @@
 </table>
 </div>
 <p class="small" style="margin-top:10px">US dollars per million tokens, standard tier. Green highlights whichever tracked route is lowest today on a 5:1 input-to-output mix. “Not published” means the provider lists no separate cache price.{% if m.engy %} Engy prices come from <a href="https://engy.ai/pricing" rel="nofollow noopener">engy.ai/pricing</a>, checked {{ checked_human }}, and apply cached rates automatically.{% endif %}{% if m.cloud_rows %} Cloud prices show each cloud's cheapest standard endpoint{% if m.clouds_checked %}, checked {{ clouds_checked_human }}{% endif %}; regional endpoints usually cost 10% more.{% else %} We found no listing for it on AWS Bedrock, Google Vertex AI or Azure.{% endif %} Links marked (affiliate) earn us a commission at no extra cost to you.{% if m.note %} {{ m.note }}{% endif %}{% if m.or_estimate %} †OpenRouter's price depends on which provider you route to.{% endif %}</p>
+{% if family %}<p class="small">Comparing the whole family? See <a href="{{ base }}/{{ family[1] }}/">every {{ family[2] }} API route, cheapest first</a>.</p>{% endif %}
 {{ mx.tablemeta(checked_human, checked_at) }}
 <aside class="honest" aria-labelledby="honest-h">
 <h2 id="honest-h">Trade-offs to weigh before choosing a route for {{ m.name }}</h2>
