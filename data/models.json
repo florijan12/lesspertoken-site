@@ -25,7 +25,7 @@
         "out": 40.0,
         "cache": 0.2
       },
-      "id_verified": true,
+      "id_verified": false,
       "saygm_checked": "2027-01-01",
       "openrouter_checked": "2027-01-01",
       "tier": "frontier",
@@ -70,7 +70,7 @@
         "out": 20.0,
         "cache": 0.2
       },
-      "id_verified": true,
+      "id_verified": false,
       "saygm_checked": "2027-01-01",
       "openrouter_checked": "2027-01-01",
       "tier": "frontier",
@@ -115,7 +115,7 @@
         "out": 10.0,
         "cache": 0.1
       },
-      "id_verified": true,
+      "id_verified": false,
       "saygm_checked": "2027-01-01",
       "openrouter_checked": "2027-01-01",
       "tier": "frontier",
@@ -217,7 +217,7 @@
         "out": 10.0,
         "cache": 0.1
       },
-      "id_verified": true,
+      "id_verified": false,
       "saygm_checked": "2027-01-01",
       "openrouter_checked": "2027-01-01",
       "tier": "frontier",
@@ -267,7 +267,7 @@
         "out": 0.5,
         "cache": 0.01
       },
-      "id_verified": true,
+      "id_verified": false,
       "saygm_checked": "2027-01-01",
       "openrouter_checked": "2027-01-01",
       "tier": "frontier",
@@ -627,9 +627,9 @@
         "cache": 0.038625
       },
       "openrouter": {
-        "in": 0.825,
-        "out": 4.125,
-        "cache": 0.0825
+        "in": 1.65,
+        "out": 8.25,
+        "cache": 0.165
       },
       "id_verified": true,
       "saygm_checked": "2027-01-01",
@@ -638,9 +638,9 @@
       "or_estimate": false,
       "clouds": {
         "google": {
-          "in": 0.75,
-          "out": 3.75,
-          "cache": 0.075,
+          "in": 1.5,
+          "out": 7.5,
+          "cache": 0.15,
           "region": "global"
         }
       },
@@ -667,9 +667,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.089301,
-        "out": 0.357204,
-        "cache": 0.001786
+        "in": 0.084975,
+        "out": 0.3399,
+        "cache": 0.0017
       },
       "openrouter": {
         "in": 0.026,
@@ -727,9 +727,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.0927,
-        "out": 0.3708,
-        "cache": 0.001854
+        "in": 0.08961,
+        "out": 0.35844,
+        "cache": 0.001792
       },
       "openrouter": {
         "in": 0.0498,
@@ -1016,8 +1016,8 @@
         "cache": 0.020295
       },
       "openrouter": {
-        "in": 0.5,
-        "out": 2.7,
+        "in": 0.6,
+        "out": 2.1,
         "cache": 0.03,
         "provider": "Doubleword"
       },
@@ -1046,5 +1046,5 @@
       "engy_checked": "2027-01-01"
     }
   ],
-  "checked_at": "2027-01-01T01:36:14Z"
+  "checked_at": "2027-01-01T12:55:34Z"
 }
