@@ -622,9 +622,9 @@
         "cache": 0.15
       },
       "saygm": {
-        "in": 0.38625,
-        "out": 1.93125,
-        "cache": 0.038625
+        "in": 0.7725,
+        "out": 3.8625,
+        "cache": 0.07725
       },
       "openrouter": {
         "in": 1.65,
@@ -667,9 +667,9 @@
         "cache": 0.006
       },
       "saygm": {
-        "in": 0.084975,
-        "out": 0.3399,
-        "cache": 0.0017
+        "in": 0.08343,
+        "out": 0.33372,
+        "cache": 0.001669
       },
       "openrouter": {
         "in": 0.026,
@@ -1016,10 +1016,10 @@
         "cache": 0.020295
       },
       "openrouter": {
-        "in": 0.6,
-        "out": 2.1,
+        "in": 0.818,
+        "out": 2.452,
         "cache": 0.03,
-        "provider": "Doubleword"
+        "provider": "Morph"
       },
       "id_verified": true,
       "tee": true,
@@ -1046,5 +1046,5 @@
       "engy_checked": "2027-01-01"
     }
   ],
-  "checked_at": "2027-01-01T12:55:34Z"
+  "checked_at": "2027-01-01T18:34:15Z"
 }
